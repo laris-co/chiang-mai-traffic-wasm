@@ -1,0 +1,145 @@
+# Chiang Mai traffic in WebAssembly
+
+Up to 30,000 made-up vehicles find their own way through the real streets of Chiang Mai, Thailand, in your browser. The
+traffic engine is a WebAssembly file of 6 kB that imports nothing. It has a twin in plain JavaScript that gives the same
+result, bit for bit.
+
+**Demo: https://laris-co.github.io/chiang-mai-traffic-wasm/** (the page is in Thai)
+
+![The old city of Chiang Mai in 3D with made-up traffic on its streets](web/og.jpg)
+
+## What you can do on the page
+
+- Turn, tilt and zoom the city, with a mouse or with fingers.
+- Tap any vehicle to follow it: with a satellite and its beam, an airliner, a fighter jet or a drone. Its route is drawn in blue.
+- Choose 2,000, 10,000 or 30,000 vehicles, and let time run 1, 3 or 8 times as fast.
+- Press the fps button for the details: frames a second, the time of the script and of the engine in one frame, a switch
+  between WASM and JS, and one between WebGL and WebGPU where the browser has it.
+
+The same choices work in the address:
+
+| Address | What it does |
+|---|---|
+| `?cars=30000` | how many vehicles, 1 to 30,000 |
+| `?engine=js` | the JavaScript engine instead of WebAssembly |
+| `?gpu=webgpu` | three.js with WebGPU instead of WebGL |
+| `?eye=sat` | what follows a vehicle: `sat`, `plane`, `jet` or `drone` |
+| `?fps=60` | at most this many frames a second, 10 to 240 |
+
+## What is real and what is made up
+
+| | |
+|---|---|
+| **Real** | Streets, one-way streets, street names, river, moat, parks, trees and city gates, from OpenStreetMap. The outlines of 117,289 buildings, from Overture Maps. |
+| **Estimated** | The heights of the buildings. Most (107,838) are read from Google's Open Buildings 2.5D Temporal set, which estimates them from satellite pictures of 2023; 1,210 come with the outline or its number of floors; 8,241 have none and are drawn 4.5 m high. |
+| **Made up** | Every vehicle, its colour, its trip and its speed, and how many there are of each kind. This is not the traffic of Chiang Mai, and it cannot tell you where the city is congested. |
+
+Gold buildings are temples and other places of worship. Vehicles are drawn larger than life so that they can be seen. They
+keep to the left and obey one-way streets. They do not stop at lights and do not give way to each other.
+
+## Run it
+
+You need [Bun](https://bun.sh).
+
+```sh
+bun install
+bun run build    # web/ and src/ become docs/
+bun run start    # http://127.0.0.1:4393/chiang-mai-traffic-wasm/
+```
+
+`docs/` holds the finished page as plain files. Any web server will do; GitHub Pages serves the folder as it is.
+
+## How it works
+
+```
+OpenStreetMap ─┐                    ┌─ src/world.js   road graph, trip areas, fleet
+Overture Maps ─┼─ tools/*.py ─ web/ ┤       │
+Google heights ┘   city.json        │  src/pack.js    all of it as one block of numbers
+                   buildings.bin    │       │
+                                    │  src/engine.ts  ─ engine.wasm ┐ same calls,
+                                    │  src/engine.js  ──────────────┤ same result
+                                    └─ web/main.js    three.js ◄────┘
+```
+
+- **The road graph** has 41,032 nodes and 79,490 directed edges. Where the map ends, a divided road would be cut into a way
+  out and a way in; `src/world.js` joins the two, so that traffic can come back.
+- **One call moves everything.** `step(n, dt, turn, scale, maxPlans)` drives the first `n` vehicles, turns them, plans new
+  trips for those that have arrived (A* by travel time, with a binary heap) and writes the 4×4 matrices three.js draws
+  from. The page reads them straight out of the engine's memory.
+- **The edge a vehicle is on is copied next to the vehicle.** A frame then reads straight down a few arrays, and goes to the
+  big road tables only when a vehicle reaches its next edge.
+- **Both engines are one program.** They use only `+ - * /`, `sqrt`, `floor` and comparisons on 64-bit floats, in the same
+  order. There is no `sin`, `cos` or `hypot`, whose last digit differs from one maths library to the next.
+- **The page draws only what is in the picture.** Vehicles that are near have a full shape, those far away are two or three
+  boxes, and the buildings come in square by square, from the old city outwards.
+
+## Check it
+
+```sh
+bun run check      # engine.js against engine.wasm
+bun run mutants    # does the check notice a wrong engine?
+bun run bench      # how long one frame takes in each engine (several minutes)
+```
+
+`check` gives both engines the same world, the same seed and the same calls, and compares the numbers they hold, byte for
+byte: positions, headings, routes, matrices and the state of the random generator. It uses the real map, the real map broken
+on purpose (both compared every 20 frames), and 180 small made-up maps with dead ends, loops, equal costs and empty lists
+(compared after every call). The last run compared 71.6 million numbers and found no difference.
+
+`mutants` changes one rule of `engine.js` at a time and runs the check on it. All 20 changes that can make a difference are
+noticed. Six more entries are expected to pass, and the file says why for each: the unchanged engine as a control, and five
+changes that no run can notice.
+
+If you change a rule, change it in `src/engine.js` and in `src/engine.ts`, build, and run both.
+
+## How fast it is
+
+The engine's time for one frame with 30,000 vehicles on the road, on an Apple M5 Max (the median of 900 frames, the lower
+of two runs):
+
+| | JavaScript | WebAssembly |
+|---|---|---|
+| Bun 1.4.5 (JavaScriptCore, the engine of Safari) | 1.15 ms | 0.70 ms |
+| Node 26.0.0 (V8, the engine of Chrome) | 2.48 ms | 0.97 ms |
+
+The machine was busy with other work, so read these as a rough guide and run `bun run bench` on a quiet one for better
+numbers. A frame at 60 frames a second lasts 16.7 ms.
+
+On the page, with all 30,000 vehicles on the road at 1440 × 900 in a Chromium browser on the same machine, the map ran at 60
+frames a second, the limit of the screen: with either engine on WebGL, and with WebAssembly on WebGPU. No real phone has been
+measured yet; on a small screen the page starts with 2,000 vehicles.
+
+## Build the map again
+
+The two data files are in the repository, so this is needed only for newer data or for another place. It takes
+[uv](https://docs.astral.sh/uv/) and downloads of about 450 MB into `raw/`, which git ignores.
+
+```sh
+mkdir -p raw
+curl -L -o raw/thailand-latest.osm.pbf https://download.geofabrik.de/asia/thailand/thailand-latest.osm.pbf
+uv run --no-project --with osmium python -I tools/cut-osm.py raw/thailand-latest.osm.pbf 18.750 98.936 18.850 99.037 raw/
+uvx overturemaps download --bbox=98.936,18.750,99.037,18.850 -f geojson --type=building -o raw/overture.geojson
+uv run --no-project --with rasterio --with numpy python -I tools/heights.py 18.750 98.936 18.850 99.037 raw/
+uv run --no-project --with shapely python -I tools/make-city.py raw/ web/city.json 18.750 98.936 18.850 99.037
+uv run --no-project --with shapely --with numpy --with rasterio python -I tools/make-buildings.py raw/ web/buildings.bin 18.750 98.936 18.850 99.037
+bun run build
+```
+
+The four numbers are south, west, north and east (Overture wants west, south, east, north). For another place, change them,
+the origin `LAT, LON` in `make-city.py` and `make-buildings.py`, the tile list in `heights.py`, and `OLD_CITY_M` in
+`src/world.js`.
+
+## Licences
+
+- **Code:** MIT, see [LICENSE](LICENSE).
+- **Map data** (`city.json` and `buildings.bin`): Open Database License 1.0. © OpenStreetMap contributors, Overture Maps
+  Foundation, Google Open Buildings. Keep the credit when you use the data, the page or a picture of it.
+- **Libraries and font:** three.js (MIT), Lucide (ISC), IBM Plex Sans Thai (SIL Open Font License).
+
+[NOTICE.md](NOTICE.md) has the details.
+
+## Sister project
+
+[Roads to PhoneBooth](https://github.com/PhoneBooth-project/roads-to-phonebooth) is a walk through old-town Bangkok, from
+Nang Loeng to Hua Lamphong, on the same kind of map ([open it](https://phonebooth-project.github.io/roads-to-phonebooth/)).
+Its WebAssembly engine is written in C, and its vehicles keep their distance and obey the traffic lights.

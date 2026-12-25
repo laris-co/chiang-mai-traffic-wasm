@@ -1,0 +1,26 @@
+{
+  "name": "chiang-mai-traffic-wasm",
+  "version": "1.0.0",
+  "description": "A traffic engine of up to 30,000 vehicles on the real streets of Chiang Mai, in WebAssembly, with a JavaScript twin that gives the same result bit for bit",
+  "license": "MIT",
+  "author": "Nat Weerawan",
+  "homepage": "https://laris-co.github.io/chiang-mai-traffic-wasm/",
+  "repository": { "type": "git", "url": "git+https://github.com/laris-co/chiang-mai-traffic-wasm.git" },
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "./build.sh",
+    "start": "bun tools/serve.ts",
+    "check": "bun tests/check.mjs docs/engine.wasm",
+    "mutants": "bun tests/mutants.mjs",
+    "bench": "bun tests/bench.mjs docs/engine.wasm"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-sans-thai": "^5.3.1",
+    "lucide": "^1.96.0",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "assemblyscript": "0.28.21"
+  }
+}

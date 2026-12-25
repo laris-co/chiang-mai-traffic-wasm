@@ -1,0 +1,45 @@
+# Notice
+
+The code in this repository is under the MIT licence (see `LICENSE`). The map data and the libraries have licences of
+their own, listed here.
+
+## Map data: Open Database License 1.0
+
+`web/city.json` and `web/buildings.bin`, and their copies in `docs/`, are databases derived from the sources below. They
+are made available under the Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+
+If you pass these files on, changed or not, keep this notice and the same licence. If you show a map or a picture made
+from them, credit the sources, for example:
+
+    © OpenStreetMap contributors, Overture Maps Foundation, Google Open Buildings
+
+| What | Source | Licence of the source |
+|---|---|---|
+| Roads and their names, one-way streets, water, parks, trees, city gates, temple grounds | OpenStreetMap, from the Geofabrik extract of Thailand of 23 December 2026 | © OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright |
+| Building outlines | Overture Maps Foundation, buildings theme, release 2026-12-16.0 | ODbL 1.0, https://docs.overturemaps.org/attribution/ |
+| Building heights | Google Open Buildings 2.5D Temporal, year 2023 | CC BY 4.0 or ODbL 1.0, as the user prefers; used here under ODbL 1.0, https://sites.research.google/gr/open-buildings/temporal/ |
+
+The 117,289 outlines used from Overture Maps come from three places: Google Open Buildings (64,234, CC BY 4.0),
+OpenStreetMap (30,861, © OpenStreetMap contributors, ODbL) and Global ML Building Footprints by Microsoft (22,194, ODbL).
+
+What was changed: everything was cut to one rectangle, turned into metres and simplified a little; outlines under 20 m² or
+with a confidence below 0.7 were left out; the heights were read from Google's raster under each outline. The scripts in
+`tools/` are the full description of it.
+
+The papers behind the two Google sets:
+
+- W. Sirko et al., Continental-scale building detection from high resolution satellite imagery, arXiv:2107.12283, 2021
+- W. Sirko et al., High-Resolution Building and Road Detection from Sentinel-2, arXiv:2310.11622, 2023
+
+None of these organisations made, checked or endorses this project.
+
+## Libraries and font
+
+| What | Licence |
+|---|---|
+| three.js 0.188.0 | MIT, © 2010-2026 three.js authors |
+| Lucide 1.96.0 (icons) | ISC, © 2026 Lucide Icons and Contributors; some icons MIT, © 2013-present Cole Bemis |
+| IBM Plex Sans Thai (font), through Fontsource 5.3.1 | SIL Open Font License 1.1, © 2019 IBM Corp. |
+| AssemblyScript 0.28.21 (compiles `src/engine.ts`; not shipped with the page) | Apache 2.0 |
+
+The full licence texts of what the page ships are in `docs/licenses.txt`, which `build.sh` writes.
