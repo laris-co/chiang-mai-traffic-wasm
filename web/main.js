@@ -20,6 +20,7 @@ import { makeRenderer } from "./gpu.js";
 import { makeEyes, EYES } from "./eyes.js";
 import { readBuildings, makeBuildings } from "./buildings.js";
 import { KINDS } from "./vehicles.js";
+import { arrow, arrows } from "./arrows.js";
 
 createIcons({ icons: { Map: MapIcon, Castle, Car, Shuffle, Gauge, Satellite, Plane, Drone, CodeXml, ArrowUpRight } });
 const $ = (s) => document.querySelector(s), clamp = THREE.MathUtils.clamp, commas = (n) => n.toLocaleString("en-US");
@@ -31,15 +32,33 @@ const QS = new URLSearchParams(location.search);
 
 // ---------- the files
 const file = async (name, as) => { const r = await fetch(name); if (!r.ok) throw new Error(name + " " + r.status); return r[as](); };
+const giveUp = (text) => { $("#loading").classList.add("err"); $("#loading").textContent = text; };
+// The two map files are nearly all of the download, so the page counts them while they come in. A server that packs them
+// says only how long the packed file is, while the browser hands out unpacked bytes: BYTES holds the unpacked sizes
+// (build.sh). SHARE is each file's part of the download, packed: buildings.bin is the one to wait for.
+const SHARE = { "city.json": 23, "buildings.bin": 77 }, came = {};
+async function counted(name) {
+  const r = await fetch(name); if (!r.ok) throw new Error(name + " " + r.status);
+  const parts = [], reader = r.body.getReader(); let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read(); if (done) break;
+    parts.push(value); got += value.length; came[name] = Math.min(got / BYTES[name], 1);
+    const n = Math.floor(Object.keys(came).reduce((sum, k) => sum + came[k] * SHARE[k], 0) + 1e-6);
+    $("#load-n").textContent = n + "%"; $("#load-bar").value = n;
+  }
+  return new Blob(parts);
+}
 const wasmAsked = QS.get("engine") !== "js";
 const wasmFile = wasmAsked && typeof WebAssembly === "object" ? file("engine.wasm", "arrayBuffer").catch(() => null) : null;   // asked for early, used when the fleet is ready
 let city, houses;
 try {
-  [city, houses] = await Promise.all([file("city.json", "json"), file("buildings.bin", "arrayBuffer").then(readBuildings)]);
+  [city, houses] = await Promise.all([counted("city.json").then((b) => b.text()).then(JSON.parse), counted("buildings.bin").then((b) => b.arrayBuffer()).then(readBuildings)]);
 } catch (e) {
-  $("#loading").classList.add("err"); $("#loading").textContent = "โหลดแผนที่ไม่ได้: " + e.message;
+  giveUp("โหลดแผนที่ไม่ได้: " + e.message);
   throw e;
 }
+$("#load-text").textContent = "กำลังสร้างเมือง…"; $("#load-n").textContent = "";
+await new Promise((go) => setTimeout(go, 30));   // let the browser show that: building the city keeps it busy
 
 // ---------- the world: road graph, and where trips may end (src/world.js). x is east, z is south, (0, 0) the middle of the old city
 let seed = 373;
@@ -49,7 +68,7 @@ const [X0, Z0, X1, Z1] = city.box, CX = (X0 + X1) / 2, CZ = (Z0 + Z1) / 2, K = M
 
 // ---------- scene
 const stage = $("#stage"), SKY = 0xdcebf2;
-const { renderer, draw, gpu, gpuWhy } = await makeRenderer($("#c"), QS.get("gpu"), (m) => errors.push(m));
+const { renderer, draw, gpu, gpuWhy } = await makeRenderer($("#c"), QS.get("gpu"), (m) => errors.push(m)).catch((e) => { giveUp("เบราว์เซอร์นี้วาดภาพ 3D ไม่ได้: " + (e.message || e)); throw e; });
 const canvas = renderer.domElement;
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 const labels = new CSS2DRenderer();
@@ -93,6 +112,11 @@ flat(city.parks, 0xbcdcae, 2);
 flat(city.water, 0x7db6c8, 3);
 roads(city.roads.filter((r) => !MAIN.test(r.k)), 0xb4beb7, 4);
 roads(city.roads.filter((r) => MAIN.test(r.k)), 0x6f7c74, 5);
+{   // one-way roads: light arrows on the main roads, dark and smaller ones on the small roads
+  const pos = [[], []];
+  for (const a of arrows(city.roads)) { const small = !MAIN.test(a[4].k); arrow(pos[+small], a, small ? 9 : 16); }
+  painted(strips(pos[0]), 0xf4f7f2, 6).name = "one-way"; painted(strips(pos[1]), 0x66736b, 6).name = "one-way";
+}
 if (city.trees.length) {
   const t = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(5, 0), new THREE.MeshLambertMaterial({ color: 0x74a66c }), city.trees.length), m = new THREE.Matrix4();
   city.trees.forEach((p, i) => t.setMatrixAt(i, m.makeTranslation(p[0], 6, p[1]))); scene.add(t);

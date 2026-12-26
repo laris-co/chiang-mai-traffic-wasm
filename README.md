@@ -35,7 +35,7 @@ The same choices work in the address:
 | **Made up** | Every vehicle, its colour, its trip and its speed, and how many there are of each kind. This is not the traffic of Chiang Mai, and it cannot tell you where the city is congested. |
 
 Gold buildings are temples and other places of worship. Vehicles are drawn larger than life so that they can be seen. They
-keep to the left and obey one-way streets. They do not stop at lights and do not give way to each other.
+keep to the left and obey one-way streets; arrows on the road show which way those run. They do not stop at lights and do not give way to each other.
 
 ## Run it
 
@@ -76,7 +76,7 @@ Google heights ┘   city.json        │  src/pack.js    all of it as one block
 ## Check it
 
 ```sh
-bun run check      # engine.js against engine.wasm
+bun run check      # the arrows of the one-way streets, then engine.js against engine.wasm
 bun run mutants    # does the check notice a wrong engine?
 bun run bench      # how long one frame takes in each engine (several minutes)
 ```

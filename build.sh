@@ -5,7 +5,9 @@ cd "$(dirname "$0")"
 mkdir -p docs/fonts
 # --splitting: the WebGPU renderer (web/webgpu.js) becomes a file of its own, fetched only on ?gpu=webgpu.
 # The chunk names are fixed (chunk-main.js, chunk-webgpu.js), so a rebuild writes over the old ones.
-bun build web/main.js --outdir docs --minify --splitting --chunk-naming 'chunk-[name].[ext]'
+# BYTES: the sizes of the map files, for the percentage while they load
+BYTES="{\"city.json\":$(($(wc -c < web/city.json))),\"buildings.bin\":$(($(wc -c < web/buildings.bin)))}"
+bun build web/main.js --define BYTES="$BYTES" --outdir docs --minify --splitting --chunk-naming 'chunk-[name].[ext]'
 cp web/index.html web/style.css web/city.json web/buildings.bin web/og.jpg docs/
 # The traffic engine as WebAssembly: src/engine.ts (AssemblyScript) becomes docs/engine.wasm, about 6 kB, with no imports.
 # It is the same program as src/engine.js; `bun run check` proves that the two give the same numbers bit for bit.

@@ -69,6 +69,8 @@ footer p { font-size: 14px; color: var(--grey); }
 #hint { left: 50%; bottom: 44px; transform: translateX(-50%); font-weight: 600; font-size: 15px; background: var(--ink); color: #fff; padding: 6px 16px; border-radius: 99px; white-space: nowrap; pointer-events: none; }
 #credit { right: 10px; bottom: 8px; max-width: calc(100% - 20px); font-size: 12px; line-height: 1.5; color: #35433F; background: rgba(255,255,255,.88); padding: 3px 10px; border-radius: 8px; }
 #loading { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: #DCEBF2; font-weight: 600; color: var(--grey); }
+#loading p { margin: 0; text-align: center; font-variant-numeric: tabular-nums; }
+#load-bar { display: block; width: 220px; height: 8px; margin: 12px auto 0; accent-color: #1F4E5A; }
 #loading.err { color: #8A2B12; padding: 24px; text-align: center; }
 
 /* names inside the 3D picture */
