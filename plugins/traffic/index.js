@@ -24,17 +24,17 @@ const JET = [["path", { d: "M12 2l2 8 7 7-7-1 1 5-3-1-3 1 1-5-7 1 7-7z" }]];
 const CALM = matchMedia("(prefers-reduced-motion: reduce)");
 export default async function traffic(host) {
   const { camera, controls, canvas, stage, page, map, lit } = host, { city, K, CX, CZ } = map, $ = (s) => page.querySelector(s);
-  const wasmAsked = host.param("engine") !== "js", wasmFile = wasmAsked && typeof WebAssembly === "object" ? host.file("engine.wasm", "arrayBuffer").catch(() => null) : null, hoursFile = host.file("hours.json").catch(() => null);   // asked for early, used when the fleet is ready
+  const wasmAsked = host.param("engine") !== "js", wasmFile = wasmAsked && typeof WebAssembly === "object" ? host.file("engine.wasm", "arrayBuffer").catch(() => null) : null;   // asked for early, used when the fleet is ready
   page.innerHTML = `
     <header><h1>จราจรเชียงใหม่</h1><p class="lead">รถสมมติสูงสุด 30,000 คัน ทุกคันเลือกปลายทางและหาทางเองบนถนนจริง มากน้อยตามเวลาของเชียงใหม่</p></header>
     <section><h2>จำนวนรถ</h2><div class="seg two fleet" role="group" aria-label="จำนวนรถ"><button data-level="clock">ตามเวลา<b></b></button><button data-level="0">น้อย<b></b></button><button data-level="1">กลาง<b></b></button><button data-level="2">มาก<b></b></button></div><p class="note fleet-note"></p></section>
     <section class="hours"><h2>รถมากน้อยตามเวลา</h2><p class="hours-now"><b></b><span></span></p><svg viewBox="0 0 240 62" preserveAspectRatio="none" role="img" aria-label="รถมากน้อยในแต่ละชั่วโมงของวัน"></svg><input type="range" min="0" max="23.75" step="0.25" aria-label="เวลา"><p class="hours-scale" aria-hidden="true"><i>0:00</i><i>6:00</i><i>เที่ยง</i><i>18:00</i><i>24:00</i></p>
       <div class="seg days" role="group" aria-label="วัน">${DAYS.map(([k, n]) => `<button data-day="${k}">${n}</button>`).join("")}</div><button class="hours-live">กลับมาเวลานี้</button>
-      <p class="note">เป็นการประมาณ จาก<a href="https://www.tomtom.com/traffic-index/city/chiang-mai/" target="_blank" rel="noopener">ความติดขัดที่ TomTom วัดในเชียงใหม่</a>ทุกชั่วโมงของปี 2025 วันเทศกาลใช้ตัวเลขของวันที่ติดที่สุดในปีนั้น คือ 3 พ.ย. ก่อนลอยกระทงสองวัน วันหยุดราชการไม่มีตัวเลข จึงใช้แบบวันเสาร์</p></section>
+      <p class="note">เราประเมินเอง ไม่ใช่ตัวเลขที่วัดจริง</p></section>
     <section><h2>ความเร็วของเวลา</h2><div class="seg speed" role="group" aria-label="ความเร็วของเวลา"><button data-speed="1">1 เท่า</button><button data-speed="3">3 เท่า</button><button data-speed="8">8 เท่า</button></div></section>`;
   const credit = host.credit("<b>รถทั้งหมดเป็นรถสมมติ</b> · "); credit.parentNode.prepend(credit);
   host.fact("สมมติ", "รถทุกคัน เส้นทาง และความเร็ว รถวาดใหญ่กว่าจริง ไม่มีไฟแดง และรถไม่หลบกัน");
-  host.fact("ประมาณ", "รถมากน้อยในแต่ละชั่วโมง จากความติดขัดที่ TomTom วัดในเชียงใหม่ตลอดปี 2025");
+  host.fact("ประมาณ", "รถมากน้อยในแต่ละชั่วโมง เราประเมินเองจากเวลาไปเรียน ไปทำงาน กลับบ้าน และวันหยุด");
 
   // ---------- the world: road graph, and where trips may end (world.js)
   let seed = 373;
@@ -43,7 +43,7 @@ export default async function traffic(host) {
 
   // ---------- the vehicles, all of them made up. A pool of 30,000 is made once; the first `count` of it are on the map
   const PHONE = Math.min(innerWidth, innerHeight) < 700, MOST = 30000, LEVELS = [2000, 10000, MOST], FULL = PHONE ? 8000 : MOST;   // FULL: how many stand for the fullest hour of a feast
-  const table = await hoursFile, hours = table && makeHours(table), asked = Math.round(+host.param("cars")) || (hours ? 0 : LEVELS[PHONE ? 0 : 1]);   // without that file the number is chosen by hand
+  const hours = makeHours(), asked = Math.round(+host.param("cars")) || 0;
   let clock = asked ? null : { live: true, ...dayOf(Date.now()) }, count = asked ? clamp(asked, 1, MOST) : 1;   // clock: the day and the hour the number goes by; null: somebody chose a number
   const byClock = () => Math.max(1, Math.round((hours.share(clock.kind, clock.hour) / hours.most) * FULL)); if (clock) count = byClock();
   const { fleet, used, names } = makeFleet(W, MOST, rnd);
@@ -191,9 +191,7 @@ export default async function traffic(host) {
     if (!clock) return; if (clock.live) Object.assign(clock, dayOf(host.now())); const n = Math.max(byClock(), lead ? lead.id + 1 : 1); if (n !== count) { count = n; shownOn = -1; paint(); }
   }
   const barsEl = $(".hours svg"), hourEl = $(".hours input"); barsEl.innerHTML = Array.from({ length: 24 }, (_, h) => `<rect x="${h * 10 + 1}" width="8" rx="1.5"/>`).join("");
-  if (!hours) { $(".hours").remove(); $("[data-level=clock]").remove(); }
   let drawnDay = ""; function paintHours() {
-    if (!hours) return;
     const c = clock || { live: true, ...dayOf(Date.now()) }, s = hours.share(c.kind, c.hour), m = Math.floor(c.hour * 60 + 0.01), at = Math.floor(c.hour);
     if (drawnDay !== c.kind) { drawnDay = c.kind; hours.bars(c.kind).forEach((v, h) => { const e = barsEl.children[h], y = (v / hours.most) * 60; e.setAttribute("y", (61 - y).toFixed(1)); e.setAttribute("height", y.toFixed(1)); }); for (const b of page.querySelectorAll("[data-day]")) lit(b, b.dataset.day === c.kind); }
     [...barsEl.children].forEach((e, h) => e.classList.toggle("on", h === at)); if (document.activeElement !== hourEl || c.live) hourEl.value = c.hour; $(".hours").classList.toggle("off", !clock);
@@ -201,7 +199,7 @@ export default async function traffic(host) {
     $(".hours-live").hidden = !clock || Boolean(clock.live);
   }
   const chosen = () => ({ kind: clock?.kind || dayOf(Date.now()).kind, hour: clock?.hour ?? dayOf(Date.now()).hour });
-  if (hours) hourEl.oninput = () => setClock({ ...chosen(), hour: +hourEl.value }); for (const b of page.querySelectorAll("[data-day]")) b.onclick = () => setClock({ ...chosen(), kind: b.dataset.day }); if (hours) $(".hours-live").onclick = () => setClock({ live: true });
+  hourEl.oninput = () => setClock({ ...chosen(), hour: +hourEl.value }); for (const b of page.querySelectorAll("[data-day]")) b.onclick = () => setClock({ ...chosen(), kind: b.dataset.day }); $(".hours-live").onclick = () => setClock({ live: true });
   host.every(1000, () => { byTime(); paintHours(); });
   function paint() {
     for (const b of page.querySelectorAll(".speed button")) lit(b, +b.dataset.speed === state.speed);
@@ -210,7 +208,7 @@ export default async function traffic(host) {
     bar.hidden = !lead; host.hint(lead ? "" : "แตะรถคันไหนก็ได้เพื่อตาม"); fleetNote(); if (clock) $("[data-level=clock] b").textContent = commas(byClock()); paintHours();
   }
   for (const b of page.querySelectorAll(".speed button")) b.onclick = () => { state.speed = +b.dataset.speed; paint(); };
-  if (hours) $("[data-level=clock]").onclick = () => setClock({ live: true }); for (const b of page.querySelectorAll(".fleet button:not([data-level=clock])")) { b.querySelector("b").textContent = commas(LEVELS[+b.dataset.level]); b.onclick = () => setCars(LEVELS[+b.dataset.level]); }
+  $("[data-level=clock]").onclick = () => setClock({ live: true }); for (const b of page.querySelectorAll(".fleet button:not([data-level=clock])")) { b.querySelector("b").textContent = commas(LEVELS[+b.dataset.level]); b.onclick = () => setCars(LEVELS[+b.dataset.level]); }
   for (const b of bar.querySelectorAll("[data-eye]")) b.onclick = () => { state.eye = b.dataset.eye; host.keep("eye", state.eye); paint(); };
   bar.querySelector(".other").onclick = () => rideWith(anyVehicle());
   const meter = host.meter('<dl><div><dt>ในนั้นเป็น engine จราจร</dt><dd><b class="ms">–</b> ms</dd></div><div><dt>รถบนถนน</dt><dd><b class="cars">–</b> คัน</dd></div></dl><div class="pick"><span>engine จราจร</span><div class="seg" role="group" aria-label="engine จราจร"><button data-v="wasm">WASM</button><button data-v="js">JS</button></div></div>');

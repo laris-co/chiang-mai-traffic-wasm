@@ -60,7 +60,7 @@ The same choices work in the address:
 | **Estimated** | The heights of the buildings. Most (107,838) are read from Google's Open Buildings 2.5D Temporal set, which estimates them from satellite pictures of 2023; 1,210 come with the outline or its number of floors; 8,241 have none and are drawn 4.5 m high. |
 | **Drawn by hand** | What the airport's buildings look like, after photographs; the grass; the colours of the sky and of the planets, which are also drawn larger than life until one is near, like the Sun and the Moon. |
 | **Real, a mean of ten years** | How strong the sunlight is in each hour of each month, from NASA POWER (2016 to 2025): one figure for the whole city. The place of the Sun is worked out, within 0.01° of JPL. The shadows follow from it, from the heights of the buildings (mostly estimated, see below) and from the mountains; roofs count as flat, and only the trees of OpenStreetMap are there. |
-| **Estimated** | How full the streets are at each hour. Nobody publishes counts for Chiang Mai; `plugins/traffic/hours.js` works it out from how much longer trips take there at that hour, as TomTom measured it in 2025. The days of a feast have the figures of the busiest day of that year, public holidays those of a Saturday. |
+| **Our own guess** | How full the streets are at each hour. Nobody publishes counts for Chiang Mai, so `plugins/traffic/hours.js` holds what we think: when people go to school and to work, home, to the market and out in the evening, on a working day, a Saturday, a Sunday and a feast. It is not a measurement. |
 | **Made up** | Every vehicle, its colour, its trip and its speed, and how many there are of each kind. This is not the traffic of Chiang Mai, and it cannot tell you where the city is congested. |
 
 Gold buildings are temples and other places of worship. Vehicles are drawn larger than life so that they can be seen. They
@@ -202,7 +202,6 @@ The other data have a script of their own in `tools/`, which says where they com
 - **Code:** MIT, see [LICENSE](LICENSE). One file is not open source: `plugins/solar/sky.box`, the calculator of the solar system.
 - **The ground:** Copernicus elevation model and Sentinel-2, free with credit.
 - **Sunlight:** NASA POWER, free with credit.
-- **The hours of the traffic:** `plugins/traffic/hours.json`, © TomTom, for non-commercial use only. Without that file everything else works.
 - **Map data** (`city.json` and `buildings.bin`): Open Database License 1.0. © OpenStreetMap contributors, Overture Maps
   Foundation, Google Open Buildings. Keep the credit when you use the data, the page or a picture of it.
 - **Libraries and font:** three.js (MIT), Lucide (ISC), IBM Plex Sans Thai (SIL Open Font License).
