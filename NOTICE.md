@@ -48,6 +48,26 @@ thresholds, the stands, widths, lights and radio aids are facts from the AIP of 
 navigation.** What the buildings look like was modelled after photographs; heights of the terminal were measured in "Chiang Mai International
 Airport 2025.jpg", Wikimedia Commons, CC BY-SA 4.0. No picture is in this repository.
 
+## The temples: CC BY 4.0
+
+The models in `plugins/temples/`, all files that end in `.glb`, and their copies in `docs/`, were made from four scans on Sketchfab. Each of them is under the
+[Creative Commons Attribution 4.0 International licence](https://creativecommons.org/licenses/by/4.0/). **These files are not under the MIT licence.**
+
+| Temple | Title of the scan | Author | Source |
+|---|---|---|---|
+| Viharn Lai Kham, Wat Phra Singh | วิหารลายคำ วัดพระสิงห์วรมหาวิหาร | VR Siam | https://sketchfab.com/3d-models/5200de0c33dd44ccaa211c143e13c054 |
+| The great chedi, Wat Chedi Luang | วัดเจดีย์หลวงวรวิหาร | SphereView360 Thailand | https://sketchfab.com/3d-models/6b597957a11842bebfe8ef7239689b7f |
+| The elephant chedi, Wat Chiang Man | เจดีย์ช้างค้ำ วัดเชียงมั่น จังหวัดเชียงใหม่ | VR Siam | https://sketchfab.com/3d-models/e89e25a77d4547d4a66a6c0ac2b52325 |
+| Wat Phra That Doi Suthep | Sutep Temple ,Chiangmai Thailand | SphereView360 Thailand | https://sketchfab.com/3d-models/sutep-temple-chiangmai-thailand-67909b569d7f4c3e8efbb34744b8f3aa |
+
+What was changed: every scan has far fewer triangles and a smaller picture, the ground around it was cut away, and it was given its size, turned to the north and put in
+its place on the map. There are two versions of each, one for a look from close by and one from afar. `tools/make-temples.py` is the full description of it. If you pass
+these files on, changed or not, keep the title, the author, the link to the source and the link to the licence, and say what was changed. Neither author made, checked or
+endorses this project.
+
+How large each temple is, where it stands and which way it faces was measured on aerial pictures (only looked at, none is in this repository), in OpenStreetMap, and in
+figure 9 of "Rajakudakan Wat Chotikaram: From Ruins to The Reconstruction of The Grand Stupa", Suvannabhumi 13(2), 2021, https://doi.org/10.22801/svn.2021.13.2.167.
+
 ## The ground: Copernicus
 
 `plugins/satellite/terrain.bin.gz` (heights) and the light and shade in the pictures: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014

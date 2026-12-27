@@ -4,7 +4,8 @@ The page is a map with a camera. Everything else on it is a plugin: one folder, 
 the map and things in the scene. People switch plugins on and off on the page "ปลั๊กอิน". What a plugin added is taken away when
 it is switched off, and a plugin that breaks is switched off by itself while the others go on.
 
-`traffic`, `sky`, `airport`, `satellite` and `solar` are plugins like any other. Read them for full examples, and `web/host.js` for the host.
+`traffic`, `sky`, `airport`, `temples`, `drone-zones`, `satellite`, `sun` and `solar` are plugins like any other. Begin with `plugins/lanterns/`: about a hundred lines
+with a page, a view and thousands of moving things in one draw call. Read the others for full examples, and `web/host.js` for the host.
 
 ## A small one
 
@@ -121,10 +122,13 @@ What makes that a fair thing to ask of a visitor (`plugins/solar/engine.js` is a
 - **The file is the one that was released.** The page compares its SHA-256 with the sheet before it starts it, and `<name>_abi()` with the number
   it was written for.
 - **It is checked from outside.** A test compares its answers with a source anybody can ask.
-- **Nothing of it lies on anything else.** `bun tests/layout.mjs` opens every page, view and card in Google Chrome on 14 screens, with scroll bars that take
-  room as they do on a computer with a mouse, and names what is cut, broken in two lines or on top of something else.
 - **A lock, if you want one.** `sky.box` is the program under AES-256-GCM (`box.js`). A page that opens it for everybody carries the key, so this
   keeps the file from being read at a glance, not from somebody who wants to. Where only some may use it, lock it with words and ask for them.
+
+## Check it
+
+`bun run check` looks at the folder of every plugin. `bun tests/layout.mjs` opens every page, view and card in Google Chrome on 14 screens, with scroll bars that take
+room as they do on a computer with a mouse, and names what is cut, broken in two lines or on top of something else.
 
 ## On another page
 

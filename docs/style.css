@@ -131,6 +131,7 @@ footer p { font-size: 14px; color: var(--grey); }
   #credit > span:not(.by) { display: none; }   /* two lines at most; what the plugins credit always shows */
   #credit { left: 10px; right: 10px; bottom: 6px; max-width: none; }
 }
+@media (min-width: 621px) and (max-width: 1000px) and (min-aspect-ratio: 1/1) { #pages { grid-template-columns: repeat(var(--n, 5), auto); gap: 4px 0; } #pages button { padding-inline: 0; font-size: 12px; white-space: nowrap; } }   /* nine tabs or more in a narrow panel: each column as wide as its own name */
 @media (max-width: 620px), (max-aspect-ratio: 1/1) {   /* a phone held upright: the map above, the panel below it. It begins folded, only the row of tabs; open it is as high as its words, and never more than two fifths */
   #app[data-panel] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "stage" "panel"; } #panel { max-height: 40dvh; } #stage { --side: 10px; }
   #app[data-panel="full"] { grid-template-rows: max(150px, 22dvh) minmax(0, 1fr); } #app[data-panel="full"] #panel { max-height: none; } #app[data-panel="full"] :is(#views, #bars, #hud, #hint, #layers) { visibility: hidden; }   /* only a strip of the map is left: no room for what lies over it */

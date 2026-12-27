@@ -73,7 +73,7 @@ export function makeHost({ world, at, folder, store, title, version = "", icons 
     for (const p of pages.values()) {
       p.button.hidden = !all.includes(p); p.el.hidden = p !== page; if (p === page) p.button.setAttribute("aria-current", "page"); else p.button.removeAttribute("aria-current"); if (p.power) p.button.setAttribute("aria-pressed", String(p.power.on)); p.button.toggleAttribute("data-reads", !p.views.length && !p.power);   // reads: a page of words, with nothing on the map
     }
-    const row = all.map((p) => p.button); if (row.some((b, i) => at.pages.children[i] !== b)) at.pages.replaceChildren(...row); at.pages.style.setProperty("--n", row.length > 5 ? Math.ceil(row.length / 2) : row.length);
+    const row = all.map((p) => p.button); if (row.some((b, i) => at.pages.children[i] !== b)) at.pages.replaceChildren(...row); at.pages.style.setProperty("--n", row.length > 10 ? Math.ceil(row.length / 3) : row.length > 5 ? Math.ceil(row.length / 2) : row.length);
     const seen = (mode?.views || []).map((id) => views.get(id)).filter((v) => v && !v.hidden);
     if (seen.length !== at.views.children.length || seen.some((v, i) => at.views.children[i] !== v.button)) at.views.replaceChildren(...seen.map((v) => v.button));
     at.views.hidden = seen.length < 2; for (const v of seen) lit(v.button, v === view || v.id === view?.under);

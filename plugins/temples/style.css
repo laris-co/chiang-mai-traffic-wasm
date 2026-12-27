@@ -1,0 +1,11 @@
+/* The temples: a row for each on the page, and the names over them on the map. Colours and buttons come from the page. */
+#page .temples { list-style: none; margin: 0; padding: 0; } .temples li { scroll-margin: 8px 0; padding: 8px 0 14px; border-top: 1px solid var(--rule); } .temples li + li { margin: 0; } .temples li:last-child { border-bottom: 1px solid var(--rule); }
+.temples button { display: grid; gap: 2px; width: calc(100% + 24px); margin: 0 -12px 4px; padding: 8px 12px 10px; border: 0; border-radius: 12px; background: none; text-align: left; line-height: 1.5; } .temples button:hover { background: var(--pale); } .temples button.on { background: var(--pale); box-shadow: inset 0 0 0 2px var(--blue); }
+.temples b { font-size: 17px; color: var(--ink); } .temples span { font-size: 15px; color: var(--grey); } .temples em { font-size: 14px; font-style: normal; color: #7a5200; }
+.temples p.now { margin: 0 0 6px; padding: 6px 10px; border-radius: 10px; background: var(--pale); color: var(--ink); font-size: 14px; }
+.temples p:not(.now) { font-size: 13px; line-height: 1.6; color: var(--grey); overflow-wrap: anywhere; }
+
+.temple-name { padding: 1px 10px; border-radius: 99px; background: rgba(120,78,10,.94); color: #fff; font-size: 13px; font-weight: 600; line-height: 1.6; white-space: nowrap; }
+
+/* This is the ninth page. In the narrow panel of a tablet or a phone on its side five equal columns are too narrow for the longest names: there each column is as wide as its own */
+@media (min-width: 621px) and (max-width: 1000px) and (min-aspect-ratio: 1/1) { #pages { grid-template-columns: repeat(var(--n, 5), auto); gap: 4px 1px; } }
