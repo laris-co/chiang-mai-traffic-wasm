@@ -16,9 +16,9 @@
 <meta property="og:image:alt" content="แผนที่ 3 มิติของเชียงใหม่ มีรถสมมติวิ่งอยู่ทั่วเมือง">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f4c5c'/%3E%3Crect x='7' y='7' width='18' height='18' fill='none' stroke='%237db6c8' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='3.4' fill='%23fff'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=1975445473">
+<link rel="stylesheet" href="style.css?v=989052918">
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js", "three/webgpu": "./lib/three.webgpu.js", "three/tsl": "./lib/three.tsl.js", "three/addons/": "./lib/addons/" } }</script>
-<link rel="modulepreload" href="lib/three.core.js"><link rel="modulepreload" href="lib/three.module.js"><link rel="modulepreload" href="main.js?v=1975445473">
+<link rel="modulepreload" href="lib/three.core.js"><link rel="modulepreload" href="lib/three.module.js"><link rel="modulepreload" href="main.js?v=989052918">
 </head>
 <body>
 <div id="app" data-panel="open">
@@ -42,6 +42,7 @@
       <p id="p-note"></p>
     </div>
     <div id="hint" hidden></div>
+    <div id="jumped" role="status" hidden><p>เครื่องนี้ตั้ง “ลดการเคลื่อนไหว” ไว้ กล้องเลยไปถึงทันที</p><button data-moves="glide">ให้กล้องค่อย ๆ เคลื่อน</button><button class="no" aria-label="ปิด">✕</button></div>
     <div id="credit"><span>แผนที่ </span>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <span>อาคาร </span><a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener">Overture Maps Foundation</a> · <span>ความสูง </span><a href="https://sites.research.google/gr/open-buildings/temporal/" target="_blank" rel="noopener">Google Open Buildings</a></div>
     <div id="loading"></div>
     <div id="load" class="sway" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="กำลังขนเมืองเชียงใหม่มา"><b>กำลังขนเมืองเชียงใหม่มา</b><small></small></div>
@@ -75,6 +76,7 @@
         <div><dt>นิ้วเดียว · สองนิ้ว</dt><dd>เลื่อน · หมุนและซูม</dd></div>
       </dl>
       <p class="note">ตอนตามรถหรือเครื่องบิน ลากคือหมุนรอบสิ่งที่ตาม</p>
+      <div class="seg" role="group" aria-label="กล้อง"><button data-moves="glide">กล้องค่อย ๆ เคลื่อน</button><button data-moves="jump">ไปถึงเลย</button></div>
     </section>
     <section><h2>ข้างในมีอะไร</h2>
       <ul>
@@ -103,6 +105,6 @@
     <p class="note">ทำเพิ่มเองได้: หนึ่งโฟลเดอร์คือหนึ่งปลั๊กอิน ดูวิธีใน <a href="https://github.com/laris-co/chiang-mai-traffic-wasm/blob/main/PLUGINS.md" target="_blank" rel="noopener">PLUGINS.md</a></p>
   </div>
 </template>
-<script type="module" src="main.js?v=1975445473"></script>
+<script type="module" src="main.js?v=989052918"></script>
 </body>
 </html>

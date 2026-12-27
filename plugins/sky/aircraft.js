@@ -12,7 +12,6 @@ const RINGS = [50, 100, 200, 400]; // kilometres
 const commas = (n) => Math.round(n).toLocaleString("en-US");
 
 // onList(planes, seconds since the last answer): for the page. home: where "far away" is counted from
-const CALM = matchMedia("(prefers-reduced-motion: reduce)");
 export function makeAircraft({ host, engine, onList, onGone }) {
   const { scene, camera, controls, label, painted, map } = host, xy = (lat, lon) => map.xz(lat, lon), put3 = (o) => { host.group.add(o); return o; };
   const shape = oneShape(); shape.computeBoundingBox(); const LONG = shape.boundingBox.max.z - shape.boundingBox.min.z, FOOT = -shape.boundingBox.min.y;   // how long the shape is, and how far its wheels are under its origin
@@ -146,7 +145,7 @@ export function makeAircraft({ host, engine, onList, onGone }) {
     if (of === lead) { c.add(to.subVectors(V, was)); controls.target.add(to); }
     of = lead; was.copy(V); if (!glide) return true;
     if (way0 === "map") wideOf(lead); else if (way0 === "out") { const i = lead.slot * 16, M = S().MAT, l = Math.hypot(M[i + 8], M[i + 10]) || 1, L = Math.max(14, lengthOf(lead.type, lead.kind)); off.set((-M[i + 8] / l) * L * 4.2 + (M[i + 10] / l) * L * 1.4, L * 1.4, (-M[i + 10] / l) * L * 4.2 - (M[i + 8] / l) * L * 1.4); } else back(lead);   // behind its left wing, as far as it is long
-    const k = CALM.matches ? 1 : 1 - Math.exp(-real / 0.45); controls.target.lerp(V, k); c.lerp(to.copy(V).add(off), k);
+    const k = host.calm() ? 1 : 1 - Math.exp(-real / 0.45); controls.target.lerp(V, k); c.lerp(to.copy(V).add(off), k);
     if (c.distanceTo(to) < off.length() * 0.012) glide = 0;
     return true;
   }

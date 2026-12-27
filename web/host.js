@@ -109,6 +109,7 @@ export function makeHost({ world, at, folder, store, title, version = "", icons 
       panel(to) { const p = world.panel; if (to === undefined) return { is: p?.is ?? "open", side: p?.side ?? "left" }; return Boolean(p && alive() && (page?.owner === id || view?.owner === id) && p.ask(to)); },   // only while its page or its view is on
       toggle(change) { if (alive()) { p.power = { on: false, change }; paint(); } return (on) => alive() && flip(p, Boolean(on)); },   // its tab is a switch: change(on) puts its layer on the map or takes it away. Gives a function to switch it from inside
       menu(show) { if (show === undefined) return choices.menu(k); if (alive()) { k.menu = Boolean(show); tabs(); } },   // a tab for its page, or only a layer on the map. What the person has chosen counts more
+      calm: () => Boolean(world.calm?.()),   // no glides: this person wants to be there at once
       go, open, at: () => view?.id, mine: () => mode?.owner === id,
       bar(html, pictures) { const b = put("bar", html); fill(b, pictures); r.bars.append(b); return b; },
       hint(text) { if (!alive() || hints.get(id) === (text || "")) return; hints.set(id, text || ""); paint(); },

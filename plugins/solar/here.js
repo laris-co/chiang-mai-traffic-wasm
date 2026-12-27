@@ -15,25 +15,40 @@ export const toward = (az, alt, out = new THREE.Vector3()) => out.set(Math.cos(a
 export const angles = (d) => [((Math.atan2(d.x, -d.z) / RAD) + 360) % 360, Math.asin(clamp(d.y, -1, 1)) / RAD];
 
 // ---------- where one looks
-export function makeEye({ camera, controls, stage }) {
-  const calm = matchMedia("(prefers-reduced-motion: reduce)"), q = new THREE.Quaternion(), turn = new THREE.Euler();
+export function makeEye({ camera, controls, stage, calm = () => false }) {
+  const q = new THREE.Quaternion(), turn = new THREE.Euler();
   let yaw = 287, pitch = 20, fov = WIDE, to = { yaw, pitch, fov }, slow = false, way = null;
-  function enter(jump) { way = jump || calm.matches ? null : { k: 0, at: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov }; }
+  // From the map one comes here in two steps, so that nobody asks where the city has gone: first down to the old city, looking level over the roofs to the
+  // horizon, the same way as before; then the eyes go up and round to the stars, while the day turns into the hour that is chosen. The second step waits
+  // until somebody has said where to look (face), but not for ever
+  const TAKES = 3.6, LEVEL = -3, HALF = 0.46;
+  function enter(jump) {
+    way = null; if (jump) return; const f = camera.getWorldDirection(new THREE.Vector3()); if (Math.hypot(f.x, f.z) < 0.05) f.set(0, 1, 0).applyQuaternion(camera.quaternion);   // straight down: what is up in the picture
+    yaw = angles(f)[0]; pitch = LEVEL; to = { yaw, pitch: 20, fov: WIDE }; slow = true; way = { k: 0, waits: 0, from: yaw, at: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov, go: false, fast: false, still: calm() };   // still: for those who want no motion the same two steps as two pictures
+  }
   function leave() {   // the next view takes the camera from here: it looks down at the city, with the lens of the map
     camera.fov = 40; camera.updateProjectionMatrix(); controls.target.copy(toward(yaw, 0)).multiplyScalar(900); way = null;
   }
   function move(dt) {
-    const k = calm.matches ? 1 : 1 - Math.exp(-dt / (slow ? 0.3 : 0.06)); yaw += (to.yaw - yaw) * k; pitch += (to.pitch - pitch) * k; fov += (to.fov - fov) * k;
-    q.setFromEuler(turn.set(pitch * RAD, -yaw * RAD, 0, "YXZ")); let lens = fov;
-    if (way) { way.k = Math.min(1, way.k + dt / 1.3); const s = soft(0, 1, way.k); camera.position.lerpVectors(way.at, HOME, s); camera.quaternion.slerpQuaternions(way.q, q, s); lens = lerp(way.fov, fov, s); if (way.k === 1) way = null; }
-    else { camera.position.copy(HOME); camera.quaternion.copy(q); }
+    if (way?.still) {
+      way.waits += dt; if (way.waits < 1.1 || (!way.go && way.waits < 4)) { q.setFromEuler(turn.set(LEVEL * RAD, -way.from * RAD, 0, "YXZ")); camera.position.copy(HOME); camera.quaternion.copy(q); if (camera.fov !== WIDE) { camera.fov = WIDE; camera.updateProjectionMatrix(); } return true; }
+      yaw = to.yaw; pitch = to.pitch; way = null;
+    }
+    if (way) {
+      way.k = Math.min(1, way.k + dt / (way.fast ? 0.8 : TAKES)); if (way.k > HALF && !way.go && (way.waits += dt) < 4) way.k = HALF;
+      const down = soft(0, 0.5, way.k), up = soft(HALF, 1, way.k); yaw = lerp(way.from, to.yaw, up); pitch = lerp(LEVEL, to.pitch, up); fov = to.fov;
+      if (way.k === 1) way = null; else { q.setFromEuler(turn.set(pitch * RAD, -yaw * RAD, 0, "YXZ")); camera.position.lerpVectors(way.at, HOME, down); camera.quaternion.slerpQuaternions(way.q, q, down); camera.fov = lerp(way.fov, fov, down); camera.updateProjectionMatrix(); return true; }
+    }
+    const k = calm() ? 1 : 1 - Math.exp(-dt / (slow ? 0.3 : 0.06)); yaw += (to.yaw - yaw) * k; pitch += (to.pitch - pitch) * k; fov += (to.fov - fov) * k;
+    q.setFromEuler(turn.set(pitch * RAD, -yaw * RAD, 0, "YXZ")); const lens = fov;
+    camera.position.copy(HOME); camera.quaternion.copy(q);
     if (Math.abs(camera.fov - lens) > 0.01) { camera.fov = lens; camera.updateProjectionMatrix(); }
     return true;
   }
-  const face = (az, alt, wide, at) => { const d = ((az - yaw + 540) % 360) - 180; to = { yaw: yaw + d, pitch: clamp(alt, -14, 89), fov: wide || to.fov }; slow = true; if (at) { yaw = to.yaw; pitch = to.pitch; } };   // at: at once
-  const drag = (dx, dy) => { const one = fov / stage.clientHeight; slow = false; to.yaw -= (dx * one) / Math.max(0.35, Math.cos(pitch * RAD)); to.pitch = clamp(to.pitch + dy * one, -14, 89); };   // the hand takes hold of the sky
+  const face = (az, alt, wide, at) => { const d = ((az - yaw + 540) % 360) - 180; to = { yaw: yaw + d, pitch: clamp(alt, -14, 89), fov: wide || to.fov }; slow = true; if (way) way.go = true; if (at) { yaw = to.yaw; pitch = to.pitch; } };   // at: at once
+  const drag = (dx, dy) => { const one = fov / stage.clientHeight; if (way) way.fast = way.go = true; slow = false; to.yaw -= (dx * one) / Math.max(0.35, Math.cos(pitch * RAD)); to.pitch = clamp(to.pitch + dy * one, -14, 89); };   // the hand takes hold of the sky
   const zoom = (by) => { slow = false; to.fov = clamp(to.fov * by, NARROW, 78); };
-  return { enter, leave, move, face, drag, zoom, get yaw() { return ((yaw % 360) + 360) % 360; }, get pitch() { return pitch; }, get fov() { return camera.fov; }, get busy() { return Boolean(way); } };
+  return { enter, leave, move, face, drag, zoom, get yaw() { return ((yaw % 360) + 360) % 360; }, get pitch() { return pitch; }, get fov() { return camera.fov; }, get busy() { return Boolean(way); }, get light() { return way?.still ? 0 : way ? soft(HALF - 0.12, 0.92, way.k) : 1; } };   // light: 0 while it is still the day of the map, 1 when the hour of the sky is reached
 }
 
 // names.json (tools/make-stars.py) -> the same with places as unit vectors on the equator of J2000, and with each star's brightness
@@ -97,9 +112,11 @@ export function makeHere({ host, eye, sky, stars, names, box, onPick }) {
     const sun = V.copy(bodies[0].d).multiplyScalar(sky.get(0, DISTANCE)).addScaledVector(bodies[MOON].d, -sky.get(MOON, DISTANCE)).normalize(), m = bodies[MOON].mesh.geometry.attributes, d = bodies[MOON].d, s = toward(sunAt[0], 0); colour(d.x, d.y, d.z, s.x, s.z); const r = C.r + 0.004, g = C.g + 0.004, b = C.b + 0.006;   // its dark part has the colour of the sky, as in the day
     for (let i = 0; i < m.position.count; i++) { const k = soft(-0.03, 0.2, m.position.getX(i) * sun.x + m.position.getY(i) * sun.y + m.position.getZ(i) * sun.z); m.color.setXYZ(i, lerp(r, 0.9, k), lerp(g, 0.88, k), lerp(b, 0.82, k)); } m.color.needsUpdate = true;
   }
+  let lit = 1; const hour = (alt) => (alt > 30 ? alt : lerp(30, alt, lit));   // how high the Sun seems to stand while one is coming from the map: it sets in two seconds
+  function evening() { if (eye.light === undefined || eye.light === lit) return; lit = eye.light; paintSky(sunAt[0], hour(sunAt[1])); }
   function set() {
     T = sky.turn(); for (const b of bodies) toward(sky.get(b.n, AZIMUTH), sky.get(b.n, SEEN), b.d);
-    const az = sky.get(0, AZIMUTH), alt = sky.get(0, SEEN); if (!(Math.abs(alt - sunAt[1]) < 0.1 && Math.abs(az - sunAt[0]) < 0.4)) { sunAt = [az, alt]; paintSky(az, alt); } phase();
+    const az = sky.get(0, AZIMUTH), alt = sky.get(0, SEEN); if (!(Math.abs(alt - sunAt[1]) < 0.1 && Math.abs(az - sunAt[0]) < 0.4)) { sunAt = [az, alt]; paintSky(az, hour(alt)); } phase();
     stars.forEach((s, i) => over(s.at, at, i * 3)); for (const l of [figures, plane]) { const p = l.geometry.attributes.position; l.points.forEach((q, i) => { over(q, p.array, i * 3); for (let j = 0; j < 3; j++) p.array[i * 3 + j] *= FAR; }); p.needsUpdate = true; }
     const o = []; for (const m of marks) if (m.star || m.figure) { over((m.star || m.figure).at, o, 0); m.d.fromArray(o); } stale = true;
   }
@@ -123,7 +140,7 @@ export function makeHere({ host, eye, sky, stars, names, box, onPick }) {
   }
   const ridge = (d) => { const a = (((Math.atan2(d.x, -d.z) / RAD) + 360) % 360) / 3, i = Math.floor(a), k = a - i; return edge ? lerp(edge[i % 120], edge[(i + 1) % 120], k) : 0; }, up = (d) => Math.asin(clamp(d.y, -1, 1)) / RAD > ridge(d);
   let last = "", turn = 0;
-  function draw(w, h) {
+  function draw(w, h) { evening();
     group.position.copy(camera.position); one = (2 * FAR * Math.tan((camera.fov * RAD) / 2)) / h;
     const e = camera.matrixWorldInverse.elements, key = [e[0], e[1], e[2], e[4], e[8], e[9], camera.fov, w, h, chosen].join(); if (!stale && key === last) return; last = key; stale = false; turn++; fit();
     const far = camera.fov, most = far > 50 ? 1.65 : far > 32 ? 2.1 : 9, rank = far > 50 ? 1 : far > 30 ? 2 : 3, kept = [], roof = w < 560 ? 58 : 68, floor = h - (parseFloat(host.stage.style?.getPropertyValue?.("--low")) || 36) - 80; ring.hidden = true;   // roof, floor: the buttons of the page above, its lines below

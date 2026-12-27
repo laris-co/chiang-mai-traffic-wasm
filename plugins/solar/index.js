@@ -78,10 +78,10 @@ export default function solar(host) {
   // from Chiang Mai
   host.view({ id: HOME, name: "จากเชียงใหม่", icon: Telescope, move: (dt) => eye.move(dt), drag: (dx, dy) => { if (fingers.size < 2) eye.drag(dx, dy); }, touch() {},
     enter(from, n = null) {
-      eye.enter(String(from).startsWith("solar") && from !== HOME); host.range({ far: 1.2e6, max: 1.2e6, fog: [12000, 160000] }); chosen = n; hint();
+      const inside = String(from).startsWith("solar"); eye.enter(inside && from !== HOME); host.range({ far: 1.2e6, max: 1.2e6, fog: [12000, 160000] }); chosen = n; hint();
       bring().then(() => {
         if (!sky || !atHome()) return; const fresh = !here; here ??= makeHere({ host, eye, sky, stars, names: words, box: sight, onPick: (n) => pick(n) }); here.show(true); here.choose(chosen); put3();
-        if (chosen !== null) aim(chosen); else if (fresh) eye.face(...here.first()); paint(true); hint();
+        if (chosen !== null) aim(chosen); else if (fresh || !inside) { const [az, alt] = here.first(); eye.face(az, Math.min(alt, 20)); } paint(true); hint();   // not too high: the roofs and the mountains stay in sight at the lower edge
       });
     },
     leave() { here?.show(false); sight.hidden = true; chosen = null; eye.leave(); host.range(null); } });

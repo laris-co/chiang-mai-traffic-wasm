@@ -45,6 +45,19 @@ const panel = makePanel({ below: () => upright.matches, show: showPanel, keep: (
   addEventListener("click", (c) => { if (pulled) { pulled = false; if (row.contains(c.target) || b.contains(c.target)) { c.stopPropagation(); return; } } if (b.contains(c.target)) return panel.toggle(); const t = row.contains(c.target) && c.target.closest("button"); if (t && !(t.hasAttribute("aria-current") && t.hasAttribute("aria-pressed"))) panel.tab(t.hasAttribute("aria-current")); }, all);   // before the page is changed: is it the tab that is open already?
 }
 
+// ---------- how the camera moves: it glides, or it is there at once for those whose computer asks for less motion. Everybody can choose, on the page "ข้อมูล"
+const LESS = matchMedia("(prefers-reduced-motion: reduce)"), MOVES = location.pathname + " camera"; let moves = (() => { try { return localStorage.getItem(MOVES) || ""; } catch { return ""; } })();
+const CALM = { get matches() { return moves ? moves === "jump" : LESS.matches; } };
+function howItMoves(to) {   // to: "glide" or "jump", a person's choice; without it only the buttons are painted
+  if (to) { moves = to; $("#jumped").hidden = true; try { localStorage.setItem(MOVES, to); } catch { /* a private window */ } }
+  for (const b of document.querySelectorAll("[data-moves]")) { const on = b.dataset.moves === (CALM.matches ? "jump" : "glide"); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
+}
+for (const b of document.querySelectorAll("[data-moves]")) b.onclick = () => howItMoves(b.dataset.moves); LESS.addEventListener?.("change", () => howItMoves()); howItMoves();
+let toldJump = false; function jumped() {   // the first time the camera is somewhere else at once, and nobody has chosen that here: say why, and offer the other way
+  if (toldJump || moves || !LESS.matches) return; toldJump = true; $("#jumped").hidden = false; setTimeout(() => { $("#jumped").hidden = true; }, 15000);
+}
+$("#jumped .no").onclick = () => howItMoves("jump");
+
 // ---------- the files
 const loading = makeLoading($("#load"));
 const giveUp = (text, again) => {   // the page of words is still worth reading then
@@ -171,7 +184,6 @@ const VIEWS = {
   city: () => ({ pos: new THREE.Vector3(CX + 420 * wide() * K, 1450 * wide() * K, CZ + 1550 * wide() * K), target: new THREE.Vector3(CX, 0, CZ + 40 * K) }),
   old: () => ({ pos: new THREE.Vector3(620 * wide(), 1350 * wide(), 2050 * wide()), target: new THREE.Vector3(0, 0, 60) }),
 };
-const CALM = matchMedia("(prefers-reduced-motion: reduce)");   // for those the camera is there at once
 let flight = null;   // { pos, target }: the camera is on its way there; a hand on the map ends that
 // How far the picture reaches. A plugin may ask for more than the city needs; what it asked for stays until the camera is back
 let asked = null, reached = "";
@@ -208,7 +220,7 @@ const bare = new Set(), covered = (x, z, outline) => {   // a house in the shape
 };
 const second = [];   // pictures to be drawn on top of this frame's
 const host = makeHost({
-  world: { scene, camera, controls, canvas, stage, gpu, map, painted, fly: (to) => { flight = to; }, range: (r) => { asked = r; }, grip, cover: (points) => { cover = points; stage.style.setProperty("--cover", Math.max(0, points) + "px"); }, loading, panel, over: (s, c, by) => second.push([s, c, by]), param: (k) => new URLSearchParams(location.search).get(k), keep, reload, wide },
+  world: { scene, camera, controls, canvas, stage, gpu, map, painted, fly: (to) => { flight = to; }, calm: () => { if (CALM.matches) jumped(); return CALM.matches; }, range: (r) => { asked = r; }, grip, cover: (points) => { cover = points; stage.style.setProperty("--cover", Math.max(0, points) + "px"); }, loading, panel, over: (s, c, by) => second.push([s, c, by]), param: (k) => new URLSearchParams(location.search).get(k), keep, reload, wide },
   at: { pages: $("#pages"), page: $("#page"), views: $("#views"), bars: $("#bars"), layers: $("#layers"), hint: $("#hint"), credit: $("#credit"), meter: $("#perf-more"), facts: $("#facts") },
   folder: new URL("plugins/", document.baseURI), store: location.pathname + " plugins", title: "เชียงใหม่ในเบราว์เซอร์", version: STAMP, icons: { puzzle: Puzzle }, onError: (e) => errors.push(String(e?.message || e)),
 });
@@ -285,6 +297,7 @@ function frame(now) {
   const f0 = performance.now(), real = Math.min((now - last) / 1000, 0.05); last = now;
   host.step(real, now);                          // first everything moves
   if (!host.move(real, now) && flight) {         // then the camera: by the view that is on, or on its way to a place
+    if (CALM.matches && camera.position.distanceTo(flight.pos) > 200) jumped();
     const k = CALM.matches ? 1 : 1 - Math.exp(-real / 0.23);   // by time, not by frame: the same glide at 60 and at 120 frames a second
     camera.position.lerp(flight.pos, k); controls.target.lerp(flight.target, k);
     if (camera.position.distanceTo(flight.pos) < flight.pos.distanceTo(flight.target) * 0.002 + 1) flight = null;

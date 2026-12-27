@@ -21,7 +21,6 @@ import { dayOf, makeHours, KINDS as DAYS } from "./hours.js";
 const clamp = THREE.MathUtils.clamp, commas = (n) => n.toLocaleString("en-US");
 const JET = [["path", { d: "M12 2l2 8 7 7-7-1 1 5-3-1-3 1 1-5-7 1 7-7z" }]];
 
-const CALM = matchMedia("(prefers-reduced-motion: reduce)");
 export default async function traffic(host) {
   const { camera, controls, canvas, stage, page, map, lit } = host, { city, K, CX, CZ } = map, $ = (s) => page.querySelector(s);
   const wasmAsked = host.param("engine") !== "js", wasmFile = wasmAsked && typeof WebAssembly === "object" ? host.file("engine.wasm", "arrayBuffer").catch(() => null) : null;   // asked for early, used when the fleet is ready
@@ -158,7 +157,7 @@ export default async function traffic(host) {
       const ox = camera.position.x - controls.target.x, oz = camera.position.z - controls.target.z, l = Math.hypot(ox, oz) || 1;
       settle.off.set((ox / l) * 190, 150, (oz / l) * 190);   // same side as now, pulled in and high
     }
-    const ease = CALM.matches ? 1 : 1 - Math.exp(-real / 0.4), mx = (lead.x - controls.target.x) * ease, mz = (lead.z - controls.target.z) * ease;
+    const ease = host.calm() ? 1 : 1 - Math.exp(-real / 0.4), mx = (lead.x - controls.target.x) * ease, mz = (lead.z - controls.target.z) * ease;
     controls.target.x += mx; controls.target.z += mz; camera.position.x += mx; camera.position.z += mz;
     if (drone) {
       const d = Math.atan2(Math.sin(lead.ang - settle.yaw), Math.cos(lead.ang - settle.yaw)) * (1 - Math.exp(-real / 0.9)), s = Math.sin(d), c = Math.cos(d);
@@ -171,7 +170,7 @@ export default async function traffic(host) {
     }
     if (settle.left > 0) {            // first moments: glide down to it; a drag or a zoom ends that
       settle.left -= real; controls.target.y += (aim - controls.target.y) * (1 - Math.exp(-real / 0.16));
-      camera.position.lerp(tmp.copy(controls.target).add(settle.off), CALM.matches ? 1 : 1 - Math.exp(-real / 0.5));
+      camera.position.lerp(tmp.copy(controls.target).add(settle.off), host.calm() ? 1 : 1 - Math.exp(-real / 0.5));
     }
     return true;
   }
