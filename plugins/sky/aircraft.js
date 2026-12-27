@@ -52,6 +52,7 @@ export function makeAircraft({ host, engine, onList, onGone }) {
     const t = ((p.ground ? p.head ?? p.track : p.track) * Math.PI) / 180, hx = Math.sin(t), hz = -Math.cos(t), s = S(), [x, z] = xy(p.lat, p.lon);
     let v = (p.kt ?? 0) * 0.514444, push = 0;
     if (!fresh && p.ground && a.ground && (x - a.x) * hx + (z - a.z) * hz < -2) v = -v;   // it came tail first: it is being pushed back
+    if (p.ground && p.age > 60) v = 0;   // silent on the ground: it has parked
     if (gap > 0.8 && gap < 40 && v > 0) push = landed && v > 20 ? -1.6 : (v - a.v) / gap;   // just landed: it brakes, as those we measured (1.3 to 1.9 m/s2)
     Object.assign(a, p, { made, x, z, v });
     s.IN.set([x, p.m, z, hx, hz, v, p.ground || p.age > 100 ? 0 : (p.fpm ?? 0) * 0.00508, p.ground || p.age > 100 ? 0 : (p.turn * Math.PI) / 180, p.age, push, due, p.ground ? 1 : 0, lengthOf(p.type, p.kind) / LONG, FOOT], a.slot * IN_SIZE);
@@ -61,7 +62,8 @@ export function makeAircraft({ host, engine, onList, onGone }) {
 
   const V = new THREE.Vector3(), P = (a, out) => out.fromArray(S().POS, a.slot * 3);
   const km = (a) => Math.hypot(S().POS[a.slot * 3], S().POS[a.slot * 3 + 2]) / 1000;
-  const facts = (a) => `${a.type || "ไม่ทราบรุ่น"} · ${a.ground ? "บนพื้น" : "สูง " + commas(a.ft * 0.3048) + " ม." + (a.fpm > 300 ? " ↑" : a.fpm < -300 ? " ↓" : "")}${a.kt == null ? "" : ` · ${commas(a.kt * 1.852)} กม./ชม.`}`;
+  const rests = (a) => a.ground && now() - a.made > 60000;   // it has parked and switched its transponder off
+  const facts = (a) => rests(a) ? `${a.type || "ไม่ทราบรุ่น"} · จอดอยู่` : `${a.type || "ไม่ทราบรุ่น"} · ${a.ground ? "บนพื้น" : "สูง " + commas(a.ft * 0.3048) + " ม." + (a.fpm > 300 ? " ↑" : a.fpm < -300 ? " ↓" : "")}${a.kt == null ? "" : ` · ${commas(a.kt * 1.852)} กม./ชม.`}`;
   // Which names have room. The picked aircraft first, then where it comes from and goes to, then the others from near to far, then the
   // places on the ground. A name that would cover one that is there already stays away
   function names(w, h, all, inside) {
@@ -92,7 +94,7 @@ export function makeAircraft({ host, engine, onList, onGone }) {
   }
   // After every answer: who was missing in it for 100 s is gone. While the source is silent (heard stands still) they fly on, ten minutes at most.
   // So nobody loses his seat because the tab was hidden or the source had a pause
-  function sift(heard) { const t = now(); for (const a of planes.values()) if (heard - a.made > 100000 || t - a.made > 600000) forget(a); }
+  function sift(heard) { const t = now(); for (const a of planes.values()) { const long = a.ground && km(a) < 6 ? 90 * 60000 : 0; if (heard - a.made > (long || 100000) || t - a.made > (long || 600000)) forget(a); } }   // one that has parked at Chiang Mai is silent, but it still stands there
   // Then what is drawn. how: "sky" the names of all show, "seat" from inside the picked one, "" only the aircraft
   function draw(how) {
     const t = now(), s = S(), far = camera.position.distanceTo(controls.target), inside = how === "seat", w = host.stage.clientWidth, h = host.stage.clientHeight;
@@ -112,21 +114,26 @@ export function makeAircraft({ host, engine, onList, onGone }) {
     }
     if (t - tidyAt > 200) { tidyAt = t; drawWay(how); names(w, h, Boolean(how), inside); }
   }
-  // The camera and the picked aircraft. near(): a place to look at it from, on the side one looks from now, near enough to tell it
-  // from its neighbours. follow(): every frame, after a glide to it, along with it; beside = at its wing. Orbit and zoom stay with
-  // the hand all the time.
-  const was = new THREE.Vector3(), off = new THREE.Vector3(), to = new THREE.Vector3(), from = new THREE.Vector3(); let of = null, beside = false;
+  // The camera and the picked aircraft. follow(): every frame, after a glide to it, along with it. join(how) says from where: "map" the picture
+  // only moves over to it and goes along, as wide as it was and from the same side; "track" nearer, so that one can tell it from its neighbours;
+  // "out" at its wing. Orbit and zoom stay with the hand all the time.
+  const was = new THREE.Vector3(), off = new THREE.Vector3(), to = new THREE.Vector3(), from = new THREE.Vector3(); let of = null, way0 = "map", held = null;
   // From how far: one that stands or rolls is looked at with its taxiway, one that is low with the city under it, one far up with its neighbours
   const reach = (a) => (a.ground ? [500, 1100] : a.m < 3000 ? [4000, 9000 + a.m * 5] : [16000, 60000]);
   const back = (a) => { if (Math.hypot(from.x, from.z) < from.length() * 0.1) from.set(0, 37000, 30000); const [least, most] = reach(a); off.copy(from); if (off.y < off.length() * 0.45) off.y = off.length() * 0.6; return off.setLength(Math.max(least, Math.min(most, from.length()))); };
-  function near(a) { from.subVectors(camera.position, controls.target); P(a, V); return { pos: V.clone().add(back(a)), target: V.clone() }; }
-  function join(close) { beside = close; from.subVectors(camera.position, controls.target); of = null; glide = 1; }
+  // Wide: as far away as one is, but never so near that only the aircraft fills the picture
+  const wideOf = (a) => { const least = a.ground ? 2600 : a.m < 3000 ? 14000 : 30000, d = from.length(); if (d < least * 0.35) return back(a).setLength(least); return off.copy(from).setLength(Math.max(d, least)); };
+  function hold() { held = camera.position.clone().sub(controls.target); }   // somebody sits down in the cockpit: this is the view to come back to
+  function join(how) {
+    way0 = how; from.subVectors(camera.position, controls.target); of = null; glide = 1;
+    if (held) { if (how === "map") from.copy(held); held = null; if (lead?.ground) from.setLength(Math.min(from.length(), 6000)); }
+  }
   function follow(real) {
     if (!lead) return false;
     P(lead, V); const c = camera.position;
     if (of === lead) { c.add(to.subVectors(V, was)); controls.target.add(to); }
     of = lead; was.copy(V); if (!glide) return true;
-    if (beside) { const i = lead.slot * 16, M = S().MAT, l = Math.hypot(M[i + 8], M[i + 10]) || 1, L = Math.max(14, lengthOf(lead.type, lead.kind)); off.set((-M[i + 8] / l) * L * 4.2 + (M[i + 10] / l) * L * 1.4, L * 1.4, (-M[i + 10] / l) * L * 4.2 - (M[i + 8] / l) * L * 1.4); } else back(lead);   // behind its left wing, as far as it is long
+    if (way0 === "map") wideOf(lead); else if (way0 === "out") { const i = lead.slot * 16, M = S().MAT, l = Math.hypot(M[i + 8], M[i + 10]) || 1, L = Math.max(14, lengthOf(lead.type, lead.kind)); off.set((-M[i + 8] / l) * L * 4.2 + (M[i + 10] / l) * L * 1.4, L * 1.4, (-M[i + 10] / l) * L * 4.2 - (M[i + 8] / l) * L * 1.4); } else back(lead);   // behind its left wing, as far as it is long
     const k = CALM.matches ? 1 : 1 - Math.exp(-real / 0.45); controls.target.lerp(V, k); c.lerp(to.copy(V).add(off), k);
     if (c.distanceTo(to) < off.length() * 0.012) glide = 0;
     return true;
@@ -154,7 +161,7 @@ export function makeAircraft({ host, engine, onList, onGone }) {
   }
   function end() { scene.background.set(SKY); map.ground.visible = true; }
   return {
-    planes, report, step, draw, near, join, follow, pick, named, sift, km, facts, end, stay() { glide = 0; }, choose(a) { lead = a; of = null; }, leave() { lead = null; of = null; },
+    planes, report, step, draw, join, hold, follow, pick, named, sift, rests, km, facts, end, stay() { glide = 0; }, choose(a) { lead = a; of = null; }, leave() { lead = null; of = null; },
     flight: () => ({ a: lead, planes, kmHome: km(lead), old: (now() - lead.made) / 1000, engineMs: ms }), get lead() { return lead; }, get high() { return high; }, get ms() { return ms; },
   };
 }

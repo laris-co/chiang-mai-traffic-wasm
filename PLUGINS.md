@@ -101,7 +101,7 @@ The engine of a plugin may come from another repository, also from one that is n
 WebAssembly file, and a small sheet beside it, as `plugins/solar/` does:
 
 ```json
-{ "name": "sky-engine", "version": "26.12.27-alpha.1143", "abi": 1, "target": "wasm",
+{ "name": "sky", "version": "26.12.27-alpha.1143", "abi": 1, "target": "wasm",
   "artifact": { "path": "sky.box", "sha256": "…", "bytes": 111518 }, "imports": [], "exports": ["sky_abi", "sky_set", "sky_get", …] }
 ```
 

@@ -49,4 +49,8 @@ later = 300000; air.step(); air.sift(heard); check(air.planes.size === 3 && !gon
 const low = air.planes.get("usual").slot; check(engine.ST[low * ST_SIZE + 6] === 0 && engine.ST[low * ST_SIZE + 7] === 0, "and straight on, level");
 air.choose(air.planes.get("usual")); report("heavy", "B744", 18.8, 99.0); air.sift(performance.now()); check(air.planes.size === 1 && air.planes.has("heavy") && gone.join() === "usual" && !air.lead, "an answer without them: they are gone, and the page hears that the picked one was among them");
 later = 1000000; air.sift(heard); check(air.planes.size === 0, "after ten silent minutes nobody is shown any more");
+// one that parks at Chiang Mai and falls silent stays where it stands; elsewhere, or in the air, it goes
+later = 0; const [cx, cz] = [18.772, 98.9685]; air.report({ id: "parked", call: "PRK1", type: "A320", lat: cx, lon: cz, ground: true, ft: 0, m: 0, kt: 0, track: 0, fpm: 0, turn: 0, age: 1 }, 15); air.report({ id: "far", call: "FAR1", type: "A320", lat: 19.95, lon: 99.88, ground: true, ft: 0, m: 0, kt: 0, track: 0, fpm: 0, turn: 0, age: 1 }, 15); air.step();
+later = 40 * 60000; air.step(); air.sift(performance.now()); check(air.planes.has("parked") && !air.planes.has("far") && air.rests(air.planes.get("parked")), "silent for 40 minutes: the one that parked at Chiang Mai still stands there, the one at another airport does not");
+later = 95 * 60000; air.sift(performance.now()); check(!air.planes.has("parked"), "after 90 minutes it is gone too");
 console.log(bad ? `${bad} FAILED` : "THE VIEW OF THE SKY: ALL PASSED"); process.exit(bad ? 1 : 0);

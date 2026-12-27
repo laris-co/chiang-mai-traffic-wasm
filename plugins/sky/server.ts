@@ -70,11 +70,14 @@ function way(p: Plane) {
   return { from: end(on.leg[0]), to: end(on.leg[1]) };
 }
 
+// An aircraft that has parked switches its transponder off, but it still stands there: at Chiang Mai it stays for 90 minutes where it was last
+// heard. When it is heard again, that counts
+const stays = (p: Plane, other: number) => (p.ground && Math.hypot(xOf(p.lon) + 2425, zOf(p.lat) - 2200) < 3500 ? 90 * 60000 : other);
 async function sky(fast: boolean, bare: boolean) {   // age: seconds since a position was measured, counted here, so the visitor's clock does not matter
   const jobs = sources.filter((s) => Date.now() >= due(s, fast)).map((s) => (s.asking ??= ask(s).finally(() => { s.asking = undefined; })));
   if (jobs.length) await Promise.race([Promise.all(jobs), new Promise((ok) => setTimeout(ok, known.size ? 2500 : 10000))]);   // a slow source does not hold up what the others have
   const now = Date.now(), head = { "content-type": "application/json", "cache-control": "no-store" };
-  const heard = Math.max(...sources.map((s) => s.at)); for (const [id, k] of known) if (heard - k.made > 90000 || now - k.made > 600000) known.delete(id);   // missing in the answers for 90 s: gone. While the sources are silent the last ones stay, ten minutes at most
+  const heard = Math.max(...sources.map((s) => s.at)); for (const [id, k] of known) if (heard - k.made > stays(k.plane, 90000) || now - k.made > stays(k.plane, 600000)) known.delete(id);   // missing in the answers for 90 s: gone. While the sources are silent the last ones stay, ten minutes at most
   if (bare) return new Response(JSON.stringify({ ac: [...known.values()].map((k) => ({ ...k.raw, seen_pos: (now - k.made) / 1000 })) }), { headers: head });   // as the sources sent it: another server of this page can live on it (SKY_URL)
   const last = Math.max(...sources.map((s) => s.at)), here = [...known.values()], calls = new Set(here.map((k) => k.plane.call).filter(Boolean));
   for (const call of routes.keys()) if (!calls.has(call)) routes.delete(call);

@@ -22,7 +22,7 @@ export function facts(a, km, over = null) {   // over: metres over the ground ri
   const kmh = (kt) => `${n0(kt * 1.852)} กม./ชม.`, up = !has(a.fpm) ? "" : a.fpm > 300 ? "กำลังไต่ระดับ" : a.fpm < -300 ? "กำลังลดระดับ" : "บินระดับ";
   return [
     ["ความสูง", a.ground ? "บนพื้น" : `${n0(a.ft * 0.3048)} ม.`, a.ground ? "" : `${n0(a.ft)} ฟุต`],
-    has(a.kt) && ["ความเร็วพื้น", kmh(a.kt), `${n0(a.kt)} นอต`],
+    has(a.kt) && !(a.ground && a.kt < 1) && ["ความเร็วพื้น", kmh(a.kt), `${n0(a.kt)} นอต`],
     !a.ground && has(a.fpm) && ["อัตราไต่", `${signed(a.fpm * 0.00508, 1)} ม./วิ`, Math.abs(a.fpm) > 300 ? `${signed(a.fpm)} ฟุต/นาที` : up],
     has(a.course) && ["ทิศ", `${Math.round(a.course)}°`, WINDS[Math.round((((a.course % 360) + 360) % 360) / 45) % 8]],
     ["ห่างเชียงใหม่", `${n0(km)} กม.`, a.ground ? "" : up],
@@ -66,7 +66,7 @@ export function makeCard({ $, mode, close, more }) {
       photo(); more(a, (part) => { if (shown !== a || call !== was) return; Object.assign(extra, part); photo(); });
     }
     for (const b of box.querySelectorAll("[data-mode]")) { b.classList.toggle("on", b.dataset.mode === now); b.setAttribute("aria-pressed", String(b.dataset.mode === now)); }
-    route(a); $("#sky-card-old").textContent = `ข้อมูลเมื่อ ${Math.round(old)} วินาทีก่อน`;
+    route(a); $("#sky-card-old").textContent = old < 100 ? `ข้อมูลเมื่อ ${Math.round(old)} วินาทีก่อน` : `สัญญาณสุดท้ายเมื่อ ${Math.round(old / 60)} นาทีก่อน${a.ground ? " จอดแล้วมักปิดเครื่องส่ง" : ""}`;
     const rows = facts(a, km, over);
     while (list.children.length < rows.length) { const d = document.createElement("div"); d.innerHTML = "<dt></dt><dd></dd><dd></dd>"; list.append(d); }
     [...list.children].forEach((d, i) => { d.hidden = !rows[i]; if (rows[i]) rows[i].forEach((t, k) => { d.children[k].textContent = t; }); });

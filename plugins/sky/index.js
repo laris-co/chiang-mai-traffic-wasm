@@ -47,12 +47,17 @@ export default async function sky(host) {
   const LINKS = { "adsb.lol": '<a href="https://www.adsb.lol/" target="_blank" rel="noopener">adsb.lol</a>', "adsb.fi": '<a href="https://adsb.fi/" target="_blank" rel="noopener">adsb.fi</a>' };
   const name = (all) => { from = String(all); const html = all.map((n) => LINKS[n] || "เสารับสัญญาณของเราเอง").join(" และ "); credit.innerHTML = html && " · เครื่องบิน " + html; $("#sky-from").innerHTML = html || "–"; };   // whoever sent the reports is named
 
-  // ---------- the aircraft, and which one is picked. how: map = only looked at, track = the map follows it, out = beside it, in = in its cockpit
-  let how = "map", okAt = null, lost = "", byKey = null;   // lost: whose signal ended just now; byKey: the row the keyboard came from
+  // ---------- the aircraft, and which one is picked. how: map = the wide picture goes along with it, track = from nearer, out = beside it, in = in its cockpit
+  let how = "map", before = "map", okAt = null, lost = "", byKey = null;   // lost: whose signal ended just now; byKey: the row the keyboard came from
   const air = makeAircraft({ host, engine, onGone: (a) => { lost = `${a.call || a.reg || a.id.toUpperCase()} ไม่ส่งสัญญาณแล้ว`; host.later(8000, () => { lost = ""; hint(); }); if (mine()) host.go("radar"); refresh(); } });
   const mine = () => ["radar", "with", "seat"].includes(host.at());
-  function choose(a, next = "map") { air.choose(a); how = next; host.go({ map: "radar", track: "with", out: "with", in: "seat" }[next], a); refresh(); }
+  // One that stands or rolls at the airport is shown from its cockpit at once; with one that flies the wide picture goes along, until somebody sits
+  // down in it. before: where one was before that, and where the way out of the cockpit leads
+  function choose(a, next = a.ground ? "in" : "map") {
+    if (next === "in" && how !== "in") { before = a === air.lead ? how : "map"; air.hold(); } air.choose(a); how = next; host.go(next === "in" ? "seat" : "with", a); refresh();
+  }
   function setHow(next) { if (air.lead) choose(air.lead, next); }
+  const out = () => (how === "in" ? setHow(before) : drop());   // the cross: out of the cockpit first, then the card goes
   function drop() {   // the card goes; the picture stays where it is, unless that was beside an aircraft, where there is nothing else to see
     const stay = air.high; air.leave(); how = "map"; if (host.at() !== "radar" || !stay) host.go("radar", null, stay); refresh();
     if (byKey) rows.find((b) => b.dataset.id === byKey)?.focus(); byKey = null;
@@ -62,8 +67,8 @@ export default async function sky(host) {
 
   const NORTH = () => ({ pos: new THREE.Vector3(0, 370000 * host.wide(), 300000 * host.wide()), target: new THREE.Vector3(0, 0, 15000) });
   host.view({ id: "radar", name: "เรดาร์", icon: Radar, leave, touch: () => air.stay(),
-    enter(from, a, stay) { wake(); host.range(WIDE); if (a) return host.fly(air.near(a)); how = "map"; if (!stay) host.fly(NORTH()); refresh(); } });
-  host.view({ id: "with", hidden: true, under: "radar", leave, touch: () => air.stay(), enter() { host.range(WIDE); air.join(how === "out"); }, move: (real) => air.follow(real) });
+    enter(from, a, stay) { wake(); host.range(WIDE); if (air.lead) air.leave(); how = "map"; if (!stay) host.fly(NORTH()); refresh(); } });
+  host.view({ id: "with", hidden: true, under: "radar", leave, touch: () => air.stay(), enter() { wake(); host.range(WIDE); air.join(how); }, move: (real) => air.follow(real) });
   // in the cockpit: made when somebody first sits down
   let cockpit = null, hud = null, hushed = 0;
   host.view({ id: "seat", hidden: true, under: "radar",
@@ -77,12 +82,12 @@ export default async function sky(host) {
     drag: (dx, dy) => cockpit.look(dx * 0.003, dy * 0.003) });
   host.view("city");
   const planeAt = (x, y) => (mine() && air.named(x, y)) || air.pick(x, y, canvas.getBoundingClientRect(), mine() ? 26 : 14);
-  host.pick((x, y, click) => { const a = planeAt(x, y); if (!a) return false; if (click) choose(a, host.at() === "with" || host.at() === "seat" ? how : "map"); return true; });
+  host.pick((x, y, click) => { const a = planeAt(x, y); if (!a) return false; if (click) choose(a, ["with", "seat"].includes(host.at()) && how !== "map" ? how : undefined); return true; });
 
   // ---------- the card, the search, the list
-  const card = makeCard({ $: (s) => layer.querySelector(s), mode: setHow, close: drop, more: tellMore });
+  const card = makeCard({ $: (s) => layer.querySelector(s), mode: setHow, close: out, more: tellMore });
   const showCard = () => { const a = mine() ? air.lead : null; card.show(a, how, a ? air.km(a) : 0, a ? air.flight().old : 0, a && host.ask("ground") ? a.over : null); };
-  const finder = makeFinder({ $: (s) => layer.querySelector(s), sky: { planes: air.planes, km: air.km, facts: air.facts, get late() { return late(); } }, take: (a, inside) => { choose(a, inside ? "in" : "map"); $("#sky-card").focus({ preventScroll: true }); }, host, buttons: page.querySelectorAll("[data-find]") });
+  const finder = makeFinder({ $: (s) => layer.querySelector(s), sky: { planes: air.planes, km: air.km, facts: air.facts, get late() { return late(); } }, take: (a, inside) => { choose(a, inside ? "in" : undefined); $("#sky-card").focus({ preventScroll: true }); }, host, buttons: page.querySelectorAll("[data-find]") });
   // What the aircraft does not say itself: what it looks like
   function tellMore(a, fill) {
     if (a.reg) import("./photo.js").then(({ photoOf }) => photoOf(a)).then((photo) => { if (photo) fill({ photo }); }).catch(() => {});
@@ -95,10 +100,10 @@ export default async function sky(host) {
     rows.forEach((b, i) => { const a = all[i]; b.parentNode.hidden = !a; if (!a) return; b.dataset.id = a.id; b.classList.toggle("on", a === air.lead); if (a === air.lead) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); b.children[0].textContent = a.call || a.reg || a.id.toUpperCase(); b.children[1].textContent = `${commas(air.km(a))} กม.`; b.children[2].textContent = places(a); b.children[2].hidden = !a.way; b.children[3].textContent = air.facts(a); });
   }
   const late = () => okAt === null || performance.now() - okAt > 90000;   // the source is silent: what one sees is worked out from the last reports
-  const hint = () => host.hint(lost || (host.at() === "seat" ? (hushed ? "" : "ลากเพื่อมองรอบห้องนักบิน") : air.lead || !air.planes.size ? "" : "แตะเครื่องบินลำไหนก็ได้เพื่อดูข้อมูล"));
+  const hint = () => host.hint(lost || (host.at() === "seat" ? (hushed ? "" : matchMedia("(hover: none)").matches ? "ลากเพื่อมองรอบ แตะ ✕ เพื่อออก" : "ลากเพื่อมองรอบห้องนักบิน กด Esc เพื่อออก") : air.lead || !air.planes.size ? "" : "แตะเครื่องบินลำไหนก็ได้เพื่อดูข้อมูล"));
   function refresh() { layer.classList.toggle("seat", host.at() === "seat"); showCard(); hint(); list(); }
   host.every(1000, list); host.every(500, showCard);
-  host.listen(window, "keydown", (e) => { if (e.key !== "Escape" || e.defaultPrevented || $("#sky-find").open || !mine() || !air.lead) return; if (how === "in") setHow("out"); else if (how !== "map") setHow("map"); else drop(); });   // one step back
+  host.listen(window, "keydown", (e) => { if (e.key !== "Escape" || e.defaultPrevented || $("#sky-find").open || !mine() || !air.lead) return; if (how !== "in" && how !== "map") setHow("map"); else out(); });   // one step back
 
   // ---------- every frame
   let coverAt = -1e9, seen = "";
@@ -130,7 +135,7 @@ export default async function sky(host) {
   }
   ask();
   host.give("radar", () => air.high);   // is this the view from far up? The ground may then step back
-  host.give("aircraft", { planes: air.planes, position: (a) => engine.POS.subarray(a.slot * 3, a.slot * 3 + 3), pick: (a) => choose(a) });
+  host.give("aircraft", { planes: air.planes, position: (a) => engine.POS.subarray(a.slot * 3, a.slot * 3 + 3), pick: (a) => choose(a), rests: air.rests });
   Object.assign(host.expose, { engine, air, finder, card, choose, setHow, planes: air.planes });
   Object.defineProperties(host.expose, Object.getOwnPropertyDescriptors({ get how() { return how; }, get lead() { return air.lead; }, get cockpit() { return cockpit; }, get live() { return okAt !== null; } }));
   return () => { air.end(); host.range(null); host.cover(0); camera.fov = 40; camera.updateProjectionMatrix(); if ($("#sky-find").open) finder.close(); };

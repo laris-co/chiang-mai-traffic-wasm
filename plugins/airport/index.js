@@ -17,7 +17,7 @@ export default async function airport(host) {
 
   page.innerHTML = `
     <header><h1>สนามบินเชียงใหม่</h1><p class="lead">รันเวย์ ${run.name} ยาว ${n0(Math.hypot(sx - nx, sz - nz))} ม. กว้าง ${run.width} ม. ทางขับ หลุมจอด และอาคารตามผังจริง</p></header>
-    <section class="airport-board" hidden><h2>ตอนนี้ที่สนามบิน</h2><ul></ul><p class="note">จากสัญญาณของเครื่องบิน ลำที่ปิดเครื่องส่งแล้วจะไม่เห็น</p></section>
+    <section class="airport-board" hidden><h2>ตอนนี้ที่สนามบิน</h2><ul></ul><p class="note">แตะลำที่อยู่บนพื้นเพื่อเข้าห้องนักบิน ลำที่จอดและปิดเครื่องส่งแล้วแสดงตรงที่เห็นล่าสุด ไม่เกิน 90 นาที</p></section>
     <section><h2>มาจากไหน</h2><p class="note">รันเวย์และไฟจากเอกสารการบินของไทย (AIP) ทางขับ หลุมจอด และแนวอาคารจาก OpenStreetMap หน้าตาอาคารทำขึ้นใหม่ให้ใกล้ของจริง ห้ามใช้เดินอากาศ</p></section>`;
 
   // ---------- views
@@ -33,7 +33,7 @@ export default async function airport(host) {
     const seen = [];
     for (const a of sky.planes.values()) {
       const [x, y, z] = sky.position(a), km = Math.hypot(x - mid[0], z - mid[1]) / 1000, home = Math.atan2(mid[0] - x, z - mid[1]), off = Math.abs(((((a.track * Math.PI) / 180 - home) * 180) / Math.PI + 540) % 360 - 180);
-      if (a.ground && km < 4) seen.push([a, 1, a.kt > 40 ? "อยู่บนรันเวย์" : a.kt > 3 ? "กำลังขับ" : "จอด", km]);
+      if (a.ground && km < 4) seen.push([a, 1, sky.rests(a) ? `${from(a)}จอดอยู่` : a.kt > 40 ? "อยู่บนรันเวย์" : a.kt > 3 ? "กำลังขับ" : "จอด", km]);
       else if (!a.ground && km < 45 && y < 3500 && a.fpm < -200 && off < 80) seen.push([a, 0, `${from(a)}กำลังลง อีก ${km < 10 ? km.toFixed(1) : n0(km)} กม.`, km]);
       else if (!a.ground && km < 45 && a.fpm > 300 && off > 90) seen.push([a, 2, `${to(a)}เพิ่งขึ้น สูง ${n0(y)} ม.`, km]);
     }
