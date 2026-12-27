@@ -6,6 +6,8 @@
 import * as THREE from "three";
 import { ST_SIZE } from "./engine.js";
 import { lengthOf } from "./types.js";
+import { makePanel } from "./panel.js";
+import { away, codes } from "./way.js";
 
 const W = 512, H = 400, RAD = 180 / Math.PI;
 export const SCREENS = ["screen_pfd", "screen_nav", "screen_engine", "screen_info"], MOVING = ["yoke_left", "yoke_right", "throttle_left", "throttle_right"];
@@ -38,7 +40,7 @@ export function makeCockpit({ engine, hud, file, alive }) {
   const scene = new THREE.Scene(), eye = new THREE.PerspectiveCamera(62, 1, 0.05, 30);   // drawn after the world, over it, with a camera of its own: things at 30 cm and at 300 km do not fit one picture
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8c969c, 1.9)); const sun = new THREE.DirectionalLight(0xfff3dc, 1.2); sun.position.set(-1, 3, 2.5); scene.add(sun);
   const draw2d = Object.fromEntries(SCREENS.map((n) => { const c = document.createElement("canvas"); c.width = W; c.height = H; return [n, { x: c.getContext("2d"), t: null }]; }));
-  let hull = null, start = null; const part = (n) => hull.getObjectByName(n);
+  let hull = null, start = null, panel = null, shownAt = 0; const part = (n) => hull.getObjectByName(n);
   function use(model, flipY) {   // flipY: which way up the pictures on the screens go; in a .glb file the other way than in three's own shapes
     if (hull) { scene.remove(hull); hull.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); }
     hull = model; scene.add(hull); start = new Map(MOVING.map((n) => [n, part(n)?.rotation.clone()]));
@@ -48,7 +50,7 @@ export function makeCockpit({ engine, hud, file, alive }) {
     }
   }
   use(mockUp(), true);
-  import("three/addons/loaders/GLTFLoader.js").then(({ GLTFLoader }) => new GLTFLoader().loadAsync(file)).then((g) => { if (alive()) use(g.scene, false); }, (e) => console.warn("cockpit.glb: " + (e.message || e)));
+  import("three/addons/loaders/GLTFLoader.js").then(({ GLTFLoader }) => new GLTFLoader().loadAsync(file)).then((g) => { if (!alive()) return; use(g.scene, false); panel = makePanel(g.scene); }, (e) => console.warn("cockpit.glb: " + (e.message || e)));
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), LOOK = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, "YXZ"), BACK = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
   let yaw = 0, pitch = 0, at = -1e9;
   const text = (x, s, px, py, size, color = "#e8f1f3", align = "left") => { x.font = `600 ${size}px "IBM Plex Sans Thai", sans-serif`; x.fillStyle = color; x.textAlign = align; x.fillText(s, px, py); };
@@ -63,7 +65,7 @@ export function makeCockpit({ engine, hud, file, alive }) {
     x.fillStyle = "#2b7de9"; x.fillRect(-400, -800, 800, 800); x.fillStyle = "#7a5a34"; x.fillRect(-400, 0, 800, 800); x.fillStyle = "#fff"; x.fillRect(-400, -1.5, 800, 3);
     for (const d of [-20, -10, 10, 20]) { x.fillRect(-45, -d * 7 - 1, 90, 2); text(x, String(Math.abs(d)), 52, -d * 7 + 6, 18, "#fff"); }
     x.restore(); x.fillStyle = "#ffd23f"; x.fillRect(176, 171, 52, 6); x.fillRect(284, 171, 52, 6); x.fillRect(252, 170, 8, 8);
-    text(x, String(Math.round(a.kt)), 100, 184, 36, "#fff", "right"); text(x, "นอต", 100, 212, 18, "#8fc3d2", "right");
+    text(x, a.kt == null ? "–" : String(Math.round(a.kt)), 100, 184, 36, "#fff", "right"); text(x, "นอต", 100, 212, 18, "#8fc3d2", "right");
     text(x, a.ground ? "พื้น" : Math.round(a.ft).toLocaleString("en-US"), 506, 184, 32, "#fff", "right"); text(x, a.ground ? "" : "ฟุต", 506, 212, 18, "#8fc3d2", "right");
     text(x, `${a.fpm > 0 ? "+" : ""}${Math.round(a.ground ? 0 : a.fpm)}`, 506, 316, 22, "#7be0a3", "right"); text(x, String(deg).padStart(3, "0") + "°", 256, 372, 34, "#fff", "center"); done("screen_pfd");
     x = clear("screen_nav");   // the other aircraft, straight ahead is up
@@ -76,7 +78,7 @@ export function makeCockpit({ engine, hud, file, alive }) {
     x = clear("screen_engine"); text(x, "engine ของเรา", 24, 48, 26, "#8fc3d2");   // our engine, not the aircraft's: nobody sends that
     [["ชนิด", engine.kind.toUpperCase()], ["เวลาต่อเฟรม", (flight.engineMs * 1000).toFixed(0) + " µs"], ["เครื่องบินจริง", planes.size + " ลำ"], ["รายงานล่าสุด", flight.old.toFixed(0) + " วิ"]].forEach(([k, v], n) => { text(x, k, 24, 118 + n * 72, 26); text(x, v, 488, 118 + n * 72, 34, "#7be0a3", "right"); }); done("screen_engine");
     x = clear("screen_info"); text(x, a.call || a.id.toUpperCase(), 24, 66, 52, "#fff"); text(x, a.type || "ไม่ทราบรุ่น", 488, 62, 34, "#8fc3d2", "right");
-    [["ถึงเชียงใหม่", Math.round(flight.kmHome).toLocaleString("en-US") + " กม."], ["ความเร็ว", Math.round(a.kt * 1.852) + " กม./ชม."], ["ความสูง", a.ground ? "บนพื้น" : Math.round(a.ft * 0.3048).toLocaleString("en-US") + " ม."], ["ข้อมูลจริงเมื่อ", Math.round(flight.old) + " วินาทีก่อน"]].forEach(([k, v], n) => { text(x, k, 24, 142 + n * 68, 26); text(x, v, 488, 142 + n * 68, 32, "#fff", "right"); }); done("screen_info");
+    [a.way ? ["เส้นทาง", codes(a)] : ["ห่างเชียงใหม่", Math.round(flight.kmHome).toLocaleString("en-US") + " กม."], a.way ? ["ถึงปลายทาง", Math.round(away(a.lat, a.lon, a.way.to.lat, a.way.to.lon)).toLocaleString("en-US") + " กม."] : ["ความเร็ว", a.kt == null ? "ไม่ได้ส่งมา" : Math.round(a.kt * 1.852) + " กม./ชม."], ["ความสูง", a.ground ? "บนพื้น" : Math.round(a.ft * 0.3048).toLocaleString("en-US") + " ม."], ["ข้อมูลจริงเมื่อ", Math.round(flight.old) + " วินาทีก่อน"]].forEach(([k, v], n) => { text(x, k, 24, 142 + n * 68, 26); text(x, v, 488, 142 + n * 68, 32, "#fff", "right"); }); done("screen_info");
   }
   const f = new THREE.Vector3(); let lean = 0;
   // Puts the world's camera on the pilot's eyes: every frame, after the engine has moved the aircraft
@@ -92,6 +94,7 @@ export function makeCockpit({ engine, hud, file, alive }) {
     for (const n of ["yoke_left", "yoke_right"]) if (part(n)) part(n).rotation.z = start.get(n).z + lean * 1.2;
     const push = flight.a.ground ? -0.35 : flight.a.fpm > 300 ? 0.5 : flight.a.fpm < -300 ? -0.15 : 0.2; for (const n of ["throttle_left", "throttle_right"]) if (part(n)) part(n).rotation.x = start.get(n).x + push;
     const climb = Math.asin(f.y), head = Math.atan2(f.x, -f.z); hud.draw(camera, flight, head, climb, Math.tan(lean));
+    const second = Math.floor(Date.now() / 1000); if (panel && second !== shownAt) { shownAt = second; panel.show(flight.a, head * RAD); }   // once a second, when the second changes
     if (now - at > 200) { at = now; screens(flight, lean, climb, head); }
   }
   return { scene, eye, place, show, look(dx, dy) { yaw = Math.max(-2.4, Math.min(2.4, yaw + dx)); pitch = Math.max(-1, Math.min(0.9, pitch + dy)); }, ahead() { yaw = 0; pitch = -0.1; at = -1e9; }, get yaw() { return yaw; }, get hull() { return hull; } };

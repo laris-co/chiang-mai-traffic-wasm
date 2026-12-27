@@ -1,6 +1,7 @@
 // The card of the aircraft that was picked: who it is, what it does now, and four ways to go on: only look, follow it on the
 // map, fly beside it, sit in its cockpit. What it did not send is left out.
 import { airlineOf } from "./airlines.js";
+import { away, code as short, left, place } from "./way.js";
 
 const TYPES = {
   A318: "Airbus A318", A319: "Airbus A319", A320: "Airbus A320", A321: "Airbus A321", A19N: "Airbus A319neo", A20N: "Airbus A320neo", A21N: "Airbus A321neo", A332: "Airbus A330-200", A333: "Airbus A330-300", A338: "Airbus A330-800neo", A339: "Airbus A330-900neo", A343: "Airbus A340-300", A346: "Airbus A340-600", A359: "Airbus A350-900", A35K: "Airbus A350-1000", A388: "Airbus A380-800", A306: "Airbus A300-600",
@@ -21,7 +22,7 @@ export function facts(a, km, over = null) {   // over: metres over the ground ri
   const kmh = (kt) => `${n0(kt * 1.852)} กม./ชม.`, up = a.fpm > 300 ? "กำลังไต่ระดับ" : a.fpm < -300 ? "กำลังลดระดับ" : "บินระดับ";
   return [
     ["ความสูง", a.ground ? "บนพื้น" : `${n0(a.ft * 0.3048)} ม.`, a.ground ? "" : `${n0(a.ft)} ฟุต`],
-    ["ความเร็วพื้น", kmh(a.kt), `${n0(a.kt)} นอต`],
+    has(a.kt) && ["ความเร็วพื้น", kmh(a.kt), `${n0(a.kt)} นอต`],
     !a.ground && ["อัตราไต่", `${signed(a.fpm * 0.00508, 1)} ม./วิ`, Math.abs(a.fpm) > 300 ? `${signed(a.fpm)} ฟุต/นาที` : up],
     ["ทิศ", `${Math.round(a.track)}°`, WINDS[Math.round((((a.track % 360) + 360) % 360) / 45) % 8]],
     ["ห่างเชียงใหม่", `${n0(km)} กม.`, a.ground ? "" : up],
@@ -35,20 +36,17 @@ export function facts(a, km, over = null) {   // over: metres over the ground ri
     a.squawk && ["Squawk", a.squawk, { 7500: "ถูกจี้", 7600: "วิทยุเสีย", 7700: "ฉุกเฉิน" }[a.squawk] || "รหัสเรดาร์"],
   ].filter(Boolean);
 }
-const EARTH = 6371, rad = Math.PI / 180;
-export function away(lat1, lon1, lat2, lon2) { const s = Math.sin(((lat2 - lat1) * rad) / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lon2 - lon1) * rad) / 2) ** 2; return 2 * EARTH * Math.asin(Math.min(1, Math.sqrt(s))); }
-export function left(km, kt) { if (!(kt > 100)) return ""; const m = Math.round((km / (kt * 1.852)) * 60 / 5) * 5; return m < 5 ? "ใกล้ถึงแล้ว" : `อีกราว ${m >= 60 ? `${Math.floor(m / 60)} ชม. ` : ""}${m % 60 ? `${m % 60} นาที` : ""}`.trim(); }
 
-// more(a): where it flies and a photo of it, { route, photo }, later: the card is there at once and fills up
-export function makeCard({ $, mode, close, more, onRoute }) {
+// more(a, fill): a photo of it comes later, fill({ photo }): the card is there at once
+export function makeCard({ $, mode, close, more }) {
   const box = $("#sky-card"), list = $("#sky-card-facts"); let shown = null, extra = {};
   for (const b of box.querySelectorAll("[data-mode]")) b.onclick = () => mode(b.dataset.mode);
   $("#sky-card-close").onclick = close;
   function route(a) {
-    const r = extra.route, line = $("#sky-card-route"); line.hidden = !r; if (!r) return;
-    const [from, to] = r.leg.map((i) => r.stops[i]), gone = away(from.lat, from.lon, a.lat, a.lon), rest = away(a.lat, a.lon, to.lat, to.lon), done = Math.round((gone / (gone + rest || 1)) * 100);
-    [["from", from], ["to", to]].forEach(([k, s]) => { $(`#sky-card-${k} b`).textContent = s.iata || s.icao; $(`#sky-card-${k} span`).textContent = s.th || s.city || s.name; $(`#sky-card-${k}`).title = s.name; });
-    line.style.setProperty("--done", done + "%"); $("#sky-card-left").textContent = a.ground ? "" : left(rest, a.kt); line.setAttribute("aria-label", `จาก ${from.th || from.city} ไป ${to.th || to.city} บินมาแล้ว ${done}%`);
+    const line = $("#sky-card-route"); line.hidden = !a.way; if (!a.way) return;
+    const { from, to } = a.way, gone = away(from.lat, from.lon, a.lat, a.lon), rest = away(a.lat, a.lon, to.lat, to.lon), done = Math.round((gone / (gone + rest || 1)) * 100);
+    [["from", from], ["to", to]].forEach(([k, s]) => { $(`#sky-card-${k} b`).textContent = short(s); $(`#sky-card-${k} span`).textContent = place(s); $(`#sky-card-${k}`).title = s.name; });
+    line.style.setProperty("--done", done + "%"); $("#sky-card-left").textContent = a.ground ? "" : left(rest, a.kt); line.setAttribute("aria-label", `จาก ${place(from)} ไป ${place(to)} บินมาแล้ว ${done}%`);
   }
   function photo() {
     const p = extra.photo, f = $("#sky-card-photo"); f.hidden = !p; if (!p) return;
@@ -57,15 +55,15 @@ export function makeCard({ $, mode, close, more, onRoute }) {
   }
   $("#sky-card-photo img").onerror = () => { extra.photo = null; photo(); };   // no broken frame
   function show(a, now, km, old, over) {   // a: the aircraft or null; now: the mode it is in
-    box.hidden = !a; if (!a) { if (shown) { shown = null; extra = {}; onRoute(null); } return; }
+    box.hidden = !a; if (!a) { if (shown) { shown = null; extra = {}; } return; }
     if (shown !== a) {
-      shown = a; extra = {}; onRoute(null);
+      shown = a; extra = {};
       const line = airlineOf(a.call || ""), code = (a.call || "").slice(0, 3), sign = $("#sky-card-sign");
       sign.textContent = line?.[0] || "✈"; sign.style.background = COLOURS[code] || "#3b5964"; sign.style.color = DARK_TEXT.has(code) ? "#1b2620" : "#fff";
       $("#sky-card-name").textContent = a.call || a.reg || a.id.toUpperCase(); $("#sky-card-line").textContent = line?.[1] || "";
       $("#sky-card-type").textContent = typeName(a.type); $("#sky-card-reg").textContent = a.reg || ""; $("#sky-card-reg").hidden = !a.reg;
       const out = $("#sky-fr24"); out.hidden = !(a.call || a.reg); out.href = "https://www.flightradar24.com/" + (a.call ? encodeURIComponent(a.call) : "data/aircraft/" + encodeURIComponent((a.reg || "").toLowerCase()));
-      photo(); more(a, (part) => { if (shown !== a) return; Object.assign(extra, part); route(a); photo(); if (part.route) onRoute(part.route); });
+      photo(); more(a, (part) => { if (shown !== a) return; Object.assign(extra, part); photo(); });
     }
     for (const b of box.querySelectorAll("[data-mode]")) { b.classList.toggle("on", b.dataset.mode === now); b.setAttribute("aria-pressed", String(b.dataset.mode === now)); }
     route(a); $("#sky-card-old").textContent = `ข้อมูลเมื่อ ${Math.round(old)} วินาทีก่อน`;

@@ -31,7 +31,15 @@ check(!far.visible && ground.visible, "over the city with nothing picked: the ci
 air.choose(air.planes.get("heavy")); air.draw("seat"); check(far.visible && !ground.visible, "from a cockpit: ground as far as one sees, not only around the city");
 air.leave(); from(0, 370000, 300000); air.draw("sky"); air.end(); check(ground.visible && scene.background.getHex() === 0xdcebf2, "switched off: the page has its ground and its sky back");
 land = { heightAt: () => 1500 }; air.draw("sky"); check(Math.abs(air.planes.get("usual").over - (9800 - 1500)) < 60, "with a real ground: the height over the mountain below");
+// the way of the picked one: Chiang Mai is on the map, Kunming lies beyond it
+const usual = air.planes.get("usual"); usual.way = { from: { iata: "CNX", th: "เชียงใหม่", lat: 18.7668, lon: 98.9626 }, to: { iata: "KMG", th: "คุนหมิง", lat: 25.1019, lon: 102.9292 } };
+air.choose(usual); from(0, 370000, 300000); await new Promise((ok) => setTimeout(ok, 220)); air.draw("sky");
+const end = (word) => group.children.find((o) => o.element?.textContent.startsWith(word)), near = (o, x, z, m) => Math.hypot(o.position.x - x, o.position.z - z) < m, KMG = host.map.xz(25.1019, 102.9292);
+check(end("จาก").element.textContent === "จาก เชียงใหม่ CNX" && near(end("จาก"), ...host.map.xz(18.7668, 98.9626), 50), "the sign of the origin stands at its airport");
+const to = end("ไป"); check(to.element.textContent === "ไป คุนหมิง KMG" && Math.hypot(...KMG) > 470000 && Math.hypot(to.position.x, to.position.z) <= 430001 && to.position.x > 0 && to.position.z < 0, "the destination lies beyond the map: its sign stands where the way leaves it, to the north-east");
+air.leave(); await new Promise((ok) => setTimeout(ok, 220)); air.draw("sky"); check(!to.visible && !end("จาก").visible, "nothing picked: no signs");
 // close by it is as long as it really is
-const at = new Vector3().fromArray(engine.POS, air.planes.get("heavy").slot * 3); from(at.x + 300, at.y + 80, at.z); const k = seen("heavy") * at.distanceTo(camera.position), u = seen("usual") * new Vector3().fromArray(engine.POS, air.planes.get("usual").slot * 3).distanceTo(camera.position);
-check(Math.abs(engine.IN[air.planes.get("heavy").slot * 14 + 12] - k) < 1e-3 && u > 0, "close by a 747 has its real length");
+const heavy = air.planes.get("heavy").slot, at = new Vector3().fromArray(engine.POS, heavy * 3); from(at.x + 300, at.y + 80, at.z);
+const drawn = Math.hypot(engine.MAT[heavy * 16], engine.MAT[heavy * 16 + 1], engine.MAT[heavy * 16 + 2]);
+check(Math.abs(drawn - engine.IN[heavy * 14 + 12]) < 1e-3, "close by a 747 has its real length");
 console.log(bad ? `${bad} FAILED` : "THE VIEW OF THE SKY: ALL PASSED"); process.exit(bad ? 1 : 0);

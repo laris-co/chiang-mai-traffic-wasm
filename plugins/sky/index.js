@@ -9,6 +9,7 @@ import { makeCockpit } from "./cockpit.js";
 import { makeHud } from "./hud.js";
 import { makeFinder } from "./find.js";
 import { makeCard } from "./card.js";
+import { places } from "./way.js";
 
 const WIDE = { far: 3e6, fog: [2.9e6, 3e6], max: 1.2e6, near: 4000 }, SEAT = { ...WIDE, fog: [12000, 160000] };   // the sky is far bigger than the city: no haze from up there, some from the cockpit
 const ROWS = 14, commas = (n) => Math.round(n).toLocaleString("en-US");
@@ -21,7 +22,7 @@ export default async function sky(host) {
   page.innerHTML = `
     <header><h1>เครื่องบินจริงตอนนี้</h1><p class="lead" id="sky-note"></p></header>
     <button class="sky-find" data-find><i data-icon="search"></i>ค้นหาเที่ยวบิน<kbd data-key-k>⌘K</kbd></button>
-    <ul id="sky-list">${"<li hidden><button><b></b><i></i><span></span></button></li>".repeat(ROWS)}</ul>
+    <ul id="sky-list">${"<li hidden><button><b></b><i></i><em></em><span></span></button></li>".repeat(ROWS)}</ul>
     <p class="note">จาก <span id="sky-from"></span> ลำที่ไม่มีสถานีรับจะไม่เห็น ระหว่างรายงานสองครั้ง engine คำนวณตำแหน่งต่อให้ ห้ามใช้เดินอากาศ</p>`;
   layer.innerHTML = `
     <canvas id="sky-glass" aria-hidden="true"></canvas>
@@ -36,7 +37,7 @@ export default async function sky(host) {
       <button id="sky-card-close" aria-label="ปิด" title="ปิด (Esc)"><i data-icon="x"></i></button>
     </section>
     <dialog id="sky-find" aria-label="ค้นหาเที่ยวบิน">
-      <label><i data-icon="search"></i><input id="sky-find-q" type="search" placeholder="TG102, แอร์เอเชีย, A320, HS-" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-label="ค้นหาเที่ยวบิน" aria-expanded="true" aria-controls="sky-find-list"></label>
+      <label><i data-icon="search"></i><input id="sky-find-q" type="search" placeholder="TG102, ภูเก็ต, แอร์เอเชีย, A320" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-label="ค้นหาเที่ยวบิน" aria-expanded="true" aria-controls="sky-find-list"></label>
       <ul id="sky-find-list" role="listbox" aria-label="เครื่องบินที่บินอยู่ตอนนี้"></ul>
       <p id="sky-find-more" hidden><span id="sky-find-none">ไม่มีลำนี้ในรัศมี 460 กม. ตอนนี้</span> <a id="sky-find-out" target="_blank" rel="noopener noreferrer">Flightradar24<i data-icon="out"></i></a></p>
       <p class="keys"><kbd>↑</kbd><kbd>↓</kbd> เลือก <kbd>Enter</kbd> ดูลำนี้ <kbd>Shift</kbd><kbd>Enter</kbd> เข้าห้องนักบิน <kbd>Esc</kbd> ปิด</p>
@@ -75,12 +76,11 @@ export default async function sky(host) {
   host.pick((x, y, click) => { const a = planeAt(x, y); if (!a) return false; if (click) choose(a, host.at() === "with" || host.at() === "seat" ? how : "map"); return true; });
 
   // ---------- the card, the search, the list
-  const card = makeCard({ $: (s) => layer.querySelector(s), mode: setHow, close: drop, more: tellMore, onRoute: (r) => air.route(r) });
+  const card = makeCard({ $: (s) => layer.querySelector(s), mode: setHow, close: drop, more: tellMore });
   const showCard = () => { const a = mine() ? air.lead : null; card.show(a, how, a ? air.km(a) : 0, a ? air.flight().old : 0, a && host.ask("ground") ? a.over : null); };
   const finder = makeFinder({ $: (s) => layer.querySelector(s), sky: { planes: air.planes, km: air.km, facts: air.facts, get live() { return okAt !== null; } }, take: (a, inside) => choose(a, inside ? "in" : "map"), host, buttons: page.querySelectorAll("[data-find]") });
-  // What the aircraft does not say itself: where it flies (the server knows a list of flights) and what it looks like
+  // What the aircraft does not say itself: what it looks like
   function tellMore(a, fill) {
-    if (a.call) fetch(host.url("route.json") + "?call=" + encodeURIComponent(a.call)).then((r) => (r.ok ? r.json() : null)).then((route) => { if (route?.stops) fill({ route }); }).catch(() => {});
     if (a.reg) import("./photo.js").then(({ photoOf }) => photoOf(a)).then((photo) => { if (photo) fill({ photo }); }).catch(() => {});
   }
   const rows = [...page.querySelectorAll("#sky-list button")];
@@ -88,7 +88,7 @@ export default async function sky(host) {
   function list() {
     const all = [...air.planes.values()].sort((a, b) => air.km(a) - air.km(b)), old = okAt === null ? 0 : (performance.now() - okAt) / 1000;
     $("#sky-note").textContent = okAt === null ? "ยังไม่ได้ข้อมูลเครื่องบิน" : `${all.length} ลำในรัศมี 460 กม. · ${old < 60 ? `ข้อมูลเมื่อ ${Math.round(old)} วินาทีก่อน` : `ข้อมูลขาดไป ${Math.round(old / 60)} นาที`}`;
-    rows.forEach((b, i) => { const a = all[i]; b.parentNode.hidden = !a; if (!a) return; b.dataset.id = a.id; b.classList.toggle("on", a === air.lead); b.children[0].textContent = a.call || a.reg || a.id.toUpperCase(); b.children[1].textContent = `${commas(air.km(a))} กม.`; b.children[2].textContent = air.facts(a); });
+    rows.forEach((b, i) => { const a = all[i]; b.parentNode.hidden = !a; if (!a) return; b.dataset.id = a.id; b.classList.toggle("on", a === air.lead); b.children[0].textContent = a.call || a.reg || a.id.toUpperCase(); b.children[1].textContent = `${commas(air.km(a))} กม.`; b.children[2].textContent = places(a); b.children[2].hidden = !a.way; b.children[3].textContent = air.facts(a); });
   }
   const hint = () => host.hint(host.at() === "seat" ? (hushed ? "" : "ลากเพื่อมองรอบห้องนักบิน") : air.lead ? "" : "แตะเครื่องบินลำไหนก็ได้เพื่อดูข้อมูล");
   function refresh() { layer.classList.toggle("seat", host.at() === "seat"); showCard(); hint(); list(); }

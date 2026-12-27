@@ -1,5 +1,6 @@
 // ⌘K (Ctrl K): find one of the aircraft that fly now, by call sign, flight number, airline, type or registration.
 import { airlineOf } from "./airlines.js";
+import { places } from "./way.js";
 
 const plain = (s) => String(s ?? "").toUpperCase().replace(/[\s-]+/g, "");
 // The same keys on the Thai keyboard (Kedmanee) and on the English one: "TG102" typed with the Thai layout on is found too
@@ -10,12 +11,14 @@ const otherKeys = (s) => [...s].map((c) => { const i = THAI.indexOf(c); return i
 export function fits(a, typed) {
   const q = plain(typed); if (!q) return 1;
   const call = plain(a.call), line = airlineOf(call), number = line?.[0] ? line[0] + call.slice(3) : "", names = line ? [plain(line[1]), plain(line[2])] : [];
+  const ends = a.way ? [[a.way.to, 3], [a.way.from, 0]] : [];   // where it goes to counts a little more than where it comes from
   let best = 0;
   for (const t of new Set([q, plain(otherKeys(typed))])) {
     if (!t) continue;
     for (const c of [call, number]) if (c) best = Math.max(best, c === t ? 100 : c.startsWith(t) ? 80 : t.length > 1 && c.includes(t) ? 60 : 0);
     if (names.some((n) => n.startsWith(t))) best = Math.max(best, 50); else if (t.length > 1 && names.some((n) => n.includes(t))) best = Math.max(best, 45);
     for (const c of [plain(a.reg), plain(a.type), plain(a.id)]) if (c) best = Math.max(best, c === t ? 70 : c.startsWith(t) ? 40 : t.length > 2 && c.includes(t) ? 30 : 0);
+    for (const [s, more] of ends) { if (plain(s.iata) === t || plain(s.icao) === t) best = Math.max(best, 75 + more); else if (t.length > 1 && [s.th, s.city].some((n) => plain(n).includes(t))) best = Math.max(best, 52 + more); }
   }
   return best;
 }
@@ -33,7 +36,7 @@ export function makeFinder({ $, sky, take, host, buttons }) {   // take(aircraft
     }
     [...list.children].forEach((li, i) => {
       const a = shown[i]; li.hidden = !a; if (!a) return; const line = airlineOf(plain(a.call));
-      li.children[0].textContent = a.call || a.reg || a.id.toUpperCase(); li.children[1].textContent = `${Math.round(sky.km(a))} กม.`; li.children[2].textContent = [line?.[1], a.reg, sky.facts(a)].filter(Boolean).join(" · ");
+      li.children[0].textContent = a.call || a.reg || a.id.toUpperCase(); li.children[1].textContent = `${Math.round(sky.km(a))} กม.`; li.children[2].textContent = [places(a), line?.[1], a.reg, sky.facts(a)].filter(Boolean).join(" · ");
     });
     const word = plain(/[\u0e00-\u0e7f]/.test(q) ? otherKeys(q) : q), flight = /^[A-Z0-9]{2,3}\d{1,4}[A-Z]{0,2}$/.test(word);   // looks like a flight number: it may be flying somewhere else
     more.hidden = !(q.trim() && (flight || !shown.length)); $("#sky-find-none").hidden = shown.length > 0; $("#sky-find-out").hidden = !flight;

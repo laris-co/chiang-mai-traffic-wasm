@@ -5,6 +5,7 @@ import { MOST, IN_SIZE } from "./engine.js";
 import { oneShape } from "./plane.js";
 import { drawRegion } from "./region.js";
 import { lengthOf, USUAL } from "./types.js";
+import { between, code, codes, place } from "./way.js";
 
 const BLUE = 0x2b7de9, LAND = 0xb3c6a4, DARK = 0x14343f;
 const RINGS = [50, 100, 200, 400]; // kilometres
@@ -46,9 +47,9 @@ export function makeAircraft({ host, engine, onList, onGone }) {
     }
     const made = now() - p.age * 1000, gap = fresh ? 0 : (made - a.made) / 1000, landed = !fresh && p.ground && !a.ground;
     if (!fresh && made <= a.made + 200) return;   // the same report again: the engine has flown on from it already
-    if (p.ft == null) p.ft = a.ft ?? 0; if (p.track == null) p.track = a.track ?? 0;
+    if (p.ft == null) p.ft = a.ft ?? 0; if (p.track == null) p.track = a.track ?? 0; if (p.kt == null) p.kt = a.kt ?? null;   // not every report has everything
     const t = ((p.ground ? p.head ?? p.track : p.track) * Math.PI) / 180, hx = Math.sin(t), hz = -Math.cos(t), s = S(), [x, z] = xy(p.lat, p.lon);
-    let v = p.kt * 0.514444, push = 0;
+    let v = (p.kt ?? 0) * 0.514444, push = 0;
     if (!fresh && p.ground && a.ground && (x - a.x) * hx + (z - a.z) * hz < -2) v = -v;   // it came tail first: it is being pushed back
     if (gap > 0.8 && gap < 40 && v > 0) push = landed && v > 20 ? -1.6 : (v - a.v) / gap;   // just landed: it brakes, as those we measured (1.3 to 1.9 m/s2)
     Object.assign(a, p, { made, x, z, v });
@@ -59,22 +60,25 @@ export function makeAircraft({ host, engine, onList, onGone }) {
 
   const V = new THREE.Vector3(), P = (a, out) => out.fromArray(S().POS, a.slot * 3);
   const km = (a) => Math.hypot(S().POS[a.slot * 3], S().POS[a.slot * 3 + 2]) / 1000;
-  const facts = (a) => `${a.type || "ไม่ทราบรุ่น"} · ${a.ground ? "บนพื้น" : "สูง " + commas(a.ft * 0.3048) + " ม." + (a.fpm > 300 ? " ↑" : a.fpm < -300 ? " ↓" : "")} · ${commas(a.kt * 1.852)} กม./ชม.`;
-  function names(w, h, all, inside) {   // the names, nearest to the camera first; one that would cover another stays away
-    const kept = [], near = [...planes.values()].map((a) => [a, P(a, V).distanceTo(camera.position)]).sort((p, q) => (q[0] === lead) - (p[0] === lead) || p[1] - q[1]);
-    for (const [a] of near) {
-      const e = a.tag.element; a.tag.visible = a === lead ? !inside : all; if (!a.tag.visible) continue;
-      e.children[0].textContent = a.call || a.id.toUpperCase(); e.children[1].textContent = facts(a); e.classList.toggle("on", a === lead); e.classList.toggle("short", inside); a.tag.center.y = a === lead ? 3.2 : 1.7;
-      P(a, V).project(camera); const x = (V.x * w) / 2, y = (-V.y * h) / 2, W = (e.offsetWidth || 150) + 6, H = (e.offsetHeight || 40) + 6;
-      const hit = V.z > 1 || kept.some((k) => Math.abs(k[0] - x) < (k[2] + W) / 2 && Math.abs(k[1] - y) < (k[3] + H) / 2);
+  const facts = (a) => `${a.type || "ไม่ทราบรุ่น"} · ${a.ground ? "บนพื้น" : "สูง " + commas(a.ft * 0.3048) + " ม." + (a.fpm > 300 ? " ↑" : a.fpm < -300 ? " ↓" : "")}${a.kt == null ? "" : ` · ${commas(a.kt * 1.852)} กม./ชม.`}`;
+  // Which names have room. The picked aircraft first, then where it comes from and goes to, then the others from near to far, then the
+  // places on the ground. A name that would cover one that is there already stays away
+  function names(w, h, all, inside) {
+    const kept = [], far = camera.position.distanceTo(controls.target);
+    const place = (o, wide, high) => {
+      const e = o.element; V.copy(o.position).project(camera); const W = (e.offsetWidth || wide) + 6, H = (e.offsetHeight || high) + 4, x = (V.x * w) / 2 + (0.5 - o.center.x) * W, y = (-V.y * h) / 2 + (0.5 - o.center.y) * H;
+      const hit = V.z > 1 || Math.abs(x) - W / 2 > w / 2 || Math.abs(y) - H / 2 > h / 2 || kept.some((k) => Math.abs(k[0] - x) < (k[2] + W) / 2 && Math.abs(k[1] - y) < (k[3] + H) / 2);
       e.classList.toggle("hid", hit); if (!hit) kept.push([x, y, W, H]);
-    }
-    const far = camera.position.distanceTo(controls.target);
-    for (const n of signs) {   // then the names on the ground, where there is room left
-      const o = n.o, e = o.element; o.visible = high && !inside && far < n.from; if (!o.visible) continue;
-      V.copy(o.position).project(camera); const x = (V.x * w) / 2, y = (-V.y * h) / 2, W = (e.offsetWidth || 60) + 8, H = (e.offsetHeight || 20) + 4, out = V.z > 1 || Math.abs(x) > w / 2 || Math.abs(y) > h / 2;
-      const hit = out || kept.some((k) => Math.abs(k[0] - x) < (k[2] + W) / 2 && Math.abs(k[1] - y) < (k[3] + H) / 2); e.classList.toggle("hid", hit); if (!hit) kept.push([x, y, W, H]);
-    }
+    };
+    const plane = (a) => {
+      const e = a.tag.element; a.tag.visible = a === lead ? !inside : all; if (!a.tag.visible) return;
+      const way = codes(a); e.children[0].textContent = a.call || a.reg || a.id.toUpperCase(); e.children[1].textContent = way ? [way, ...facts(a).split(" · ").slice(1)].join(" · ") : facts(a);
+      e.classList.toggle("on", a === lead); e.classList.toggle("short", inside); a.tag.center.y = a === lead ? 3.2 : 1.7; place(a.tag, 150, 24);
+    };
+    const sign = (n) => { n.o.visible = high && !inside && !n.off && far < n.from; if (n.o.visible) place(n.o, 60, 20); };
+    if (lead) plane(lead); ends.forEach(sign);
+    for (const [a] of [...planes.values()].filter((a) => a !== lead).map((a) => [a, P(a, V).distanceTo(camera.position)]).sort((p, q) => p[1] - q[1])) plane(a);
+    signs.forEach(sign);
   }
   // First everything flies on: before the camera moves. In real time: an aircraft does not fly 3 times as fast when the traffic does
   function step() {
@@ -124,16 +128,17 @@ export function makeAircraft({ host, engine, onList, onGone }) {
     return true;
   }
   // The way of the picked aircraft over the map, along the great circle: what lies behind it as a line, what is ahead in dashes
-  const WAY = 120, way = lines(WAY, 0.9); way.material.color.set(0xffd166); way.material.depthTest = false; way.renderOrder = -1; let going = null;
-  function route(r) { going = r; way.visible = false; }
+  const WAY = 120, way = lines(WAY, 0.9); way.material.color.set(0xffd166); way.material.depthTest = false; way.renderOrder = 13;
+  // Both ends have a sign: at the airport, or, when that lies beyond the map, where the way leaves it
+  const ends = ["from", "to"].map((k) => { const o = label("l-end", 0, 0, 0); o.visible = false; return { k, o, rank: -1, from: Infinity, off: true }; }), RIM = 430000;
   function drawWay(how) {
-    way.visible = Boolean(going && lead && high && how); if (!way.visible) return;
-    const at = (lat, lon) => { const p = (lat * Math.PI) / 180, l = (lon * Math.PI) / 180; return [Math.cos(p) * Math.cos(l), Math.cos(p) * Math.sin(l), Math.sin(p)]; }, flat = ([x, y, z]) => map.xz((Math.atan2(z, Math.hypot(x, y)) * 180) / Math.PI, (Math.atan2(y, x) * 180) / Math.PI);
-    const g = way.geometry.attributes.position, [from, to] = going.leg.map((i) => going.stops[i]), i = lead.slot * 3, me = map.latLon(S().POS[i], S().POS[i + 2]); let n = 0;
-    for (const [a, b, dash] of [[at(from.lat, from.lon), at(...me), false], [at(...me), at(to.lat, to.lon), true]]) {
-      const w = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))) || 1e-9, on = (t) => { const p = Math.sin((1 - t) * w) / Math.sin(w), q = Math.sin(t * w) / Math.sin(w); return flat([p * a[0] + q * b[0], p * a[1] + q * b[1], p * a[2] + q * b[2]]); };
-      const m = WAY / 2, near = (k) => (dash ? (k / m) ** 2 : 1 - (1 - k / m) ** 2);   // short pieces near the aircraft, long ones far away
-      for (let k = 0; k < m; k++) { const t0 = near(k), t1 = dash ? t0 + (near(k + 1) - t0) * 0.55 : near(k + 1), p = on(t0), q = on(t1); g.setXYZ(n++, p[0], 0, p[1]); g.setXYZ(n++, q[0], 0, q[1]); }
+    way.visible = Boolean(lead?.way && high && how); for (const e of ends) e.off = !way.visible; if (!way.visible) return;
+    const g = way.geometry.attributes.position, i = lead.slot * 3, me = map.latLon(S().POS[i], S().POS[i + 2]), m = WAY / 2; let n = 0;
+    for (const e of ends) {
+      const dash = e.k === "to", s = lead.way[e.k], on = between(...me, s.lat, s.lon), at = (t) => xy(...on(t)), near = (k) => (k / m) ** 2;   // short pieces near the aircraft, long ones far away
+      for (let k = 0; k < m; k++) { const t0 = near(k), t1 = dash ? t0 + (near(k + 1) - t0) * 0.55 : near(k + 1), p = at(t0), q = at(t1); g.setXYZ(n++, p[0], 0, p[1]); g.setXYZ(n++, q[0], 0, q[1]); }
+      let t = 1; while (t > 0.02 && Math.hypot(...at(t)) > RIM) t -= 0.01; const [x, z] = at(t); e.o.position.set(x, 0, z);
+      const text = `${dash ? "ไป" : "จาก"} ${place(s)} ${code(s)}`; if (e.o.element.textContent !== text) e.o.element.textContent = text;
     }
     way.geometry.setDrawRange(0, n); g.needsUpdate = true;
   }
@@ -144,7 +149,7 @@ export function makeAircraft({ host, engine, onList, onGone }) {
   }
   function end() { scene.background.set(SKY); map.ground.visible = true; }
   return {
-    planes, report, step, draw, near, join, follow, route, pick, km, facts, end, stay() { glide = 0; }, choose(a) { lead = a; of = null; }, leave() { lead = null; of = null; going = null; },
+    planes, report, step, draw, near, join, follow, pick, km, facts, end, stay() { glide = 0; }, choose(a) { lead = a; of = null; }, leave() { lead = null; of = null; },
     flight: () => ({ a: lead, planes, kmHome: km(lead), old: (now() - lead.made) / 1000, engineMs: ms }), get lead() { return lead; }, get high() { return high; }, get ms() { return ms; },
   };
 }

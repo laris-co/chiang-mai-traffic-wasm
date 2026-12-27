@@ -6,7 +6,7 @@ import { TowerControl, PlaneLanding, Building2, ArrowUpRight } from "lucide";
 import { drawGround, makeLights } from "./ground.js";
 import { makeAirportBuildings } from "./buildings.js";
 
-const NM = 1.852, n0 = (v) => Math.round(v).toLocaleString("en-US");
+const n0 = (v) => Math.round(v).toLocaleString("en-US");
 
 export default async function airport(host) {
   const { page, map } = host, data = await host.file("airport.json"), run = data.runway, [nx, nz] = run.ends.north, [sx, sz] = run.ends.south;
@@ -27,14 +27,15 @@ export default async function airport(host) {
 
   // ---------- the board: from what the live sky knows, if it is on
   const board = page.querySelector(".airport-board"), rows = board.querySelector("ul");
+  const from = (a) => (a.way ? `จาก ${a.way.from.th || a.way.from.city} · ` : ""), to = (a) => (a.way ? `ไป ${a.way.to.th || a.way.to.city} · ` : "");
   function now() {
     const sky = host.ask("aircraft"); if (!sky) { board.hidden = true; return; }
     const seen = [];
     for (const a of sky.planes.values()) {
       const [x, y, z] = sky.position(a), km = Math.hypot(x - mid[0], z - mid[1]) / 1000, home = Math.atan2(mid[0] - x, z - mid[1]), off = Math.abs(((((a.track * Math.PI) / 180 - home) * 180) / Math.PI + 540) % 360 - 180);
       if (a.ground && km < 4) seen.push([a, 1, a.kt > 40 ? "อยู่บนรันเวย์" : a.kt > 3 ? "กำลังขับ" : "จอด", km]);
-      else if (!a.ground && km < 45 && y < 3500 && a.fpm < -200 && off < 80) seen.push([a, 0, `กำลังลง อีก ${km < 10 ? km.toFixed(1) : n0(km)} กม.`, km]);
-      else if (!a.ground && km < 45 && a.fpm > 300 && off > 90) seen.push([a, 2, `เพิ่งขึ้น สูง ${n0(y)} ม.`, km]);
+      else if (!a.ground && km < 45 && y < 3500 && a.fpm < -200 && off < 80) seen.push([a, 0, `${from(a)}กำลังลง อีก ${km < 10 ? km.toFixed(1) : n0(km)} กม.`, km]);
+      else if (!a.ground && km < 45 && a.fpm > 300 && off > 90) seen.push([a, 2, `${to(a)}เพิ่งขึ้น สูง ${n0(y)} ม.`, km]);
     }
     seen.sort((p, q) => p[1] - q[1] || p[3] - q[3]); board.hidden = false;
     while (rows.children.length < Math.max(1, seen.length)) { const li = document.createElement("li"); li.innerHTML = "<button><b></b><span></span></button>"; rows.append(li); }
