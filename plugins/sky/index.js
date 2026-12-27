@@ -22,7 +22,7 @@ export default async function sky(host) {
     <header><h1>เครื่องบินจริงตอนนี้</h1><p class="lead" id="sky-note"></p></header>
     <button class="sky-find" data-find><i data-icon="search"></i>ค้นหาเที่ยวบิน<kbd data-key-k>⌘K</kbd></button>
     <ul id="sky-list">${"<li hidden><button><b></b><i></i><span></span></button></li>".repeat(ROWS)}</ul>
-    <p class="note">จาก <span id="sky-from"><a href="https://www.adsb.lol/" target="_blank" rel="noopener">adsb.lol</a></span> ลำที่ไม่มีสถานีรับจะไม่เห็น ระหว่างรายงานสองครั้ง engine คำนวณตำแหน่งต่อให้ ห้ามใช้เดินอากาศ</p>`;
+    <p class="note">จาก <span id="sky-from"></span> ลำที่ไม่มีสถานีรับจะไม่เห็น ระหว่างรายงานสองครั้ง engine คำนวณตำแหน่งต่อให้ ห้ามใช้เดินอากาศ</p>`;
   layer.innerHTML = `
     <canvas id="sky-glass" aria-hidden="true"></canvas>
     <section id="sky-card" aria-label="เที่ยวบินที่เลือก" hidden>
@@ -42,7 +42,9 @@ export default async function sky(host) {
       <p class="keys"><kbd>↑</kbd><kbd>↓</kbd> เลือก <kbd>Enter</kbd> ดูลำนี้ <kbd>Shift</kbd><kbd>Enter</kbd> เข้าห้องนักบิน <kbd>Esc</kbd> ปิด</p>
     </dialog>`;
   const pictures = { search: Search, x: X, eye: Eye, track: LocateFixed, plane: Plane, seat: Armchair, out: ArrowUpRight }; host.fill(page, pictures); host.fill(layer, pictures);
-  host.credit(' · เครื่องบิน <a href="https://www.adsb.lol/" target="_blank" rel="noopener">adsb.lol</a>');
+  const credit = host.credit(""); let from = "";
+  const LINKS = { "adsb.lol": '<a href="https://www.adsb.lol/" target="_blank" rel="noopener">adsb.lol</a>', "adsb.fi": '<a href="https://adsb.fi/" target="_blank" rel="noopener">adsb.fi</a>' };
+  const name = (all) => { from = String(all); const html = all.map((n) => LINKS[n] || "เสารับสัญญาณของเราเอง").join(" และ "); credit.innerHTML = html && " · เครื่องบิน " + html; $("#sky-from").innerHTML = html || "–"; };   // whoever sent the reports is named
 
   // ---------- the aircraft, and which one is picked. how: map = only looked at, track = the map follows it, out = beside it, in = in its cockpit
   let how = "map", okAt = null;
@@ -114,7 +116,8 @@ export default async function sky(host) {
       if (first && !r.ok) return host.missing("ใช้ได้เมื่อเปิดจากเซิร์ฟเวอร์ที่ให้ข้อมูลเครื่องบิน (bun run start) หน้านี้เป็นไฟล์เปล่า ๆ จึงไม่มี");
       const d = await r.json(); if (!Array.isArray(d.planes)) throw new Error("no list");
       d.planes.forEach(air.report); if (d.old != null) okAt = performance.now() - d.old * 1000; wait = d.next + 0.3;
-      if (first) { first = false; if (d.source === "own") $("#sky-from").textContent = "เสารับสัญญาณของเราเอง"; host.ready(); refresh(); }
+      if (first) { first = false; host.ready(); refresh(); }
+      if (String(d.sources) !== from) name(d.sources || []);
     } catch (e) { if (!host.alive()) return; if (first) return host.missing("เซิร์ฟเวอร์ไม่ให้ข้อมูลเครื่องบิน: " + (e.message || e)); }
     cancel?.(); cancel = host.later(Math.max(2, Math.min(wait, 300)) * 1000, ask);
   }
