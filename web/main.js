@@ -42,7 +42,7 @@ const panel = makePanel({ below: () => upright.matches, show: showPanel, keep: (
   addEventListener("pointerdown", () => panel.touch(), all); addEventListener("keydown", () => panel.touch(), all);
   for (const e of [row, b]) e.addEventListener("pointerdown", (d) => { from = [d.clientX, d.clientY]; pulled = false; });
   addEventListener("pointerup", (u) => { if (!from) return; const x = u.clientX - from[0], y = u.clientY - from[1]; from = null; if (upright.matches && Math.abs(y) > 28 && Math.abs(y) > Math.abs(x)) { pulled = true; panel.pull(y > 0); } }); addEventListener("pointercancel", () => { from = null; });
-  addEventListener("click", (c) => { if (pulled) { pulled = false; if (row.contains(c.target) || b.contains(c.target)) { c.stopPropagation(); return; } } if (b.contains(c.target)) return panel.toggle(); const t = row.contains(c.target) && c.target.closest("button"); if (t) panel.tab(t.hasAttribute("aria-current")); }, all);   // before the page is changed: is it the tab that is open already?
+  addEventListener("click", (c) => { if (pulled) { pulled = false; if (row.contains(c.target) || b.contains(c.target)) { c.stopPropagation(); return; } } if (b.contains(c.target)) return panel.toggle(); const t = row.contains(c.target) && c.target.closest("button"); if (t && !(t.hasAttribute("aria-current") && t.hasAttribute("aria-pressed"))) panel.tab(t.hasAttribute("aria-current")); }, all);   // before the page is changed: is it the tab that is open already?
 }
 
 // ---------- the files

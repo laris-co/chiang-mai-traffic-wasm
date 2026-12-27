@@ -2,7 +2,7 @@
 // year. The shadows come from an engine of 915 bytes in WebAssembly (engine.ts) that runs in a worker (work.js); how strong the light is, from NASA
 // (nasa.json, sun.js). The ground carries the result as one picture over the map, the houses as their colour.
 import * as THREE from "three";
-import { Building2, Castle, Map as Whole, X } from "lucide";
+import { Building2, Castle, Map as Whole, X, MapPin } from "lucide";
 import { wasmShade } from "./engine.js";
 import { work } from "./work.js";
 import { dayOf, daylight, hourOf, midnight, monthOf, power, sunAt, yearOf } from "./sun.js";
@@ -29,12 +29,16 @@ export default async function sun(host) {
 
   // ---------- the moment
   let t = Date.now(), live = true, playing = false, mode = "shade", ends = daylight(t), date = midnight(t); const input = $("input[type=date]"), hour = $(".sun-hour"), play = $("[data-play]"), minutes = () => (t - midnight(t)) / 6e4;
-  const on = () => String(host.at()).startsWith("sun-");
+  // The tab is a switch: on, the shade lies on the map, on whatever page one is (lies). at home: one of this plugin's own views is on, and it has the hand and the light
+  let lies = false; const on = () => lies, home = () => String(host.at()).startsWith("sun-"), flip = host.toggle((yes) => {
+    lies = yes; credit.hidden = !yes; if (yes) { set(live ? Date.now() : t, live); if (mode !== "shade") heat(); show(); hint(); return; }
+    run(false); if (dark) dark.m.visible = false; if (warm) warm.m.visible = false; colours(null); show.done = null; close(); if (home()) host.range(null);
+  });
   function set(ms, now = false) {   // between sunrise and sunset of its day: without the Sun there is no shade
-    live = now; if (midnight(ms) !== date) { date = midnight(ms); ends = daylight(ms); if (mode === "day") heat(); } t = Math.max(date + Math.ceil(ends[0] + EDGE) * 6e4, Math.min(date + Math.floor(ends[1] - EDGE) * 6e4, ms)); if (on()) host.time(live ? null : t); shade(); paint();
+    live = now; if (midnight(ms) !== date) { date = midnight(ms); ends = daylight(ms); if (mode === "day") heat(); } t = Math.max(date + Math.ceil(ends[0] + EDGE) * 6e4, Math.min(date + Math.floor(ends[1] - EDGE) * 6e4, ms)); if (home()) host.time(live ? null : t); shade(); paint();
   }
   function run(yes) { playing = yes; play.textContent = yes ? "หยุด" : "เล่น"; lit(play, yes); if (yes && minutes() > ends[1] - 20) set(date + ends[0] * 6e4); }
-  hour.oninput = () => { run(false); set(date + hour.value * 6e4); }; $("[data-now]").onclick = () => { run(false); set(Date.now(), true); }; play.onclick = () => { if (!on()) host.go("sun-nimman"); if (mode !== "shade") choose("shade"); run(!playing); };
+  hour.oninput = () => { run(false); set(date + hour.value * 6e4); }; $("[data-now]").onclick = () => { run(false); set(Date.now(), true); }; play.onclick = () => { flip(true); if (!home()) host.go("sun-here"); if (mode !== "shade") choose("shade"); run(!playing); };
   input.onchange = () => { const d = Date.parse(input.value + "T00:00:00+07:00"); if (Number.isFinite(d)) set(d + minutes() * 6e4); };
   function paint() {
     const s = sunAt(t), p = power(nasa, monthOf(t), hourOf(t)), m = monthOf(t); $(".sun-now b").textContent = `${new Date(t).toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "numeric" })} ${time(hourOf(t))}`; $(".sun-now span").textContent = `แดดจาก${SIDES[Math.round(s.az / 45) % 8]} สูง ${Math.round(s.alt)}°`;
@@ -66,7 +70,7 @@ export default async function sun(host) {
   async function shade() {   // the shadows at t. While one is worked out the next one waits, and only the newest counts
     if (mode !== "shade" || !on()) return; if (busy) { again = true; return; } busy = true;
     try {
-      await bring(); if (!host.alive() || mode !== "shade" || !on()) return; const s = sunAt(t); light(s); const give = spare ? [spare] : [], r = await ask("shadow", { az: s.az, alt: Math.max(0.3, s.alt), buffer: spare }, give); spare = null; if (!host.alive()) return;
+      await bring(); if (!host.alive() || mode !== "shade" || !on()) return; const s = sunAt(t); if (home()) light(s); const give = spare ? [spare] : [], r = await ask("shadow", { az: s.az, alt: Math.max(0.3, s.alt), buffer: spare }, give); spare = null; if (!host.alive()) return;
       dark ??= sheet(THREE.RGFormat, 0x0c1a33, 0.56, "alphaMap"); const old = dark.x.image.data; dark.x.image = { data: new Uint8Array(r.buffer), width: cols, height: rows }; dark.x.needsUpdate = true; if (old) host.later(60, () => { spare = old.buffer; });   // when the card has the new one the old one is written again
       show(); late = new Uint8Array(r.roofs); restAt = performance.now() + (playing ? 0 : 160);
     } catch (e) { if (!wrong) console.warn("shade", e); } finally { busy = false; if (again) { again = false; shade(); } }
@@ -87,8 +91,8 @@ export default async function sun(host) {
     const here = on(), hot = here && mode !== "shade"; if (dark) dark.m.visible = here && mode === "shade"; if (warm) warm.m.visible = hot && Boolean(heat.key); $(".sun-key").hidden = mode === "shade" || !heat.got;
     if (!here) return colours(null); if (hot && heat.got && show.done !== heat.got) { show.done = heat.got; const { roofs, open } = heat.got, c = HEAT.map(([k, x]) => [k, new THREE.Color(x)]); colours((i, out) => { const v = Math.min(1, roofs[i] / open); let k = 1; while (k < c.length - 1 && v > c[k][0]) k++; out.copy(c[k - 1][1]).lerp(c[k][1], (v - c[k - 1][0]) / (c[k][0] - c[k - 1][0])); }); }
   }
-  function choose(m) { mode = m; run(false); show.done = null; colours(null); if (m === "shade") { say(""); shade(); } else { if (on()) host.range(null); heat(); } show();   // the light of the picture: that of the hour for the shadows, the usual one for the colours
-     paint(); hint(); if (!on()) host.go("sun-nimman"); if (spot) look(spot.x, spot.z); }
+  function choose(m) { mode = m; flip(true); run(false); show.done = null; colours(null); if (m === "shade") { say(""); shade(); } else { if (home()) host.range(null); heat(); } show();   // the light of the picture: that of the hour for the shadows, the usual one for the colours
+     paint(); hint(); if (!home()) host.go("sun-here"); if (spot) look(spot.x, spot.z); }
   for (const b of page.querySelectorAll("[data-mode]")) b.onclick = () => choose(b.dataset.mode);
 
   // ---------- one place: what stands there and what it gets
@@ -96,7 +100,7 @@ export default async function sun(host) {
   const pin = new THREE.Mesh(new THREE.RingGeometry(5, 8, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2b7de9, side: THREE.DoubleSide, depthTest: false, fog: false })); pin.renderOrder = 5; pin.visible = false; host.group.add(pin);
   const close = () => { spot = null; card.hidden = true; pin.visible = false; host.cover(0); hint(); }; card.querySelector(".sun-close").onclick = close;
   async function look(x, z, ray) {
-    await bring(); const today = dayOf(nasa, date), year = yearOf(nasa, new Date(t).getUTCFullYear()), r = await ask("spot", { x, z, ray, days: [today, ...year] }); if (!host.alive() || !on()) return; if (r.outside) return close();
+    await bring(); const today = dayOf(nasa, date), year = yearOf(nasa, new Date(t).getUTCFullYear()), r = await ask("spot", { x, z, ray, days: [today, ...year] }); if (!host.alive() || !home() || !on()) return; if (r.outside) return close();
     const [d, ...m] = r.days, open = year.map((y) => y.sky + y.steps.reduce((a, b) => a + b[2], 0)), all = m.reduce((a, b) => a + b.wh, 0), full = open.reduce((a, b) => a + b), roof = r.high > 2; spot = { x: r.x, z: r.z }; pin.position.set(r.x, r.high + 0.6, r.z); pin.visible = true;
     card.hidden = false; card.children[1].textContent = roof ? `หลังคา สูง ${n1(r.high)} ม.` : "พื้น"; card.querySelector(".sun-what").textContent = `ได้แดด ${Math.round((100 * all) / full)}% ของที่โล่งตลอดปี`;
     card.querySelector("dl").innerHTML = `<div><dt>แดดตรงวันนั้น</dt><dd>${Math.floor(d.min / 60)} ชม. ${Math.round(d.min % 60)} น.</dd></div><div><dt>วันนั้น kWh/ตร.ม.</dt><dd>${n2(d.wh / 1000)}</dd></div><div><dt>ทั้งปี kWh/ตร.ม.</dt><dd>${n0(all / 1000)}</dd></div>`;
@@ -104,20 +108,21 @@ export default async function sun(host) {
     card.querySelector(".sun-cell").textContent = roof ? `แผงโซลาร์ 1 kWp วางราบตรงนี้ ผลิตได้ราว ${n0((all / 1000) * YIELD)} หน่วยต่อปี (ประมาณ)` : ""; hint(); host.cover(card.offsetHeight / 2);   // the picture moves up, so that the place is not under the card
   }
   const beam = new THREE.Raycaster(), at = new THREE.Vector2();
-  host.pick((x, y, click) => { if (!on() || !click) return false; const r = canvas.getBoundingClientRect(); beam.setFromCamera(at.set(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), camera); if (beam.ray.direction.y > -0.02) return false; look(0, 0, [...beam.ray.origin.toArray(), ...beam.ray.direction.toArray()]).catch(() => {}); return true; });
+  host.pick((x, y, click) => { if (!home() || !on() || !click) return false; const r = canvas.getBoundingClientRect(); beam.setFromCamera(at.set(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), camera); if (beam.ray.direction.y > -0.02) return false; look(0, 0, [...beam.ray.origin.toArray(), ...beam.ray.direction.toArray()]).catch(() => {}); return true; });
 
   // ---------- views, and every frame
   const credit = host.credit(' · แดด <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener">NASA POWER</a>');   // only while one looks at it: the line is long enough
-  function hint() { host.hint(on() && !spot ? "แตะหลังคาหรือถนนเพื่อดูว่าตรงนั้นได้แดดเท่าไร" : ""); }
-  const leave = (to) => { credit.hidden = !String(to).startsWith("sun-"); if (String(to).startsWith("sun-")) return; run(false); if (dark) dark.m.visible = false; if (warm) warm.m.visible = false; colours(null); show.done = null; close(); host.range(null); };
-  for (const [id, name, icon, x, z, far] of [["sun-nimman", "นิมมาน", Building2, -1750, -760, 1], ["sun-old", "เมืองเก่า", Castle, 0, 100, 1.5], ["sun-all", "ทั้งเมือง", Whole, map.CX, map.CZ + 200, 7.2]]) host.view({ id, name, icon, leave, enter(from) { credit.hidden = false; host.fly({ pos: new THREE.Vector3(x + 420 * far * host.wide(), 950 * far * host.wide(), z + 980 * far * host.wide()), target: new THREE.Vector3(x, 0, z) }); if (!String(from).startsWith("sun-")) { set(live ? Date.now() : t, live); if (mode !== "shade") { host.range(null); heat(); } show(); } hint(); } });
+  function hint() { host.hint(home() && !spot ? (on() ? "แตะหลังคาหรือถนนเพื่อดูว่าตรงนั้นได้แดดเท่าไร" : "ปิดเงาอยู่ แตะ “แดดและเงา” อีกทีเพื่อเปิด") : ""); }
+  const leave = (to) => { if (String(to).startsWith("sun-")) return; run(false); close(); host.range(null); };   // the shade itself stays until it is switched off
+  const outside = () => { const p = camera.position, q = host.controls.target; return p.distanceTo(q) > 9000 || q.x < X0 || q.x > X1 || q.z < Z0 || q.z > Z1; };   // too far to see any shade
+  for (const [id, name, icon, x, z, far] of [["sun-here", "ตรงนี้", MapPin, -1750, -760, 1], ["sun-nimman", "นิมมาน", Building2, -1750, -760, 1], ["sun-old", "เมืองเก่า", Castle, 0, 100, 1.5], ["sun-all", "ทั้งเมือง", Whole, map.CX, map.CZ + 200, 7.2]]) host.view({ id, name, icon, leave, enter(from) { if (id !== "sun-here" || outside()) host.fly({ pos: new THREE.Vector3(x + 420 * far * host.wide(), 950 * far * host.wide(), z + 980 * far * host.wide()), target: new THREE.Vector3(x, 0, z) }); if (!String(from).startsWith("sun-")) { flip(true); set(live ? Date.now() : t, live); if (mode !== "shade") host.range(null); } hint(); } });
   host.step((dt) => {
-    if (!on()) return; if (playing) { const m = minutes() + dt * 45; if (m >= ends[1] - EDGE) { set(date + (ends[1] - EDGE) * 6e4); run(false); } else set(date + m * 6e4); }
+    if (!on()) return; if (playing && home()) { const m = minutes() + dt * 45; if (m >= ends[1] - EDGE) { set(date + (ends[1] - EDGE) * 6e4); run(false); } else set(date + m * 6e4); }
     if (late && restAt && performance.now() > restAt && mode === "shade" && !playing) { const roofs = late; late = null; restAt = 0; colours((i, c) => { if (roofs[i]) c.multiplyScalar(0.5); }); }   // the houses that stand in the shade of others, when the Sun stands still
   });
-  host.every(20000, () => { if (live && on()) set(Date.now(), true); }); host.listen(window, "keydown", (e) => { if (e.key === "Escape" && !e.defaultPrevented && on() && spot) { close(); hint(); } });
+  host.every(20000, () => { if (live && on()) set(Date.now(), true); }); host.listen(window, "keydown", (e) => { if (e.key === "Escape" && !e.defaultPrevented && home() && spot) { close(); hint(); } });
   host.fact("จริง", "เงาของอาคารและภูเขา ตามที่อยู่จริงของดวงอาทิตย์"); host.fact("เฉลี่ยสิบปี", "แรงแดดรายชั่วโมงของเชียงใหม่ จากดาวเทียมของ NASA (POWER) ปี 2016–2025");
-  credit.hidden = !on(); paint();
+  credit.hidden = true; paint();
   Object.assign(host.expose, { ask, bring, set, choose, look, run, cols, rows, cell, nasa }); Object.defineProperties(host.expose, Object.getOwnPropertyDescriptors({ get t() { return t; }, get mode() { return mode; }, get got() { return heat.got; }, get spot() { return spot; }, get busy() { return busy || heat.busy; }, get wrong() { return wrong; }, get ends() { return ends; } }));
   return () => { helper?.terminate(); colours(null); dark?.x.dispose(); warm?.x.dispose(); };
 }

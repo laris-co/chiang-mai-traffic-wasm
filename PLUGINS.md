@@ -36,7 +36,7 @@ copies it to `docs/`.
 
 | File | |
 |---|---|
-| `plugin.json` | `api` (1), `name`, `about` (one line for the list), `icon` (lines on 24 × 24, as [Lucide](https://lucide.dev) writes them: `[["path", { "d": "…" }], …]`), `style: false` when there is no `style.css` |
+| `plugin.json` | `api` (1), `name`, `about` (one line for the list), `icon` (lines on 24 × 24, as [Lucide](https://lucide.dev) writes them: `[["path", { "d": "…" }], …]`), `style: false` when there is no `style.css`, `menu: false` for a plugin that is only a layer on the map: it gets no tab |
 | `index.js` | `export default function (host) { … }`, may be async. What it gives back, if anything, is called when the plugin is switched off |
 | `style.css` | optional. Give your ids and classes a name of your own in front: `#sky-card` |
 | `engine.ts` | optional. AssemblyScript, built into `engine.wasm`. An engine from elsewhere can come as a finished file, see [below](#an-engine-from-elsewhere) |
@@ -47,8 +47,9 @@ It may import files of its own folder, `"three"` and `"three/addons/…"`. Those
 so all plugins share one three.js. Other packages from npm are built into `index.js`. It must not import files of the page or of
 another plugin: then the folder works on every page that has this host.
 
-`plugins/plugins.json` says which plugins there are, in the order of the tabs: `{ "id": "sky", "on": true, "options": { … } }`.
-`on` is the start; a visitor's own choice is remembered in the browser. `?plugins=traffic,sky` in the address counts for that visit
+`plugins/plugins.json` says which plugins there are, in the order of the tabs: `{ "id": "sky", "on": true, "menu": true, "options": { … } }`. `menu` is only needed to overrule the plugin's own `plugin.json`.
+`on` is the start; a visitor's own choice is remembered in the browser. A visitor may also take a plugin out of the menu and keep it on the map.
+`?plugins=traffic,sky` in the address counts for that visit
 only, `#sky` opens that page.
 
 ## `host`
@@ -92,6 +93,8 @@ Metres everywhere: x to the east, y up, z to the south, (0, 0) the middle of the
 | `fly({ pos, target })` | the camera glides there |
 | `range({ far, fog, max, near, haze, sun })`, `range(null)` | the camera may go further out than the city needs; `haze` is the colour in which the distance disappears, `sun` where the light comes from: `[x, y, z, strength]` |
 | `time(ms)`, `now()` | the view that is on shows this moment (`null`: the present); the moment that is shown. What goes by the clock, like the number of vehicles, uses `now()` |
+| `toggle(change)` | its tab is a switch as well, with a small one in its corner. The first tap opens the page and calls `change(true)`: put your layer on the map. Each further tap on the open tab switches it off or on. The layer stays while the visitor looks at other pages. Gives a function that switches it from inside: `const flip = host.toggle(change); flip(true)` |
+| `menu(show)` | `false`: from now on this plugin is only a layer on the map, without a tab; `true`: it has one. Without `show` it says how it is. What the visitor has chosen in the list counts more. A view of such a plugin still works, by a tap on the map or by `go` |
 | `cover(points)` | something of its own covers the lower part of the map: the picture moves up by so many points |
 | `panel(want)` | without `want`: `{ is, side }`, the panel is `"open"`, `"fold"` (folded away) or `"full"` (most of the page), and lies `"left"` of the map or `"below"` it on an upright screen. With one of the three words it asks for that and gives `true` or `false`. Only while its own page or view is on, and what the person has done by hand stays until they touch something else |
 | `missing(text)`, `ready()` | it cannot work here (its page goes away, the list says why); now it can |
