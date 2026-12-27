@@ -7,7 +7,7 @@ import { Box3, BufferGeometry, Color, Float32BufferAttribute, Object3D, ShapeUti
 export { makeLights } from "./lights.js";
 
 // ---------- lines. A line is a list of points [x, z]; a distance across it counts to the right of somebody who walks along it
-const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+const dist = (a, b) => { const x = b[0] - a[0], z = b[1] - a[1]; return Math.sqrt(x * x + z * z); };   // Math.hypot is several times slower, and this runs a million times
 const way = (a, b) => { const l = dist(a, b) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
 const between = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 const go = (p, u, far, right = 0) => [p[0] + u[0] * far - u[1] * right, p[1] + u[1] * far + u[0] * right];
@@ -60,7 +60,7 @@ function smooth(p, ring = false, sharp = 0.5, step = 3) {
 }
 function tidy(p) {   // the data rounds some slight corners in steps of 2 or 3 m: there the corner itself is enough, smooth() makes the curve
   p = p.filter((q, i) => { const a = p.at(i - 1), b = p[(i + 1) % p.length], u = way(a, q), v = way(q, b); return Math.max(dist(a, q), dist(q, b)) > 6 || u[0] * v[0] + u[1] * v[1] > -0.3; });   // a spike of a few metres is a slip in the data
-  const n = p.length, far = (i) => dist(p[i % n], p[(i + 1) % n]) > 3.6, first = p.findIndex((_, i) => far(i + n - 1)), out = []; if (first < 0) return p;
+  const n = p.length, far = (i) => dist(p[i % n], p[(i + 1) % n]) > 3.8, first = p.findIndex((_, i) => far(i + n - 1)), out = []; if (first < 0) return p;
   for (let i = first, run = []; i < first + n; i++) {
     run.push(p[i % n]); if (!far(i)) continue;
     const a = run[0], b = run.at(-1), u = way(p[(i + n - run.length) % n], a), v = way(b, p[(i + 1) % n]), turn = u[0] * v[1] - u[1] * v[0];
@@ -77,21 +77,25 @@ function coarse(p, off = 0.3, most = 40) {   // the same line with fewer points,
   const n = Math.ceil(l / most) || 1; return Array.from({ length: n + 1 }, (_, i) => between(a, b, i / n));
 }
 const bezier = (a, c, d, b, n = 36) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, s = 1 - t, w = [s * s * s, 3 * s * s * t, 3 * s * t * t, t * t * t]; return [0, 1].map((j) => a[j] * w[0] + c[j] * w[1] + d[j] * w[2] + b[j] * w[3]); });
-const curve = (a, u, b, v) => { const k = dist(a, b) * 0.39; return bezier(a, go(a, u, k), go(b, v, -k), b); };   // from a, setting out in direction u, to b, arriving in direction v; 0.39 of the distance makes a quarter turn very nearly a circle
+const curve = (a, u, b, v) => { const turn = Math.acos(Math.min(1, Math.max(-1, u[0] * v[0] + u[1] * v[1]))), k = dist(a, b) * (turn > 0.01 ? (Math.tan(turn / 4) / Math.sin(turn / 2)) * (2 / 3) : 1 / 3); return bezier(a, go(a, u, k), go(b, v, -k), b); };   // from a, setting out in direction u, to b, arriving in direction v; with hands of this length it is very nearly a circle
 const circle = ([x, z], r, n = 40) => Array.from({ length: n }, (_, i) => [x + r * Math.cos((i / n) * 2 * Math.PI), z + r * Math.sin((i / n) * 2 * Math.PI)]);
 
 const inRing = (p, x, z) => { let s = false; for (let i = 0, k = p.length - 1; i < p.length; k = i++) if (p[i][1] > z !== p[k][1] > z && x < ((p[k][0] - p[i][0]) * (z - p[i][1])) / (p[k][1] - p[i][1]) + p[i][0]) s = !s; return s; };
+const boxes = new WeakMap(), boxOf = ({ p }) => { let b = boxes.get(p); if (!b) boxes.set(p, (b = p.reduce((b, q) => [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])], [1e9, 1e9, -1e9, -1e9]))); return b; };
 function on(areas, [x, z]) {   // whether a point lies on one of these areas, { p, holes }
   return areas.some((a) => {
-    const b = (a.box ||= a.p.reduce((b, q) => [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])], [1e9, 1e9, -1e9, -1e9]));
+    const b = boxOf(a);
     return x > b[0] && x < b[2] && z > b[1] && z < b[3] && inRing(a.p, x, z) && !(a.holes || []).some((h) => inRing(h, x, z));
   });
 }
 function nearest(taxiways, [x, z]) {   // the taxiway line that passes closest to a point: how far away, where on it, and its direction there
   let best = { d: 1e9 };
-  for (const t of taxiways) for (let i = 1; i < t.p.length; i++) {
-    const a = t.p[i - 1], u = way(a, t.p[i]), s = Math.min(dist(a, t.p[i]), Math.max(0, (x - a[0]) * u[0] + (z - a[1]) * u[1])), q = go(a, u, s), d = Math.hypot(q[0] - x, q[1] - z);
-    if (d < best.d) best = { d, q, u, t };
+  for (const t of taxiways) {
+    const b = boxOf(t); if (Math.max(b[0] - x, x - b[2], b[1] - z, z - b[3]) > best.d) continue;
+    for (let i = 1; i < t.p.length; i++) {
+      const a = t.p[i - 1], u = way(a, t.p[i]), s = Math.min(dist(a, t.p[i]), Math.max(0, (x - a[0]) * u[0] + (z - a[1]) * u[1])), q = go(a, u, s), d = dist(q, [x, z]);
+      if (d < best.d) best = { d, q, u, t };
+    }
   }
   return best;
 }
@@ -102,45 +106,22 @@ export function runwayOf({ runway }) {
   return { u, half: runway.width / 2, at: (z, east = 0) => [a[0] + ((z - a[1]) * u[0]) / u[1] + east * u[1], z - east * u[0]] };
 }
 
-// OpenStreetMap's lines of the taxiways lie within 2 m of the painted ones on an aerial picture, but for these: x and z of points on its line,
-// and how far to the east and to the south the paint lies from there. (Measured against the runway, which is right to half a metre.) With
-// them P keeps its 240 m from the runway's centre line all along. What lies within 15 m moves with the line, further away less and less.
-const MOVED = [
-  [[-2185.4, 2480, 0, 0], [-2188.2, 2700, 2.1, 0], [-2190.8, 2877, 4.1, 0], [-2190.7, 3200, 3.3, 0], [-2190.6, 3605, 2.1, 0], [-2193, 3660, 0, 0]],   // P
-  [[-2187.6, 793.9, 0, 0], [-2199.4, 774, 2.4, -1.6], [-2335, 544.2, 2.4, -1.8], [-2350, 523.7, 2, -1.5], [-2367.7, 513.4, 0, 1], [-2396, 515.5, 1, 2], [-2420.9, 534.9, 1, 2]],   // A
-  [[-2423.4, 1546.2, 1, 0], [-2402.2, 1500.1, 3.6, 1.6], [-2383.6, 1454, 4, 1.7], [-2364.9, 1415.8, 3.7, 1.8], [-2337.8, 1365.3, 3.2, 2.3], [-2318, 1335.3, 3, 2.2], [-2301, 1309.5, 1.9, 1.6], [-2285, 1285.2, 0.6, 0.7], [-2272.3, 1265.9, 0, 0]],   // D
-  [[-2240, 3751.6, 0, 0], [-2270, 3804, 0.6, 0.5], [-2295.9, 3849, 1.7, 1.6], [-2316.7, 3872.9, 1.2, 3.4], [-2342, 3883.4, 0, 2.8], [-2429.2, 3885.6, 0, 2.7]]];   // H
-const HOLD = { A: [-2317.3, 568.4], D: [-2297.5, 1307.9] };   // the holding positions there
-function moved(airport) {
-  const { at, half } = runwayOf(airport);
-  const move = ([x, z], edge) => {
-    if (edge && Math.abs(x - at(z)[0]) < half + 3) return [x, z];   // at the runway the pavement ends where it ends
-    let best = null, d = 45;
-    for (const line of MOVED) for (let i = 1; i < line.length; i++) { const [a, b] = [line[i - 1], line[i]], u = way(a, b), l = dist(a, b), t = Math.min(l, Math.max(0, (x - a[0]) * u[0] + (z - a[1]) * u[1])), q = go(a, u, t), far = Math.hypot(q[0] - x, q[1] - z); if (far < d) { d = far; best = [a, b, t / l]; } }
-    if (!best) return [x, z];
-    const [a, b, t] = best, share = Math.min(1, (45 - d) / 30); return [x + (a[2] + (b[2] - a[2]) * t) * share, z + (a[3] + (b[3] - a[3]) * t) * share];
-  };
-  const all = (p, ring) => p.flatMap((a, i) => {   // a long side gets a point every 40 m where it moves, or its middle would stay behind
-    const b = p[(i + 1) % p.length], n = !ring && i === p.length - 1 ? 1 : Math.ceil(dist(a, b) / 40) || 1, part = Array.from({ length: n }, (_, k) => between(a, b, k / n)), to = part.map((q) => move(q, ring));
-    return to.some((q, k) => dist(q, part[k]) > 0.05) ? to : [a];
-  });
-  return { ...airport, taxiways: airport.taxiways.map((t) => ({ ...t, p: all(t.p, false) })), surfaces: (airport.surfaces || []).map((a) => ({ ...a, p: all(a.p, true), holes: (a.holes || []).map((h) => all(h, true)) })) };
-}
-
 // The data gives a taxiway its official width along its centre line. Where taxiways meet, the pavement is wider: these are the edges there,
 // as they are painted, and the way back inside the pavement. Without a way back the last piece is a curve to the runway's edge.
 // F is also wider to the south of its line, from beyond the holding position on, and between P and Q it is 39 m wide.
-const WIDER = [["asphalt", [[-2330, 831], [-2371.7, 836], [-2399.2, 867.4]]], ["asphalt", [[-2358, 1856.3], [-2401.7, 1814.2]]], ["asphalt", [[-2357, 1882.2], [-2401.8, 1919]]],
-  ["concrete", [[-2366, 2915.8], [-2404.2, 2880]]], ["concrete", [[-2301, 2937], [-2301, 2951.5], [-2368, 2951.5], [-2404.4, 2972]]], ["asphalt", [[-2337, 3628], [-2371, 3621.5], [-2406, 3601]]], ["asphalt", [[-2337, 3648.4], [-2381, 3656.6], [-2406.2, 3676]]],
-  ["concrete", [[-2269.1, 3780], [-2283.5, 3801], [-2300, 3825.5], [-2309.5, 3839.5], [-2320, 3853], [-2330, 3860.8], [-2340, 3867], [-2350, 3869.4], [-2378, 3869.3], [-2390, 3865.6], [-2400, 3860], [-2406.4, 3851.5]], [[-2406.8, 3884], [-2340, 3884], [-2310, 3868], [-2280, 3825], [-2256, 3785]]],   // H, inside of the bend
+const WIDER = [["asphalt", [[-2332, 831.7], [-2372, 837.7], [-2399.6, 868]]], ["asphalt", [[-2334, 958.9], [-2376.4, 953.2], [-2399.4, 936.5]]], ["asphalt", [[-2334, 981.9], [-2378.4, 987.6], [-2399.4, 1008.5]]],   // B, C
+  ["asphalt", [[-2340, 1854.8], [-2356, 1854], [-2401.7, 1815]]], ["asphalt", [[-2340, 1882.8], [-2357, 1883.4], [-2402.2, 1920]]],   // E
+  ["concrete", [[-2345, 2912.9], [-2363, 2913.2], [-2404.4, 2877.5]]], ["concrete", [[-2301, 2937], [-2301, 2950.6], [-2366, 2950.6], [-2404.6, 2974]]], ["asphalt", [[-2337, 3625.4], [-2380, 3618.2], [-2406, 3599.5]]], ["asphalt", [[-2337, 3648.4], [-2383, 3655.8], [-2406.2, 3677]]],   // F, G
+  ["concrete", [[-2278.8, 3794.2], [-2291.6, 3814.4], [-2300, 3826.5], [-2309.5, 3839.5], [-2320, 3853], [-2330, 3860.8], [-2340, 3867], [-2350, 3869.4], [-2378, 3869.3], [-2390, 3865.6], [-2400, 3860], [-2406.4, 3851.5]], [[-2406.8, 3884], [-2340, 3884], [-2310, 3868], [-2280, 3825], [-2256, 3785]]],   // H, inside of the bend
   ["concrete", [[-2288.6, 640], [-2305, 614], [-2319.5, 592], [-2333, 571], [-2342.5, 557.5], [-2352, 547], [-2362, 538.8], [-2372, 534.2], [-2381, 533], [-2390, 536.4], [-2396.5, 542], [-2399.4, 549]], [[-2399, 515], [-2381, 512], [-2356, 519], [-2318, 573], [-2280, 640]]],   // A, inside of the bend
-  ["asphalt", [[-2309, 1301], [-2328.4, 1323.7], [-2343.5, 1337.8], [-2352.9, 1341], [-2362.3, 1342.1], [-2371.7, 1339.7], [-2381.2, 1335], [-2387.7, 1325.6], [-2392.5, 1310.6], [-2395.3, 1291.9], [-2400.4, 1244]], [[-2400.8, 1385], [-2361, 1390], [-2337.8, 1365], [-2300, 1306]]],   // D and the runway
+  ["asphalt", [[-2360.2, 1445.7], [-2373.2, 1480.3], [-2380.5, 1505], [-2387.8, 1534.4], [-2394.3, 1568.5], [-2398.7, 1602.4], [-2400.9, 1626.6]], [[-2403, 1626.6], [-2403, 1500], [-2374, 1445.7]]],   // the outside of D: 14 m from its line at first, 20 m where it reaches the runway
+  ["asphalt", [[-2285.7, 1263.6], [-2299.4, 1282.5], [-2313.3, 1301.4], [-2324.1, 1315.3], [-2335, 1329.1], [-2343.9, 1337.2], [-2352.9, 1341], [-2362.3, 1342.1], [-2371.7, 1339.7], [-2381.2, 1335], [-2387.7, 1325.6], [-2392.5, 1310.6], [-2395.3, 1291.9], [-2400.4, 1244]], [[-2402, 1385], [-2361, 1390], [-2330, 1360], [-2278, 1272]]],   // D and the runway
   ["asphalt", [[-2240, 809.4], [-2172.6, 809.4]], [[-2172.6, 835], [-2240, 822]]], ["concrete", [[-2240.5, 721], [-2229.2, 745], [-2218.6, 770], [-2211.7, 785], [-2208.7, 794.2], [-2207.3, 802], [-2210.5, 807.6], [-2217, 809.5]], [[-2190, 809.4], [-2198, 770], [-2225, 721]]],   // B and A
   ["asphalt", [[-2330, 831.2], [-2260, 835.8], [-2220, 840.3], [-2211.7, 844.2], [-2205, 850.8], [-2201.3, 858.3], [-2200, 868.3], [-2196.7, 896.7], [-2193.4, 930]], [[-2185, 930], [-2185, 830], [-2330, 825]]],   // B and P
   ["asphalt", [[-2250, 959.4], [-2209, 959.6], [-2201, 958], [-2196, 952.5], [-2193.5, 944]], [[-2185, 944], [-2185, 975], [-2250, 965]]], ["asphalt", [[-2300, 983.2], [-2260, 986.3], [-2219.3, 990.3], [-2211, 994.7], [-2205.7, 1000.8], [-2202.2, 1010], [-2198.5, 1041.7], [-2195.8, 1072], [-2193.6, 1100]], [[-2185, 1100], [-2185, 975], [-2300, 975]]],   // C and P
   ["asphalt", [[-2246, 1194.7], [-2222, 1154.5], [-2212, 1136], [-2203.5, 1112], [-2198.5, 1094], [-2195.6, 1072]], [[-2186, 1072], [-2190, 1110], [-2205, 1145], [-2236, 1194]]],   // D and P, north
-  ["asphalt", [[-2277.4, 1303.1], [-2266, 1284.8], [-2259.7, 1278.2], [-2251.1, 1273.7], [-2240.8, 1270.8], [-2230.6, 1270.8], [-2220.3, 1274.6], [-2211.7, 1281.4], [-2205.7, 1290], [-2202.3, 1302], [-2200.5, 1319.2], [-2197.1, 1341.5], [-2194.7, 1379]], [[-2184, 1379], [-2184, 1262], [-2225, 1250], [-2262, 1262], [-2284, 1296]]],   // D and P, south
-  ["concrete", [[-2224, 1856.7], [-2207, 1856.5], [-2200.5, 1854.4], [-2196.8, 1850], [-2195.3, 1842]], [[-2185, 1842], [-2185, 1870], [-2224, 1870]]], ["concrete", [[-2262, 1884.1], [-2233.3, 1888.7], [-2221.7, 1890.8], [-2213.3, 1895.3], [-2207, 1902.5], [-2203.8, 1910], [-2201.3, 1938.3], [-2199.5, 1955], [-2196, 2000]], [[-2186, 2000], [-2186, 1875], [-2216, 1875], [-2219, 1883], [-2262, 1883]]],   // E and P
+  ["asphalt", [[-2303, 1344.4], [-2291.2, 1326.9], [-2283.3, 1314.9], [-2275.9, 1305], [-2268.6, 1295.1], [-2258.3, 1282.6], [-2251.9, 1277.6], [-2244.9, 1273.4], [-2236, 1270.8], [-2229.6, 1271.2], [-2220.3, 1274.6], [-2211.7, 1281.4], [-2205.7, 1290], [-2202.3, 1302], [-2200.5, 1319.2], [-2197.1, 1341.5], [-2194.7, 1379]], [[-2184, 1379], [-2184, 1262], [-2225, 1250], [-2262, 1262], [-2284, 1296], [-2312, 1340]]],   // D and P, south
+  ["concrete", [[-2224, 1855.3], [-2208, 1855], [-2201.2, 1853.2], [-2197, 1849.3], [-2195.3, 1842]], [[-2185, 1842], [-2185, 1870], [-2224, 1870]]], ["concrete", [[-2262, 1883.3], [-2233.3, 1888.3], [-2221.7, 1890.8], [-2213.3, 1895.3], [-2207, 1902.5], [-2203.8, 1910], [-2201.3, 1938.3], [-2199.5, 1955], [-2196, 2000]], [[-2186, 2000], [-2186, 1875], [-2216, 1875], [-2219, 1883], [-2262, 1883]]],   // E and P
   ["concrete", [[-2300, 2914], [-2266.3, 2911.5], [-2252.6, 2909.2], [-2235.4, 2906.3], [-2225.1, 2902.3], [-2216.5, 2895.4], [-2210.5, 2889.4], [-2206.3, 2880.9], [-2203.7, 2868], [-2200.4, 2848], [-2198.2, 2815]], [[-2190, 2815], [-2190, 2925], [-2300, 2925]]], ["concrete", [[-2300.5, 2936.5], [-2268.9, 2936.8], [-2245.7, 2940.4], [-2230.3, 2943.5], [-2220, 2946.9], [-2212.3, 2953.8], [-2207.1, 2962.3], [-2204, 2973.5], [-2200.6, 2990], [-2198.7, 3012]], [[-2190, 3012], [-2190, 2925], [-2300.5, 2925]]],   // F and P
   ["concrete", [[-2053.6, 2820], [-2053.6, 2944.6], [-2140.2, 2944.6], [-2149.7, 2946.9], [-2158.2, 2952], [-2163.4, 2958.9], [-2166.8, 2968.3], [-2168.9, 2980.3], [-2172.6, 3005], [-2175.6, 3040]], [[-2190, 3040], [-2190, 2915], [-2080, 2915], [-2064, 2890], [-2064, 2820]]],   // F, P and Q
   ["asphalt", [[-2300, 3625.4], [-2270, 3623.2], [-2252, 3620.9]], [[-2252, 3636], [-2300, 3636]]], ["concrete", [[-2252, 3620.9], [-2235.7, 3616.9], [-2225.4, 3611.4], [-2215.1, 3604.3], [-2209.1, 3596.6], [-2205.7, 3587.1], [-2202.6, 3568], [-2199.8, 3542]], [[-2190, 3542], [-2190, 3636], [-2252, 3636]]],   // G and P
@@ -148,26 +129,32 @@ const WIDER = [["asphalt", [[-2330, 831], [-2371.7, 836], [-2399.2, 867.4]]], ["
 const widerOf = ({ u, half, at }) => WIDER.map(([surface, edge, back]) => {
   if (back) return { surface, p: [...smooth(edge, false, 0.3), ...back] };
   const p = edge.slice(0, -1), b = edge.at(-1), a = p.at(-1), south = b[1] > a[1] ? 1 : -1, z = p[0][1] - south;
-  return { surface, p: [...p, ...curve(a, p.length > 1 ? way(p.at(-2), a) : [-1, 0], b, [u[0] * south, u[1] * south]).slice(1), at(z, half - 1), [p[0][0], z]] };
+  return { surface, p: [...p, ...curve(a, p.length > 1 ? way(p.at(-2), a) : [-1, 0], b, [u[0] * south, u[1] * south]).slice(1), at(z - south * 3, half - 1), [p[0][0], z]] };
 });
 // The three islands between P and Q. Each side follows the data; the round ends were measured: z and x from - to of the northern and of the
-// southern end, then for the corners north-west, north-east, south-east, south-west: z where the straight side ends, and how full the corner is
-const ISLANDS = [[1942.3, -2137, -2131, 2298.9, -2121, -2113, [2050, 0.72], [2130, 0.5], [2205, 0.72], [2225, 0.72]], [2335, -2141, -2100, 2478.4, -2121, -2114, [2410, 0.6], [2412, 0.65], [2405, 0.72], [2400, 0.72]], [2515, -2139, -2111, 2905.3, -2142.5, -2112.5, [2600, 0.68], [2600, 0.62], [2800, 0.72], [2800, 0.72]]];
+// southern end, then for the corners north-west, north-east, south-east, south-west: z where the straight side ends (the northern corner of a side
+// has to end before the southern one begins), and how full the corner is; a third number: how full along the end, where that differs.
+// The painted edge lies within 1.5 m of the real one all around
+const ISLANDS = [[1942.8, -2135.4, -2133, 2298.5, -2120.4, -2120.4, [2080, 0.78], [2140, 0.8, 0.25], [2175, 0.86], [2185, 0.82]], [2335.2, -2140, -2095, 2478.5, -2119, -2116, [2404, 0.3, 0.75], [2400, 0.3, 0.7], [2402, 0.9, 0.5], [2406, 0.85, 0.55]], [2514.9, -2134.5, -2116.5, 2905.5, -2137.5, -2116.5, [2635, 0.78], [2660, 0.82], [2745, 0.82], [2770, 0.78]]];
 const RIM = 10.3;   // the shoulder around them, from the painted edge to the grass
 const known = new WeakMap();   // for each airport: what aircraft roll on, the islands, the edges and the centre lines are worked out once
-function pavementOf(data) {
-  if (known.has(data)) return known.get(data);
-  const airport = moved(data), rings = [];
+function pavementOf(airport) {
+  if (known.has(airport)) return known.get(airport);
+  const rings = [];
   const holed = (h) => {
     const e = ISLANDS.find((e) => inRing(h, (e[1] + e[2]) / 2, (e[0] + e[3]) / 2)); if (!e) return smooth(tidy(h), true);
     const [n, n1, n2, s, s1, s2, nw, ne, se, sw] = e, side = (z, pick) => [pick(...h.flatMap((a, i) => { const b = h[(i + 1) % h.length]; return a[1] > z !== b[1] > z ? [a[0] + ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1])] : []; })), z];
-    const corner = ([z, k], pick, b) => { const a = side(z, pick); return bezier(a, [a[0], a[1] + (b[1] - a[1]) * k], [b[0] + (a[0] - b[0]) * k, b[1]], b); };
+    const corner = ([z, k, k2 = k], pick, b) => { const a = side(z, pick); return bezier(a, [a[0], a[1] + (b[1] - a[1]) * k], [b[0] + (a[0] - b[0]) * k2, b[1]], b); };
     const ring = [...corner(nw, Math.min, [n1, n]), ...corner(ne, Math.max, [n2, n]).reverse(), ...corner(se, Math.max, [s2, s]), ...corner(sw, Math.min, [s1, s]).reverse()];
     rings.push(ring); return ring;
   };
   const surfaces = [...(airport.surfaces || []).map((a) => ({ surface: a.surface, p: smooth(tidy(a.p), true), holes: (a.holes || []).map(holed) })), ...widerOf(runwayOf(airport))];
   const paved = (airport.paved || []).map((a) => ({ p: smooth(tidy(a.p), true), holes: (a.holes || []).map((h) => { const ring = rings.find((r) => inRing(r, ...h[0])); return ring ? shift(ring, RIM, true) : smooth(tidy(h), true); }) }));
-  const all = { surfaces, paved, edges: edgesOf(airport, { surfaces, paved }), taxiways: airport.taxiways.map((t) => ({ ...t, p: smooth(t.p) })) }; known.set(data, all); return all;
+  const all = { surfaces, paved, edges: edgesOf(airport, { surfaces, paved }), taxiways: airport.taxiways.map((t) => ({ ...t, p: smooth(led(airport, t.p)) })) }; known.set(airport, all); return all;
+}
+function led({ runway: r }, p) {   // C and D reach the runway in its own direction (their lines in the data end on its centre line): the paint keeps 0.9 m to the east of it there and goes on for 60 m
+  const run = runwayOf({ runway: r }), off = (q) => Math.abs(q[0] - run.at(q[1])[0]); if (off(p[0]) < 1) p = [...p].reverse();
+  const v = way(p[p.length - 2], p[p.length - 1]), along = v[0] * run.u[0] + v[1] * run.u[1], z = p[p.length - 1][1]; return off(p[p.length - 1]) < 1 && Math.abs(along) > 0.985 ? [...p.slice(0, -1), run.at(z, 0.9), run.at(z + 60 * Math.sign(along), 0.9)] : p;
 }
 export const taxiwayEdges = (airport) => pavementOf(airport).edges;   // { p, surface }, with the shoulder on the right of p: for the painted edge line, and for the lamps, which stand on the shoulder
 
@@ -179,7 +166,7 @@ function edgesOf(airport, { surfaces: areas, paved }) {
   for (const area of areas) for (let ring of [area.p, ...(area.holes || [])]) {
     if (on([area], go(between(ring[0], ring[1], 0.5), way(ring[0], ring[1]), 0, 0.05))) ring = [...ring].reverse();   // the outside belongs on the right
     const parts = ring.flatMap((a, i) => { const b = ring[(i + 1) % ring.length], n = Math.ceil(dist(a, b) / 4) || 1; return Array.from({ length: n }, (_, k) => [between(a, b, k / n), between(a, b, (k + 1) / n)]); });
-    const others = areas.filter((o) => o !== area), edge = parts.map(([a, b]) => { const m = between(a, b, 0.5), q = go(m, way(a, b), 0, 0.7); if (on(all, q) || on(others, m) || BARE.some((r) => q[0] > r[0] && q[0] < r[2] && q[1] > r[1] && q[1] < r[3])) return false; const { d, t } = nearest(named, q); return d < 50 && (on(paved, q) || (/^P[1-4]$/.test(t.ref) && d < 14 && q[0] < -2132)); });   // the links P1 to P4 have grass right beside their line
+    const others = areas.filter((o) => o !== area), edge = parts.map(([a, b]) => { const m = between(a, b, 0.5), q = go(m, way(a, b), 0, 0.7); if (on(all, q) || on(others, m) || BARE.some((r) => q[0] > r[0] && q[0] < r[2] && q[1] > r[1] && q[1] < r[3])) return false; const beside = on(paved, q) || (q[0] > -2064 && q[0] < -2050 && q[1] > 2930 && q[1] < 2948); if (!beside && q[0] > -2132) return false; const { d, t } = nearest(named, q); return d < 50 && (beside || (/^P[1-4]$/.test(t.ref) && d < 14)); });   // the box is the corner south of Q, where the data has no shoulder; the links P1 to P4 have grass right beside their line
     let line = null;
     for (let i = 1, first = Math.max(0, edge.indexOf(false)); i <= parts.length; i++) {
       const [a, b] = parts[(first + i) % parts.length]; if (!edge[(first + i) % parts.length]) { line = null; continue; }
@@ -196,8 +183,8 @@ function edgesOf(airport, { surfaces: areas, paved }) {
 }
 
 // ---------- triangles. A pad collects them: x, 0, z of each corner, and its colour where one mesh has many
-const pad = (many) => ({ pos: [], col: many ? [] : null, c: null });
-const tone = (hex) => new Color(hex).toArray();
+export const pad = (many) => ({ pos: [], col: many ? [] : null, c: null });
+export const tone = (hex) => new Color(hex).toArray();
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 function tri(o, a, b, c, ca = o.c, cb = ca, cc = ca) { o.pos.push(a[0], 0, a[1], b[0], 0, b[1], c[0], 0, c[1]); if (o.col) o.col.push(...ca, ...cb, ...cc); }
 function band(o, p, from, to, { ring = false, ca = o.c, cb = ca } = {}) {   // between two distances to the right of a line; ca and cb: its colours at from and at to, or a function that gives the colour of each piece
@@ -219,8 +206,9 @@ const NUMBER = {
 };
 // Small letters are lines drawn with a broad pen on a grid 4 wide and 6 high; two digits are a point
 const PEN = { 0: ["010516364541301001"], 1: ["152620"], 2: ["05163645440040"], 3: ["0516364544334241301001", "3313"], 4: ["30360242"], 5: ["460604344341301001"], 6: ["4536160501103041433404"], 7: ["064610"], 8: ["13040516364544334241301001021333"], 9: ["0110304145361605031242"],
-  A: ["002640", "1232"], E: ["46060040", "0333"], P: ["00063645443303"], Q: ["010516364541301001", "2240"], L: ["060040"], R: ["00063645443303", "2340"], "-": ["0343"] };
-function write(o, text, at, up, high, wide, thick) {   // in the middle of at; up: where the tops of the letters point; wide: from one letter to the next
+  A: ["002640", "1232"], B: ["00063645443303", "3342413000"], C: ["4536160501103041"], D: ["00062644422000"], E: ["46060040", "0333"], F: ["460600", "0333"], G: ["45361605011030414323"], H: ["0006", "4046", "0343"], M: ["0006234640"], P: ["00063645443303"], Q: ["010516364541301001", "2240"],
+  L: ["060040"], R: ["00063645443303", "2340"], "-": ["0343"], "<": ["4303", "250321"], ">": ["0343", "254321"], "^": ["2026", "042644"] };
+export function write(o, text, at, up, high, wide, thick) {   // in the middle of at; up: where the tops of the letters point; wide: from one letter to the next
   [...text].forEach((c, i) => {
     for (const s of PEN[c] || []) band(o, s.match(/../g).map(([x, y]) => go(at, up, (y / 6 - 0.5) * high, (i - (text.length - 1) / 2) * wide + (x / 4 - 0.5) * wide * 0.62)), -thick / 2, thick / 2);
   });
@@ -253,7 +241,7 @@ const PLATES = [
 const PATCH = [["asphalt", [[-2262, 1857.1], [-2217.5, 1856.9], [-2217.5, 1883.9], [-2262, 1883.4]]], ["asphalt", [[-2194.7, 1840], [-2172.8, 1840], [-2172.8, 1849.5], [-2194.7, 1849.5]]], ["asphalt", [[-2235, 809.8], [-2172.8, 809.8], [-2172.8, 822], [-2235, 822]]], ["concrete", [[-2192.5, 757.1], [-2187.8, 765], [-2176.9, 782], [-2173, 795], [-2171.4, 803], [-2172, 809.6], [-2204, 809.6], [-2204, 800], [-2181, 800], [-2184, 785], [-2194, 762]]]];   // these make the joints between asphalt and concrete straight; the last one also widens A beside the hangars
 const SITE = [[-2075, 2956], [-2035, 2950], [-2007, 2940], [-1976, 2938], [-1976, 2976], [-2002, 3020], [-2020, 3061], [-2062, 3074], [-2075, 3068]];   // building site of the new fire station until June 2028 (AIP SUP 12/26)
 const YARDS = [["concrete", [[-1941, 1957], [-1922.8, 1942.4], [-1903, 1959.7], [-1898.5, 1970], [-1897.8, 2023.8], [-1901.2, 2651.9], [-1917, 2652.6], [-1915, 2768.5], [-1929, 2770.5], [-1930, 2747], [-1935, 2023]]], ["concrete", [[-2030, 2813.5], [-1907, 2813.5], [-1907, 2858], [-1942, 2858], [-1942, 2832], [-1952, 2824.5], [-2030, 2824.5]]], ["asphalt", [[-2030, 2864.5], [-1952, 2832.5], [-1942, 2834], [-1942, 2844], [-2030, 2876]]]];   // between apron and terminal; in front of the fire station
-const DITCH = [[-2586, 511, 1010], [-2580, 1010, 1495], [-2268.5, 1473, 1819], [-2269.5, 1986, 2870], [-2270, 2985, 3583], [-2119.5, 2017, 2265], [-2121, 2364, 2443], [-2121, 2547, 2879]];   // open drains in the grass: x, from z to z
+const DITCH = [[-2586, 511, 1010], [-2580, 1010, 1495], [-2268.5, 1397, 1819], [-2269.5, 1986, 2870], [-2270, 2985, 3583], [-2119.5, 2017, 2265], [-2121, 2364, 2443], [-2121, 2547, 2879]];   // open drains in the grass: x, from z to z
 const SOIL = [[-2567, 670, -2511, 1187], [-2567, 1312, -2511, 1495]];   // where bare light soil shows through the grass in streaks
 
 const random = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };   // the same picture every time
@@ -282,9 +270,10 @@ export function drawGround(airport, painted) {
   const toneOf = (surface) => (surface === "asphalt" ? ASPHALT : CONCRETE);
   pavement.c = ROAD; for (const r of airport.roads || []) band(pavement, smooth(r.p), -r.w / 2, r.w / 2);
   pavement.c = SAND; for (const w of [...(airport.works || []), { p: SITE }]) fill(pavement, w.p);
-  pavement.c = SHOULDER; for (const a of islands) fill(pavement, a.p, a.holes);
+  pavement.c = SHOULDER; for (const a of islands) fill(pavement, a.p, a.holes); both((k) => box(pavement, N, S, k * half, k * (half + airport.runway.shoulder), SHOULDER));   // the runway's shoulders are as wide everywhere; the data's grass comes nearer in places
   for (const [surface, p] of YARDS) { pavement.c = toneOf(surface); fill(pavement, p); }
   for (const { p, corner } of edges) if (corner) band(pavement, p, 0, 8.5, { ca: SHOULDER });   // where the data's grass comes too near
+  pavement.c = SHOULDER; fill(pavement, [at(1600, half), at(1626, half + 8.6), at(1690, half + 7.4), at(1690, half)]);   // where the shoulder of D runs into the runway's, which is a metre narrower
   for (const { p } of edges) for (let d = 0, s = lengths(p), run = [], end = s[s.length - 1]; d < end; d += 5) {   // the black shoulders, in runs as long as a box goes
     const part = cut(p, d, Math.min(end, d + 5), s), [x, z] = go(part[0], way(part[0], part[1]), 1, 3), is = NEW.some((b) => x > b[0] && x < b[2] && z > b[1] && z < b[3]);
     if (is) run = run.length ? [...run, ...part.slice(1)] : part;
@@ -361,22 +350,27 @@ export function drawGround(airport, painted) {
   // ---------- paint on the taxiways
   for (const { p, surface } of [...edges, { p: smooth([[-2172.9, 813], [-2171.4, 803], [-2176.9, 782], [-2187.8, 765], [-2192.5, 757.1]]).reverse(), surface: "concrete" }]) thin(yellow, p, -0.6, -0.15, toneOf(surface));   // the last one is the eastern edge of A beside the hangars
   for (const t of taxiways) {
-    let p = t.p; const off = (q) => Math.abs(q[0] - at(q[1])[0]), c = toneOf(t.surface);
+    let p = t.p; const off = (q) => Math.abs(q[0] - at(q[1])[0]), c = toneOf(t.surface), cross = (p) => {   // a line that goes on to the runway, in two pieces: each has the ground's own colour under it
+      const i = p.findIndex((q) => off(q) < half), a = p[i - 1], b = p[i], edge = a ? [between(a, b, (off(a) - half) / (off(a) - off(b)))] : [];
+      if (a) thin(yellow, [...p.slice(0, i), ...edge], -0.15, 0.15, c); thin(yellow, [...edge, ...p.slice(i)], -0.15, 0.15, (q) => under(q[1]));
+    };
     if (off(p[0]) < 8) p = [...p].reverse();
+    const last = way(p[p.length - 2], p[p.length - 1]), along = Math.abs(last[0] * u[0] + last[1] * u[1]);
+    if (off(p[p.length - 1]) < 1 && along > 0.99) { cross(p); continue; }   // C and D, see led()
     if (off(p[p.length - 1]) < 8) {   // it ends on the runway: there its line bends into the runway's direction and goes on for 60 m, just east of the centre line
-      const s = lengths(p), last = way(p[p.length - 2], p[p.length - 1]), square = Math.abs(last[0] * u[0] + last[1] * u[1]) < 0.5;
+      const s = lengths(p), square = along < 0.5;
       p = square ? cut(p, 0, s[s.length - 1] - 42, s) : p.slice(0, p.findIndex((q) => off(q) < 13));
       const a = p[p.length - 1], v = way(p[p.length - 2], a), sides = square ? TURN[t.ref] || "NS" : last[1] > 0 ? "S" : "N";
       for (const side of sides) {
         const k = side === "S" ? 1 : -1, z = a[1] + k * (off(a) - 0.9) / Math.tan(Math.acos((v[0] * u[0] + v[1] * u[1]) * k) / 2);   // where a circle that leaves in direction v meets the runway's direction
-        thin(yellow, [...curve(a, v, at(z, 0.9), [u[0] * k, u[1] * k]), at(z + 60 * k, 0.9)], -0.15, 0.15, (a, b) => (off(between(a, b, 0.5)) > half ? c : under(a[1])));
+        cross([...curve(a, v, at(z, 0.9), [u[0] * k, u[1] * k]), at(z + 60 * k, 0.9)]);
       }
     }
     thin(yellow, p, -0.15, 0.15, c);
   }
   const reach = (p, v, k) => { let d = 0; while (d < 40 && on(surfaces, go(p, v, 0, k * (d + 0.4)))) d += 0.4; return d; };   // from a point across the pavement to its edge
-  for (const { ref, at: given, along: v } of airport.holds) {
-    const h = { ref, at: HOLD[ref] || given }, line = [go(h.at, v, 0, -reach(h.at, v, -1)), go(h.at, v, 0, reach(h.at, v, 1))];   // walks to the right of the taxiway's direction, so plus is the side of the apron
+  for (const h of airport.holds) {
+    const v = h.along, line = [go(h.at, v, 0, -reach(h.at, v, -1)), go(h.at, v, 0, reach(h.at, v, 1))];   // walks to the right of the taxiway's direction, so plus is the side of the apron
     band(dark, line, -1.3, 1.3); band(yellow, line, 0.15, 0.45); band(yellow, line, 0.75, 1.05); dashes(yellow, line, -0.45, -0.15, 0.9, 0.9); dashes(yellow, line, -1.05, -0.75, 0.9, 0.9);
     const { t, q } = nearest(taxiways.filter((k) => k.ref === h.ref), h.at); if (!t) continue;
     const s = lengths(t.p), i = t.p.findIndex((k, j) => j && dist(t.p[j - 1], q) + dist(q, k) < s[j] - s[j - 1] + 0.01), d = s[i - 1] + dist(t.p[i - 1], q), w = way(t.p[i - 1], t.p[i]);
@@ -396,19 +390,26 @@ export function drawGround(airport, painted) {
   }
   for (const c of [[-2311.5, 820.3], [-2316.3, 3637.5]]) band(white, circle(c, 3.4), -0.15, 0.15, { ring: true });   // where aircraft check their VOR receiver
 
-  // ---------- paint on the apron
-  for (const s of airport.stands) {
-    const solid = SOLID.has(s.ref), nose = s.p[s.p.length - 1];
-    for (const line of [s.p, s.second]) {
-      if (!line) continue;
-      const p = smooth(line, false, 0.82); if (solid) thin(yellow, p, -0.13, 0.13, slabs); else dashes(yellow, p, -0.13, 0.13, 1.6, 0.75);
-      if (/^VIP/.test(s.ref) || (s.ref === "14" && line === s.p)) continue;   // the first way into 14 comes straight from P6 and has no number
-      const start = nearest(taxiways.filter((t) => t.ref === "Q"), p[0]), q = cut(p, 0, NUMBERS[s.ref] || (solid ? 17 : 9.5)).pop(), side = (nose[0] - start.q[0]) * -start.u[1] + (nose[1] - start.q[1]) * start.u[0] > 0 ? 1 : -1, up = [-start.u[1] * side, start.u[0] * side];   // the number is read by a pilot who looks from the taxiway to the stand
-      const w = s.ref.length > 2 ? 2.45 : 1.55, frame = [go(q, up, -2.45, -w), go(q, up, 2.45, -w), go(q, up, 2.45, w), go(q, up, -2.45, w)];
-      fill(dark, frame); band(yellow, frame, -0.12, 0.12, { ring: true }); write(yellow, s.ref, q, up, 3.3, s.ref.length > 1 ? 1.4 : 2.4, s.ref.length > 1 ? 0.42 : 0.6);
+  // ---------- paint on the apron. On each way into a stand lies the stand's number in a black box, and every line stops where a box lies
+  const ways = airport.stands.flatMap((s) => [s.p, s.second].filter(Boolean).map((line) => ({ ref: s.ref, nose: s.p[s.p.length - 1], solid: SOLID.has(s.ref), p: smooth(line, false, 0.82), bare: /^VIP/.test(s.ref) || (s.ref === "14" && line === s.p) })));   // bare: without a number; the first way into 14 comes straight from P6
+  const boxed = ways.filter((w) => !w.bare).map(({ ref, nose, solid, p }) => {
+    const start = nearest(taxiways.filter((t) => t.ref === "Q"), p[0]), q = cut(p, 0, NUMBERS[ref] || (solid ? 17 : 9.5)).pop(), side = (nose[0] - start.q[0]) * -start.u[1] + (nose[1] - start.q[1]) * start.u[0] > 0 ? 1 : -1;
+    return { ref, q, w: ref.length > 2 ? 2.45 : 1.55, up: [-start.u[1] * side, start.u[0] * side] };   // up: the number is read by a pilot who looks from the taxiway to the stand
+  });
+  const hidden = ([x, z]) => boxed.some(({ q, up, w }) => Math.abs((x - q[0]) * up[0] + (z - q[1]) * up[1]) < 2.57 && Math.abs((x - q[0]) * up[1] - (z - q[1]) * up[0]) < w + 0.12);
+  for (const { p, solid } of ways) {
+    const s = lengths(p), all = s[s.length - 1], n = Math.ceil(all / 0.2), lay = (part) => (solid ? thin(yellow, part, -0.13, 0.13, slabs) : dashes(yellow, part, -0.13, 0.13, 1.6, 0.75));
+    for (let i = 0, k = 1, from = -1; i <= n; i++) {
+      const d = (all * i) / n; while (k < p.length - 1 && s[k] < d) k++;
+      const free = !hidden(between(p[k - 1], p[k], (d - s[k - 1]) / (s[k] - s[k - 1] || 1))); if (free && from < 0) from = d;
+      if (from >= 0 && (!free || i === n)) { if (d - from > 0.5) lay(cut(p, from, d, s)); from = -1; }
     }
-    const v = way(s.p[s.p.length - 2], nose); for (const b of solid ? [0, 4.5, 13.5] : [0]) band(yellow, [go(nose, v, -b, -2.8), go(nose, v, -b, 4.7)], -0.1, 0.1);   // where the nose wheel stops, for different aircraft
   }
+  for (const { ref, q, w, up } of boxed) {
+    const frame = [go(q, up, -2.45, -w), go(q, up, 2.45, -w), go(q, up, 2.45, w), go(q, up, -2.45, w)];
+    fill(dark, frame); band(yellow, frame, -0.12, 0.12, { ring: true }); write(yellow, ref, q, up, 3.3, ref.length > 1 ? 1.4 : 2.4, ref.length > 1 ? 0.42 : 0.6);
+  }
+  for (const s of airport.stands) { const nose = s.p[s.p.length - 1], v = way(s.p[s.p.length - 2], nose); for (const b of SOLID.has(s.ref) && s.ref !== "1" ? [0, 4.5, 13.5] : [0]) band(yellow, [go(nose, v, -b, -2.8), go(nose, v, -b, 4.7)], -0.1, 0.1); }   // where the nose wheel stops, for different aircraft
 
   for (const e of [-1.1, 1.1]) thin(white, smooth(APRON_LINE), e - (e > 0 ? 0.2 : 0.3), e + (e > 0 ? 0.2 : 0.3), slabs);
   const outline = (p) => thin(white, p, -0.1, 0.1, slabs), kerb = -1924.6, z = (ref) => airport.stands.find((s) => s.ref === ref)?.p.at(-1)[1];

@@ -54,15 +54,23 @@ export function makeAircraft({ host, engine, onList, onGone }) {
     if (!fresh && p.ground && a.ground && (x - a.x) * hx + (z - a.z) * hz < -2) v = -v;   // it came tail first: it is being pushed back
     if (p.ground && p.age > 60) v = 0;   // silent on the ground: it has parked
     if (gap > 0.8 && gap < 40 && v > 0) push = landed && v > 20 ? -1.6 : (v - a.v) / gap;   // just landed: it brakes, as those we measured (1.3 to 1.9 m/s2)
-    Object.assign(a, p, { made, x, z, v });
+    const stood = a.stand; Object.assign(a, p, { made, x, z, v, stand: null });
     s.IN.set([x, p.m, z, hx, hz, v, p.ground || p.age > 100 ? 0 : (p.fpm ?? 0) * 0.00508, p.ground || p.age > 100 ? 0 : (p.turn * Math.PI) / 180, p.age, push, due, p.ground ? 1 : 0, lengthOf(p.type, p.kind) / LONG, FOOT], a.slot * IN_SIZE);
-    s.put(a.slot, fresh ? 1 : 0);
+    s.put(a.slot, fresh || stood ? 1 : 0);   // the stand was a guess: it does not slide from there, it is where it says
   }
   function forget(a) { S().drop(a.slot); slots[a.slot] = null; planes.delete(a.id); host.remove(a.tag); if (lead === a) { lead = null; onGone(a); } }
 
   const V = new THREE.Vector3(), P = (a, out) => out.fromArray(S().POS, a.slot * 3);
   const km = (a) => Math.hypot(S().POS[a.slot * 3], S().POS[a.slot * 3 + 2]) / 1000;
   const rests = (a) => a.ground && now() - a.made > 60000;   // it has parked and switched its transponder off
+  // One that fell silent on the ground of Chiang Mai has rolled on to its stand, where no receiver sees it; the airport plugin says to which, by its best guess
+  function park() {
+    const port = host.ask("airport"); if (!port?.stand) return; const t = now(), s = S();
+    for (const a of [...planes.values()].filter((a) => a.ground && !a.stand && t - a.made > 150000 && km(a) < 6).sort((p, q) => p.made - q.made)) {
+      const long = lengthOf(a.type, a.kind), to = port.stand({ x: a.x, z: a.z, track: a.track, long }, new Set([...planes.values()].map((q) => q.stand).filter(Boolean))); if (!to) continue;
+      Object.assign(a, { stand: to.ref, x: to.x, z: to.z, track: to.track, kt: 0, v: 0, tail: [] }); const h = (to.track * Math.PI) / 180; s.IN.set([to.x, a.m ?? 0, to.z, Math.sin(h), -Math.cos(h), 0, 0, 0, 0, 0, 15, 1, long / LONG, FOOT], a.slot * IN_SIZE); s.put(a.slot, 1);
+    }
+  }
   const facts = (a) => rests(a) ? `${a.type || "ไม่ทราบรุ่น"} · จอดอยู่` : `${a.type || "ไม่ทราบรุ่น"} · ${a.ground ? "บนพื้น" : "สูง " + commas(a.ft * 0.3048) + " ม." + (a.fpm > 300 ? " ↑" : a.fpm < -300 ? " ↓" : "")}${a.kt == null ? "" : ` · ${commas(a.kt * 1.852)} กม./ชม.`}`;
   // Which names have room. The picked aircraft first, then where it comes from and goes to, then the others from near to far, then the
   // places on the ground. A name that would cover one that is there already stays away
@@ -161,7 +169,7 @@ export function makeAircraft({ host, engine, onList, onGone }) {
   }
   function end() { scene.background.set(SKY); map.ground.visible = true; }
   return {
-    planes, report, step, draw, join, hold, follow, pick, named, sift, rests, km, facts, end, stay() { glide = 0; }, choose(a) { lead = a; of = null; }, leave() { lead = null; of = null; },
+    planes, report, step, draw, join, hold, follow, pick, named, sift, park, rests, km, facts, end, stay() { glide = 0; }, choose(a) { lead = a; of = null; }, leave() { lead = null; of = null; },
     flight: () => ({ a: lead, planes, kmHome: km(lead), old: (now() - lead.made) / 1000, engineMs: ms }), get lead() { return lead; }, get high() { return high; }, get ms() { return ms; },
   };
 }

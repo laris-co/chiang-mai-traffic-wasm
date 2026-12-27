@@ -66,11 +66,11 @@ export function makeTerminal(k, airport) {
   k.wall(at(0), at(31), 3.9, 6, CREAM); k.box(WEST - 0.75, WEST, 8.15, 9.45, SPLIT, BOX, CREAM, 0x8d9aa0, SHADE);
   k.box(WEST - 0.12, WEST, 3.86, 4, 2019.4, BOX, RED); k.box(-1906.4, -1906.2, 5.7, 5.86, NORTH, SPLIT, RED);
   k.wall([-1906.35, NORTH], [-1906.35, SPLIT], 0, 4, SHADE); k.windows([-1906.35, NORTH + 0.2], [-1906.35, SPLIT], 6, 9.1, 11, { cols: 2, rows: 3, post: 0.75, bar: 0.16 });
-  k.face(METAL, [-1919.4, 5.05, NORTH], [-1919.4, 5.05, 2015.6], [-1906.4, 5.35, 2015.6], [-1906.4, 5.35, NORTH]); k.stripes([-1919.4, NORTH], [-1919.4, 2015.6], 4.05, 5.1, 90, 0x86a3a8, TEAL);   // the long awning
-  for (const z of [NORTH, 2015.6]) k.face(TEAL, [-1919.4, 4.05, z], [-1906.4, 4.35, z], [-1906.4, 5.35, z], [-1919.4, 5.1, z]);
-  for (let z = 1963; z < 2016; z += 8.07) k.tube(-1918.9, z, 0.16, 0, 0.16, 4.1, 6, WHITE);
-  for (const [z0, z1, x0] of [[2042.5, 2075.4, -1916.3], [2075.4, 2091.7, -1913.6], [2101.6, 2131.6, -1916]]) {   // low cream roofs over the baggage belts
-    k.box(x0, WEST, 4.35, 4.75, z0, z1, TRIM, 0xdfd3bf, SHADE); for (let z = z0 + 0.6; z < z1; z += 8.07) k.box(x0 + 0.2, x0 + 0.45, 0, 4.35, z, z + 0.25, WHITE);
+  { const x = -1915.4;   // the long awning. Two aerial pictures agree on where its edge is, to half a metre; before it runs the road of the ground staff
+    k.face(METAL, [x, 5.05, NORTH], [x, 5.05, 2015.6], [-1906.4, 5.35, 2015.6], [-1906.4, 5.35, NORTH]); k.stripes([x, NORTH], [x, 2015.6], 4.05, 5.1, 90, 0x86a3a8, TEAL);
+    for (const z of [NORTH, 2015.6]) k.face(TEAL, [x, 4.05, z], [-1906.4, 4.35, z], [-1906.4, 5.35, z], [x, 5.1, z]); for (let z = 1963; z < 2016; z += 8.07) k.tube(x + 0.9, z, 0.16, 0, 0.16, 4.2, 6, WHITE); }
+  for (const [z0, z1, x0] of [[2042.5, 2075.4, -1915.7], [2075.4, 2091.7, -1913.6], [2101.6, 2131.6, -1915.6]]) {   // low cream roofs over the baggage belts
+    k.box(x0, WEST, 4.35, 4.75, z0, z1, TRIM, 0xdfd3bf, SHADE); for (let z = z0 + 0.6; z < z1; z += 8.07) k.box(x0 + 0.9, x0 + 1.15, 0, 4.35, z, z + 0.25, WHITE);
   }
   for (let i = 0; i < 6; i++) k.beam([-1914.6, 4.5, 2139.6 + i * 3.8], [WEST, 4.5, 2139.6 + i * 3.8], 0.25, 0.25, WHITE);   // an open white frame, no roof on it
   for (const x of [-1914.6, -1911]) k.beam([x, 4.5, 2139.6], [x, 4.5, 2158.6], 0.25, 0.25, WHITE);
@@ -115,7 +115,7 @@ export function makeTerminal(k, airport) {
 
   // ---------- the two canopies: four gables side by side, crossed white boards with gold on each ----------
   for (const first of [2006.7, 2087.35]) {
-    const P = 8.05, low = 4.95, high = 7.75, edge = -1831.8, tip = -1829.8, z0 = first - P / 2, z1 = z0 + 4 * P;
+    const P = 8.05, low = 4.95, high = 7.75, edge = -1830.1, tip = -1828.6, col = edge - 0.8, z0 = first - P / 2, z1 = z0 + 4 * P;   // they span the road: the columns stand on its far side, in the line of the hedge
     for (let i = 0; i < 4; i++) {
       const c = first + i * P;
       for (const s of [-1, 1]) {
@@ -127,11 +127,11 @@ export function makeTerminal(k, airport) {
       k.face(0x9b6247, [edge - 1.45, low + 0.1, c], [edge - 1.45, low + 1, c + 1.2], [edge - 1.45, high - 0.8, c], [edge - 1.45, low + 1, c - 1.2]);
     }
     for (let i = 0; i < 5; i++) {
-      const z = z0 + i * P; k.tube(-1832.6, z, 0.42, 0, 0.42, 4.4, 10, STEEL);
+      const z = z0 + i * P; k.tube(col, z, 0.42, 0, 0.42, 4.4, 10, STEEL);
       k.beam([edge + 0.2, low - 0.45, z], [edge + 0.35, low + 0.65, z], 0.9, 0.3, GOLD);
     }
-    k.box(-1833, -1832.2, 4.35, 4.95, z0, z1, WHITE, WHITE, SHADE); for (const z of [z0, z1]) k.box(EAST, -1832.2, 4.35, 4.95, z - 0.3, z + 0.3, WHITE, WHITE, SHADE);
-    k.face(0x6d5646, [EAST, 4.55, z0], [-1833, 4.55, z0], [-1833, 4.55, z1], [EAST, 4.55, z1]);
+    k.box(col - 0.4, col + 0.4, 4.35, 4.95, z0, z1, WHITE, WHITE, SHADE); for (const z of [z0, z1]) k.box(EAST, col + 0.4, 4.35, 4.95, z - 0.3, z + 0.3, WHITE, WHITE, SHADE);
+    k.face(0x6d5646, [EAST, 4.55, z0], [col - 0.4, 4.55, z0], [col - 0.4, 4.55, z1], [EAST, 4.55, z1]);
   }
 
   // ---------- the international building: a ring of tiled roof round a sunken flat roof; in it a long roof with a lantern, and a small one at the north-east ----------
@@ -178,7 +178,7 @@ export function makeTerminal(k, airport) {
     const tunnel = (u0, u1, w, h, floor, n, light, fold) => { for (let i = 0; i < n; i++) { const a0 = u0 + (u1 - u0) * i / n, a1 = u0 + (u1 - u0) * (i + 1) / n, f0 = floor(a0), f1 = floor(a1), c = i % 2 ? fold : light;   // corrugated sheet: light and dark folds in turn
       for (const s of [-w / 2, w / 2]) k.face(c, [a0, f0, s], [a1, f1, s], [a1, f1 + h, s], [a0, f0 + h, s]); k.face(i % 2 ? LID : 0xd6d6d2, [a0, f0 + h, -w / 2], [a1, f1 + h, -w / 2], [a1, f1 + h, w / 2], [a0, f0 + h, w / 2]); k.face(0x7f7f7b, [a0, f0, -w / 2], [a1, f1, -w / 2], [a1, f1, w / 2], [a0, f0, w / 2]); } };
     const ends = (u, w, h, floor, colour) => k.face(colour, [u, floor, -w / 2], [u, floor, w / 2], [u, floor + h, w / 2], [u, floor + h, -w / 2]);
-    k.turn(wx, wz, Math.PI, () => { tunnel(0, wx - rx - 1.6, 2.5, 2.6, () => 5.2, 22, PANEL, FOLD); for (const u of [7.6, wx - rx - 4]) k.tube(u, 0, 0.36, 0, 0.36, 5.2, 10, WHITE); });
+    k.turn(wx, wz, Math.PI, () => { tunnel(0, wx - rx - 1.6, 2.5, 2.6, () => 5.2, 22, PANEL, FOLD); for (const u of [5.4, ref === "3" ? 14.6 : wx - rx - 3]) k.tube(u, 0, 0.36, 0, 0.36, 5.2, 10, WHITE); });   // on both sides of the road that passes below
     k.tube(rx, rz, 2.05, 5, 2.05, 8, 14, 0xd3d2cb, LID); k.tube(rx, rz, 0.55, 0, 0.62, 5, 10, WHITE); k.tube(rx, rz, 1.1, 0, 1.1, 0.35, 10, 0xb9b6ad, 0xb9b6ad);
     k.turn(rx, rz, a, () => {
       const slope = (u) => 5.2 - (u / len) * 1.6, mid = len * 0.52;
@@ -188,25 +188,27 @@ export function makeTerminal(k, airport) {
       k.beam([len - 1.6, slope(len) - 0.1, 2.35], [len - 8, 0.15, 2.35], 0.95, 0.25, 0x8d9294); for (const s of [1.85, 2.85]) k.beam([len - 1.6, slope(len) + 0.9, s], [len - 8, 1.1, s], 0.06, 0.08, 0xaab0b1); k.box(len - 2.6, len - 1, slope(len) - 0.2, slope(len) - 0.05, 1.4, 2.9, 0x8d9294);
     });
     k.box(cabX - 1.75, cabX + 1.75, 3.35, 6.35, cabZ - 1.7, cabZ + 0.9, 0xd8d5cb, LID, 0x7f7f7b); k.box(cabX - 1.55, cabX + 1.55, 3.5, 6.1, cabZ + 0.9, cabZ + 1.7, 0x3c3f42, 0x4a4d50); k.windows([cabX - 1.8, cabZ - 1.4], [cabX - 1.8, cabZ + 0.7], 4.6, 5.7, 1, { cols: 2, rows: 1, post: 0.2 });
-    { const m = 0.56, x = rx + (cabX - rx) * m, z = rz + (cabZ - rz) * m; k.tube(x, z, 0.06, 7, 0.06, 8.2, 4, STEEL); k.sign("stand" + ref, [x - 0.12, z - 0.65], [x - 0.12, z + 0.65], 8.1, 9.2); }
+    { const m = 0.56, x = rx + (cabX - rx) * m, z = rz + (cabZ - rz) * m; k.tube(x, z, 0.06, 7, 0.06, 8.2, 4, STEEL); k.box(x - 0.08, x + 0.08, 8.1, 9.2, z - 0.65, z + 0.65, 0xe8a020); for (const s of [-1, 1]) k.sign("stand" + ref, [x + s * 0.12, z + s * 0.65], [x + s * 0.12, z - s * 0.65], 8.1, 9.2); }   // to be read from both sides
   }
 
   // ---------- before the doors: tent, pavilion, covered ways, hedge ----------
-  { const rimLine = [[-1839.7, 2170.5], [-1836.9, 2170], [-1832.6, 2168.6], [-1829, 2165.6], [-1828.1, 2169.5], [-1825.9, 2173], [-1825.9, 2179.5], [-1828.1, 2183], [-1829, 2186.1], [-1832.6, 2183.4], [-1837.2, 2182], [-1839.7, 2181.8]], low = (p, i) => [p[0], i === 3 || i === 8 ? 4.4 : 5.4, p[1]], A = [-1831.4, 9.6, 2172.3], B = [-1831.4, 9.6, 2179.8], M = [-1831.4, 7.4, 2176];   // a white tent with two points
+  { const rimLine = [[-1839.7, 2170.5], [-1836.9, 2170], [-1832.6, 2168.6], [-1829, 2165.6], [-1828.1, 2169.5], [-1825.9, 2173], [-1825.9, 2179.5], [-1828.1, 2183], [-1829, 2186.1], [-1832.6, 2183.4], [-1837.2, 2182], [-1839.7, 2181.8]], low = (p, i) => [p[0], i === 3 || i === 8 ? 4.4 : 5.4, p[1]], A = [-1831, 9.6, 2172.3], B = [-1831, 9.6, 2179.8], M = [-1831, 7.4, 2176];   // a white tent with two points
     for (let i = 0; i < 12; i++) { const p = rimLine[i], q = rimLine[(i + 1) % 12], peak = (p[1] + q[1]) / 2 < 2176 ? A : B, half = [(p[0] + peak[0]) / 2, 6.6, (p[1] + peak[2]) / 2], next = [(q[0] + peak[0]) / 2, 6.6, (q[1] + peak[2]) / 2]; const c = k.vary(0xf6f3ec, i, 0.05); k.face(c, low(p, i), low(q, (i + 1) % 12), next, half); k.face(c, half, next, peak); }
     for (const x of [-1839.7, -1825.9]) k.face(0xf0ede5, [x, 5.4, x < -1830 ? 2181.8 : 2179.5], [x, 5.4, x < -1830 ? 2170.5 : 2173], M);
     for (const [x, z] of [[-1829, 2166], [-1829, 2185.7], [-1838.5, 2170.6], [-1838.5, 2181.6]]) k.tube(x, z, 0.12, 0, 0.12, 5, 6, WHITE); for (const p of [A, B]) k.tube(p[0], p[2], 0.1, 0, 0.1, 9.7, 6, WHITE); }
   k.box(-1826, -1804.3, 4, 4.5, 2169.7, 2183.2, WHITE, 0xeceae4, SHADE); for (const x of [-1825, -1818, -1811, -1805]) for (const z of [2170.6, 2182.3]) k.tube(x, z, 0.18, 0, 0.18, 4, 6, WHITE); k.box(-1823, -1806, 0, 3.2, 2172, 2181, GLASS, 0x9aa0a0);
-  const shelter = (x0, x1, z0, z1, h, colour, posts = 6, along = "z") => {   // a covered way: a thin roof with a low ridge on two rows of posts
+  const shelter = (x0, x1, z0, z1, h, colour, posts = 6, along = "z", inset = 0.4) => {   // a covered way: a thin roof with a low ridge on two rows of posts. posts: about how far apart, or, where it crosses a road, where they stand
     const m = along === "z" ? (x0 + x1) / 2 : (z0 + z1) / 2, r = 0.45;
     if (along === "z") for (const x of [x0, x1]) k.face(k.vary(colour, x, 0.04), [x, h, z0], [m, h + r, z0], [m, h + r, z1], [x, h, z1]); else for (const z of [z0, z1]) k.face(k.vary(colour, z, 0.04), [x0, h, z], [x0, h + r, m], [x1, h + r, m], [x1, h, z]);
-    const L = along === "z" ? z1 - z0 : x1 - x0, n = Math.max(1, Math.round(L / posts)); for (let i = 0; i <= n; i++) for (const s of [0, 1]) { const t = 0.3 + (L - 0.6) * i / n; along === "z" ? k.box((s ? x1 - 0.65 : x0 + 0.4), (s ? x1 - 0.4 : x0 + 0.65), 0, h + 0.1, z0 + t - 0.12, z0 + t + 0.12, WHITE) : k.box(x0 + t - 0.12, x0 + t + 0.12, 0, h + 0.1, (s ? z1 - 0.65 : z0 + 0.4), (s ? z1 - 0.4 : z0 + 0.65), WHITE); }
+    const from = along === "z" ? z0 : x0, L = (along === "z" ? z1 : x1) - from, n = Math.max(1, Math.round(L / posts)), a = inset, b = inset + 0.25;
+    for (const t of Array.isArray(posts) ? posts : Array.from({ length: n + 1 }, (_, i) => from + 0.3 + (L - 0.6) * i / n)) for (const s of [0, 1]) along === "z" ? k.box(s ? x1 - b : x0 + a, s ? x1 - a : x0 + b, 0, h + 0.03, t - 0.12, t + 0.12, WHITE) : k.box(t - 0.12, t + 0.12, 0, h + 0.03, s ? z1 - b : z0 + a, s ? z1 - a : z0 + b, WHITE);
   };
-  shelter(-1877.1, -1870.4, 1833.4, 1959, 4.6, 0xe4d9c5, 6.3); k.prism([[-1870.6, 1957.3], [-1846.3, 1970.7], [-1848.1, 1974.4], [-1849, 1975.9], [-1864.1, 1967.4], [-1874.6, 1961.5]], 4.5, 4.95, TRIM, 0xe4d9c5); k.box(-1849.2, -1842, 4.5, 4.95, 1975, 2001.5, TRIM, 0xe4d9c5, SHADE);
+  shelter(-1877.1, -1870.4, 1833.4, 1959, 4.6, 0xe4d9c5, [...Array.from({ length: 19 }, (_, i) => 1833.7 + i * 6.12), 1952.4, 1958.7], "z", 1.2); k.prism([[-1870.6, 1957.3], [-1846.3, 1970.7], [-1848.1, 1974.4], [-1849, 1975.9], [-1864.1, 1967.4], [-1874.6, 1961.5]], 4.5, 4.95, TRIM, 0xe4d9c5); k.box(-1849.2, -1842, 4.5, 4.95, 1975, 2001.5, TRIM, 0xe4d9c5, SHADE);
   for (const [x, z] of [[-1868, 1959.6], [-1858, 1965], [-1848.6, 1971], [-1842.4, 1980], [-1842.4, 1990], [-1842.4, 2000]]) k.tube(x, z, 0.35, 0, 0.35, 4.5, 8, STEEL);
   shelter(-1816.7, -1809.4, 2118.1, 2167.6, 3.6, 0xe9e2d2, 3.6);   // the colonnade in the car park
-  shelter(-1837.4, -1824.4, 2249.8, 2260.7, 4.9, 0xe6e4de, 5.4, "x"); shelter(-1827.6, -1824.2, 2260.7, 2293, 3.3, 0xe6e4de, 5.4); shelter(-1827.6, -1783.6, 2293, 2297.4, 3.3, 0xf0ede6, 5.5, "x"); shelter(-1783.6, -1761, 2288.3, 2300, 5.4, 0xf0ede6, 7.5, "x"); shelter(-1761, -1696, 2293, 2297.4, 3.3, 0xf0ede6, 5.5, "x"); shelter(-1700.6, -1696, 2297.4, 2324.5, 3.3, 0xeae6dd, 5.4);
-  k.turn(-1827.8, 2137.7, 0, () => {   // a small Lanna house of dark wood
-    k.box(-1.6, 1.6, 0.5, 2.9, -2.6, 2.6, 0x7a4d2e); k.box(-1.9, 1.9, 0.2, 0.5, -2.9, 2.9, 0x55392a); for (const s of [-1, 1]) { k.face(0x8f8a80, [0, 5.3, -3.4], [0, 5.3, 3.4], [s * 2.5, 2.6, 3.2], [s * 2.5, 2.6, -3.2]); k.face(0x5f3b26, [-1.6, 2.9, s * 2.6], [1.6, 2.9, s * 2.6], [0, 5.1, s * 2.6]); for (const t of [-1, 1]) k.beam([t * 2.5, 2.5, s * 3.35], [-t * 0.6, 5.9, s * 3.35], 0.14, 0.28, 0x55392a); } });
-  for (const [a, b] of [[1984, 2001.5], [2037.5, 2050.6], [2055.4, 2082.5], [2118.6, 2132], [2188, 2246], [2264, 2290]]) { k.box(-1833.2, -1831.9, 0, 1, a, b, 0x6d6a38, 0x7f7a3e); for (let z = a + 2; z < b; z += 4.6) k.tube(-1831, z, 0.62, 0.3, 0.04, 3.4, 6, k.vary(0x2f5a34, z, 0.15)); }   // the clipped hedge with its cone-shaped trees
+  shelter(-1837.4, -1824.4, 2249.8, 2260.7, 4.9, 0xe6e4de, [-1830.3, -1824.7], "x"); shelter(-1827.6, -1824.2, 2260.7, 2293, 3.3, 0xe6e4de, 5.4); shelter(-1827.6, -1783.6, 2293, 2297.4, 3.3, 0xf0ede6, 5.5, "x"); shelter(-1783.6, -1761, 2288.3, 2300, 5.4, 0xf0ede6, [-1783.2, -1773.4, -1767.4, -1761.3], "x"); shelter(-1761, -1696, 2293, 2297.4, 3.3, 0xf0ede6, 5.5, "x"); shelter(-1700.6, -1696, 2297.4, 2324.5, 3.3, 0xeae6dd, 5.4);
+  k.turn(-1827.8, 2137.7, 0, () => {   // a small Lanna house of dark wood under a pale roof
+    k.box(-1.6, 1.6, 0.5, 2.9, -2.6, 2.6, 0x7a4d2e); k.box(-1.9, 1.9, 0.2, 0.5, -2.9, 2.9, 0x55392a); for (const s of [-1, 1]) { k.face(0xdad8d0, [0, 5.3, -3.4], [0, 5.3, 3.4], [s * 2.5, 2.6, 3.2], [s * 2.5, 2.6, -3.2]); k.face(0x5f3b26, [-1.6, 2.9, s * 2.6], [1.6, 2.9, s * 2.6], [0, 5.1, s * 2.6]); for (const t of [-1, 1]) k.beam([t * 2.5, 2.5, s * 3.35], [-t * 0.6, 5.9, s * 3.35], 0.14, 0.28, 0x55392a); } });
+  for (const [a, b] of [[1993, 2057], [2062, 2132], [2188, 2246], [2264, 2290]]) { k.box(-1830.7, -1829.7, 0, 1, a, b, 0x6d6a38, 0x7f7a3e); for (let z = a + 2; z < b; z += 4.6) k.tube(-1830.2, z, 0.48, 1, 0.04, 3.4, 6, k.vary(0x2f5a34, z, 0.15)); }   // the clipped hedge with its cone-shaped trees, between the road and the car park; it is open where people cross
+  for (const [x0, x1, z0, z1] of [[-1815.3, -1805.4, 2056.8, 2063], [-1815.2, -1805.4, 2253.9, 2260]]) { k.box(x0, x1, 2.75, 3, z0, z1, 0x59645c, 0x68736a, 0x3d4440); for (const x of [x0 + 0.4, (x0 + x1) / 2, x1 - 0.4]) for (const z of [z0 + 0.4, z1 - 0.4]) k.tube(x, z, 0.1, 0, 0.1, 2.8, 5, 0x4a524c); }   // two dark roofs on thin posts where people cross the car park; their height is a guess
 }

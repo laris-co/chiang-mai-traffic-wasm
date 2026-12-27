@@ -14,19 +14,22 @@ What comes from where:
   AIRAC AMDT 13/26 of 24 December 2026, https://aip.caat.or.th/ , with its aerodrome, parking and ground movement charts.
   The runway is not OpenStreetMap's: that one is 3100 m long, from threshold to threshold, and lies up to 2.7 m too far west.
   Threshold 18 is displaced, so the pavement goes on for 300 m to the north of it.
-- all other lines and outlines: OpenStreetMap, (c) OpenStreetMap contributors, ODbL
+- all other lines and outlines: OpenStreetMap, (c) OpenStreetMap contributors, ODbL. Its lines of the taxiways lie within 2 m of the
+  painted ones on an aerial picture, but for parts of A, C, D, F, G, H and P: those are drawn anew or moved here (NEW_LINES, MOVED), so that
+  an aircraft that follows the lines of this file rolls on the paint.
 - heights: OpenStreetMap's, else the ones the map has already (web/buildings.bin, mostly estimated by Google), else a guess by
   the kind of building. For the towers and the car park, where those are missing or wrong, the length of the shadow on an aerial
   picture of 10 January 2026 was measured, with the sun 45.0 degrees high. That method gives 21 m for a building that Google puts
   at 22 m. Every building says in "from" which of the four it is: "osm", "overture+google", "guess" or "aerial".
-Aerial pictures were only looked at, never drawn after. What was read off one is a number in the tables below, and it says so there: the
-joints between asphalt and concrete, seven of the holding positions, the windsocks, the PAPI and the heights marked "aerial".
+Aerial pictures were only looked at. What was read off one is a number in the tables below, and it says so there: the joints between
+asphalt and concrete, seven of the holding positions, the windsocks, the PAPI, the heights marked "aerial", and where the painted lines
+of the taxiways and of stand 1 lie. The picture itself lies 0.4 m too far east, measured on the runway's side stripes: that is taken off.
 
 The file. Points are [x, z], areas do not repeat their first point.
   runway      ends (where the pavement ends), thresholds, elevation (above sea level), surfaces, shoulder (on each side), beyond (pavement
               beyond the ends), pads (two wide places, closed), papi (distance from the threshold)
   taxiways    centre lines with name, width and surface; paved: all pavement with its shoulders; surfaces: what aircraft roll on, by surface
-  stands      p: the way in, it ends at the AIP's point; second: the way in from the other side; largest aircraft; bridge
+  stands      p: the way in, it ends at the AIP's point (stand 1: where the new line ends, 15 m south of it); second: the way in from the other side; largest aircraft; bridge
   holds       holding positions; along points to the runway
   bridges     from the terminal to the aircraft's door
   buildings   id: OpenStreetMap's, or minus the number in web/buildings.bin, or 0; h: height; from: see above; head: the wider top of a tower
@@ -77,9 +80,13 @@ STANDS = """1 184615.50 0985801.50 ATR72 | 2 184614.18 0985802.17 B737-400 | 3 1
  | VIP1 184618.54 0985756.76 - | VIP2 184618.54 0985757.56 -"""
 BRIDGES = ("3", "4", "5", "6", "7", "8")   # the stands with a passenger bridge
 LIKE = {"20L": "17", "20": "18", "20R": "17"}   # OpenStreetMap lacks the lines of these three; the parking chart draws them like those of 17 and 18
+# Stand 1 was painted anew: on the aerial picture of 10 January 2026 the line that the AIP's point and OpenStreetMap still have is taken off, and a
+# new one leads straight east to a stop bar 15 m south of that point. Both ways in, read off that picture; between taxiway and number no line is seen
+ANEW = {"1": ([(-2097.7, 1945.5), (-2094.6, 1938.2), (-2091.1, 1932.7), (-2084.4, 1929), (-2078.4, 1928.8), (-2072.9, 1930.8), (-2068.4, 1932.6), (-1984.6, 1932.6)],
+              [(-2093, 1952.8), (-2088.6, 1948.3), (-2083.9, 1944.2), (-2077.9, 1940.3), (-2074.1, 1935.6), (-2072.6, 1932.6), (-2068.4, 1932.6)])}
 # How far from the runway's centre line the holding position is painted, on the taxiway's own centre line. The parking chart has 91 m
 # for E; the others are read off an aerial picture. On the slanting taxiways the whole bar has to be 90 m away, so its middle is further.
-HOLD = {"A": 103, "B": 90, "C": 90, "D": 125, "E": 90, "F": 90, "G": 90, "H": 131}
+HOLD = {"A": 103.7, "B": 90, "C": 90, "D": 125, "E": 90, "F": 90, "G": 90, "H": 132}
 PAPI = {"18": 398, "36": 398}   # metres from the threshold, read off an aerial picture; the AIP has only the angle and "both sides"
 AIDS = [("localizer", "184707.4", "0985746.6", 2.3), ("glide path", "184521.6", "0985742.1", None), ("DVOR/DME", "184558.0", "0985740.4", 5),
         ("TACAN", "184631.9", "0985738.7", None), ("antenna", "184555.7", "0985740.6", 9), ("LLWAS", "184456.2", "0985738.2", 18),
@@ -95,6 +102,25 @@ PART = {125662885: "P1", 125662881: "P2", 125662886: "P3", 550157933: "P4", 1256
         550157937: "F", 550157938: "F", 550157939: "F", 550157940: "F", 550157934: "G", 550157936: "G"}
 DISPLACED_WAY, FAST_EXIT = 550156389, 201104658   # the first is drawn as a taxiway but it is the runway's displaced 300 m
 ON_CONCRETE = (550157929, 550157930, 550157934, 550157936)   # curves of E and G beyond the joint
+# C, D and H where they meet the runway, drawn anew: OpenStreetMap's lines lie up to 12 m beside the paint there, and D leaves the runway 80 m too
+# early. Way: the point from which on its line is replaced, and the new points, a few numbers read off an aerial picture; the last one lies on the
+# runway's line. The painted curves pass within 0.4 m of the round line through them.
+NEW_LINES = {22913054: ((-2378.1, 972.8), [(-2372.8, 970.6), (-2388.3, 974.7), (-2402.1, 983), (-2413.4, 994.4), (-2419.9, 1010), (-2422, 1022)]),
+             125662889: ((-2378.1, 972.8), [(-2372.8, 970.6), (-2387.9, 966), (-2401.8, 958.1), (-2411.9, 945.7), (-2418.4, 931), (-2420.9, 921), (-2422, 910)]),
+             201104660: ((-2337.8, 1365.3), [(-2328.7, 1360), (-2341, 1375), (-2354.1, 1382.8), (-2371.7, 1386.5), (-2389.4, 1383.7), (-2402.8, 1377.2), (-2413.4, 1366.7), (-2418.2, 1354), (-2421.3, 1338), (-2422, 1326)]),
+             201104659: ((-2337.8, 1365.3), [(-2328.7, 1360)]),
+             550156397: ((-2208.6, 3696.8), [(-2209.3, 3696.1), (-2297, 3847.6), (-2305.6, 3863), (-2317, 3875.6), (-2331.8, 3883.8), (-2349.3, 3886.3), (-2429, 3886.3)]),
+             550157936: ((-2208.6, 3696.8), [(-2209.3, 3696.1)])}   # from G to H: only its end, which lies on H
+# The rapid exit itself needs only three numbers from the picture. It is a circle of 550 m, the least that ICAO Annex 14 allows such an exit: where it
+# touches the runway's direction (metres from threshold 18, and to the east of the centre line) and the angle at which it goes straight on to P.
+# Drawn like that it lies within 0.2 m of the paint all along (49 places from the runway to the holding position were measured).
+EXIT_D = {"way": 201104658, "radius": 550, "at": 866.5, "beside": 1, "angle": 30.75}
+# The other lines: x and z of points on OpenStreetMap's line, and how far to the east and to the south the paint lies from there. With them P keeps
+# its 240 m from the runway's centre line all along. What lies within 15 m moves with the line, further away less and less.
+MOVED = [[(-2185.4, 2480, 0, 0), (-2188.2, 2700, 2.1, 0), (-2190.8, 2877, 4.1, 0), (-2190.7, 3200, 3.3, 0), (-2190.6, 3605, 2.1, 0), (-2193, 3660, 0, 0)],   # P
+         [(-2187.6, 793.9, 0, 0), (-2199.4, 774, 2.4, -1.6), (-2335, 544.2, 2.4, -1.8), (-2350, 523.7, 2, -1.5), (-2367.7, 513.4, 0, 1), (-2396, 515.5, 1, 2), (-2420.9, 534.9, 0, 2)],   # A
+         [(-2426, 1868.6, 0, -0.4), (-2380, 1869, 0, -0.5), (-2230, 1870.6, 0, -1.2), (-2205, 1870.7, 0, -1.2), (-2184, 1872.9, 0, 0)], [(-2426.8, 2926.7, 0, -2.4), (-2382, 2926.4, 0, -2.1), (-2235, 2925.1, 0, -0.4), (-2200, 2925, 0, 0)],   # E, F
+         [(-2428.6, 3640, 0, -3.2), (-2382, 3639, 0, -2.4), (-2294, 3637, 0, 0), (-2255, 3636.2, 0, 0.9), (-2235, 3635.8, 0, 1), (-2205, 3635, 0, 0)]]   # G
 APRON = {22913058: "South apron and north apron", 125662888: "RTAF apron", 388972004: "RTAF north apron"}
 KIND = {58309446: ("terminal", "Passenger terminal"), 786472126: ("terminal", ""), 385426184: ("cargo", "Cargo terminal"), 385426188: ("cargo", "Cargo terminal"),
         385426187: ("cargo", "Airport customs"), 96775230: ("hangar", "RTAF hangar"), 550163296: ("fire", "Fire station"), 550163297: ("fire", "Fire station"),
@@ -163,6 +189,13 @@ runway = {"name": "18/36", "width": WIDTH, "ends": {"north": r1(on(-DISPLACED)),
                        ((-DISPLACED, 0, "concrete"), (0, long - CONCRETE36, "asphalt"), (long - CONCRETE36, long, "concrete"))]}
 
 # ---------- taxiways: named, joined to the runway's real centre line, with the official widths
+for k, (old, new) in NEW_LINES.items():
+    t, g = ways[k]; i = next(i for i, p in enumerate(g) if math.dist(p, old) < 0.2)
+    ways[k] = (t, g[:i] + new if i else new)
+def exit_d(way, radius, at, beside, angle):   # from the straight part to the runway
+    turn, spot = math.radians(angle), lambda d, e: (on(d)[0] + uz * e, on(d)[1] - ux * e)   # d metres south of threshold 18, e metres east of the centre line
+    return [spot(at - radius * math.sin(a), beside + radius * (1 - math.cos(a))) for a in (turn * k / 10 for k in range(10, 1, -1))] + [spot(at - 29.5, beside + 0.5), on(at - 14.5)]   # its last metres are eased a little
+ways[EXIT_D["way"]] = (ways[EXIT_D["way"]][0], [NEW_LINES[201104659][1][-1]] + exit_d(**EXIT_D))
 def split(g, axis, at):   # a line cut in two where it passes a value of x or z, the part with the smaller values first
     if g[0][axis] > g[-1][axis]: g = g[::-1]
     i = next((i for i in range(len(g) - 1) if g[i][axis] <= at <= g[i + 1][axis]), None)
@@ -233,21 +266,12 @@ for ref, north, east, largest in (s.split() for s in STANDS.split("|")):
         shape_of[ref] = (g, second, stop[1])
     s = {"ref": ref, "p": line(g + [stop])}
     if second: s["second"] = line(second)
+    if ref in ANEW: s["p"], s["second"] = map(line, ANEW[ref])
     if largest != "-": s["largest"] = largest
     if ref in BRIDGES: s["bridge"] = True
     stands.append(s)
 
-# ---------- holding positions, gates, bridges
-holds = []
-for ref, away in HOLD.items():
-    for t in taxiways:
-        if t["ref"] != ref or abs(across(t["p"][0])) > 1 and abs(across(t["p"][-1])) > 1 or LineString(t["p"]).length < 150: continue
-        g = t["p"] if abs(across(t["p"][-1])) < 1 else t["p"][::-1]   # towards the runway
-        for a, b in zip(g, g[1:]):
-            if across(a) >= away > across(b):
-                f, l = (across(a) - away) / (across(a) - across(b)), math.dist(a, b)
-                holds.append({"ref": ref, "at": r1((a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)), "along": [round((b[0] - a[0]) / l, 3), round((b[1] - a[1]) / l, 3)]})
-                break
+# ---------- gates, bridges
 gates = sorted(({"ref": t["ref"], "at": r1(p)} for t, p, _ in nodes if t.get("aeroway") == "gate"), key=lambda g: int(g["ref"]))
 hall = Polygon(ways[58309446][1])
 bridges = []   # drawn up to the stand's line; cut back to 2 m beside it, where an A320 or a 737 has its door
@@ -323,7 +347,7 @@ main = max((Polygon(a["p"]) for a in aprons), key=lambda q: q.area)
 # "paved": all that is paved around the runway, the taxiways and the aprons, with the shoulders, the round corners and the stretches beyond the
 # runway's ends. It is what the grass leaves free there, so no width had to be guessed.
 taxi = unary_union(strips["concrete"] + strips["asphalt"])
-reach = unary_union([taxi.buffer(24), main.buffer(24), strip([on(-DISPLACED - 40), on(long + 110)], 130)]).intersection(inside)
+reach = unary_union([taxi.buffer(24), main.buffer(24), strip([on(-DISPLACED - 40), on(long + 110)], 130)]).buffer(12).buffer(-12).intersection(inside)   # the last two steps close narrow gaps
 paved = unary_union([reach.difference(lawn).buffer(-2).buffer(2), taxi, bare, concrete]).simplify(0.3)
 # "surfaces": what aircraft roll on, joined by surface: the strips of the taxiways, the aprons, and every place that taxiway lines enclose without
 # any grass in it. Whoever paints these over "paved" needs no strips.
@@ -335,11 +359,39 @@ strips["concrete"] += [concrete, paved.intersection(box(-2175, 1854, -2110, 1925
 rolled = {k: unary_union(g).buffer(8).buffer(-8) for k, g in strips.items()}
 rolled["asphalt"] = rolled["asphalt"].difference(rolled["concrete"])
 surfaces = [q for k, g in rolled.items() for q in outlines(g.intersection(paved).difference(bare).buffer(-0.2).buffer(0.2).simplify(0.15), 20, 5, surface=k)]
+def moved(p, closed=False):   # a line, or the outline of a pavement, moved as MOVED says; a long side gets a point every 40 m, or its middle would stay behind
+    def move(q):
+        if closed and abs(across(q)) < WIDTH / 2 + 3: return q   # at the runway the pavement ends where it ends
+        far, a, b, t = 45, None, None, 0
+        for a1, b1 in (pair for row in MOVED for pair in zip(row, row[1:])):
+            l = math.dist(a1[:2], b1[:2]); f = min(1, max(0, ((q[0] - a1[0]) * (b1[0] - a1[0]) + (q[1] - a1[1]) * (b1[1] - a1[1])) / l ** 2)); d = math.dist(q, (a1[0] + (b1[0] - a1[0]) * f, a1[1] + (b1[1] - a1[1]) * f))
+            if d < far: far, a, b, t = d, a1, b1, f
+        share = min(1, (45 - far) / 30); return q if a is None else (q[0] + (a[2] + (b[2] - a[2]) * t) * share, q[1] + (a[3] + (b[3] - a[3]) * t) * share)
+    out = []
+    for i, a in enumerate(p):
+        b = p[(i + 1) % len(p)]; n = 1 if not closed and i == len(p) - 1 else math.ceil(math.dist(a, b) / 40) or 1
+        part = [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(n)]; to = list(map(move, part))
+        out += to if any(math.dist(q, r) > 0.05 for q, r in zip(to, part)) else [a]
+    return out
+for t in taxiways: t["p"] = line(moved(t["p"]))
+for q in surfaces: q["p"] = ring(moved(q["p"], True)); q["holes"] = [ring(moved(h, True)) for h in q["holes"]]
 free = lambda a, b: LineString([on(a), on(b)]).difference(lawn).length
 runway["beyond"] = {"north": round(free(-DISPLACED - 60, -DISPLACED)), "south": round(free(long, long + 150))}   # metres of pavement beyond the ends, as wide as the runway with its shoulders
 runway["papi"] = PAPI
 west = paved.difference(strip([on(-400), on(long + 200)], WIDTH + 2 * SHOULDER + 2)).buffer(-4, join_style="mitre").buffer(4, join_style="mitre").simplify(0.5)
 runway["pads"] = [{"p": ring(q.exterior.coords), "closed": True} for q in each(west) if q.area > 1000 and across(q.centroid.coords[0]) < 0]   # marked with a yellow cross
+
+# ---------- holding positions, on the moved lines
+holds = []
+for ref, away in HOLD.items():
+    for t in taxiways:
+        if t["ref"] != ref or abs(across(t["p"][0])) > 1 and abs(across(t["p"][-1])) > 1 or LineString(t["p"]).length < 150: continue
+        g = t["p"] if abs(across(t["p"][-1])) < 1 else t["p"][::-1]   # towards the runway
+        for a, b in zip(g, g[1:]):
+            if across(a) >= away > across(b):
+                f, l = (across(a) - away) / (across(a) - across(b)), math.dist(a, b)
+                holds.append({"ref": ref, "at": r1((a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)), "along": [round((b[0] - a[0]) / l, 3), round((b[1] - a[1]) / l, 3)]})
+                break
 
 # ---------- roads, car parks, fence
 grounds = unary_union([inside.buffer(12), wanted])   # the road that follows the fence on the outside is one of the airport's

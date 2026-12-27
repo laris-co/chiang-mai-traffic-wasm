@@ -21,7 +21,7 @@ result, bit for bit.
 - Press **⌘K** (Ctrl K) to find a flight: call sign or flight number, city, airline, type or registration, in Thai or English, even with
   the wrong keyboard layout on. Enter shows it, Shift Enter sits down in its cockpit.
 - Press "สนามบิน" for **Chiang Mai airport** in detail: runway, taxiways, stands and lights after the official charts, the terminal
-  and the towers, and who lands, stands and has just left. Behind the runway stands the real Doi Suthep.
+  and the towers, who lands, who has just left, and who stands at which gate (that is a guess: receivers do not see behind the terminal). Behind the runway stands the real Doi Suthep.
 - Press "ดาวเทียม" for the **real ground**: mountains and a satellite picture as far as 460 km, also under the radar and outside the
   cockpit. It can lie under the streets too.
 - Press "ระบบสุริยะ" and look up: **the sky over Chiang Mai**, above the real city and the real Doi Suthep, with the names of the stars,

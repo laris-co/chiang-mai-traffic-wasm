@@ -135,7 +135,7 @@ function tidy(now, far) {   // the gate names never cover each other, nor a labe
   tidyAt = now; oldCity.visible = far > 7000 && far < 60000;
   const kept = [], half = [labels.domElement.clientWidth / 2, labels.domElement.clientHeight / 2], first = [...host.keeps];
   for (const o of [...first, ...gates]) {
-    const mine = !first.includes(o); if (mine) o.visible = far <= 7000;
+    const mine = !first.includes(o); if (mine) o.visible = far <= 7000 && (host.still || Math.hypot(controls.target.x, controls.target.z) < 2600);
     if (!o.visible) continue;
     P3.copy(o.position).project(camera);
     const w = o.element.offsetWidth || 90, h = o.element.offsetHeight || 24, x = P3.x * half[0], y = -P3.y * half[1] + (0.5 - o.center.y) * h;

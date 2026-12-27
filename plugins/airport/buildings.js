@@ -100,10 +100,22 @@ const LOOKS = {
   96777096: ["gable", 0x5e6063], 96777098: ["gable", 0x77736c], 96777100: ["gable", 0x77736c], 822791315: ["flat", 0x4f5352, 0x5c6260], 822791316: ["flat", 0x4f5352, 0x5c6260], "-93352": ["flat", 0xa59a88], 385426191: ["hip", 0x5b5566],
   552084496: ["gable", 0x7d736b], 552084497: ["gable", 0x857a70], 552084510: ["flat", TILE], 822791313: ["flat", TILE], 822791314: ["flat", TILE], 822791297: ["gable", TILE], 822791298: ["gable", TILE], 822791307: ["gable", TILE], 822791308: ["gable", TILE], 822791309: ["gable", TILE],
   714693960: ["barrel", SLATE], 714693961: ["barrel", SLATE], "-100332": ["flat", 0xdcdad4], "-105043": ["gable", 0xd6cfc2], 714694086: ["flat", 0xa7a298], 714694087: ["flat", 0xa7a298], 809133330: ["gable", 0xe6e3da], 809133331: ["gable", 0x9a9d9c], "-100333": ["flat", 0x6e6c68],
-  "-98726": ["gable", 0x7d9a85], "-98725": ["gable", 0x8f9492], 786472507: ["gable", 0x8c5f52], 823465318: ["gable", 0x6d655e], 823465319: ["gable", 0x7b7068],
+  "-98726": ["gable", 0x7d9a85], "-98725": ["gable", 0x8f9492], 786472507: ["gable", 0x8c5f52], 823465318: ["gable", 0x6d655e], 823465319: ["gable", 0x7b7068], 878220677: ["gable", 0xa9aaa6, WHITE],
 };
 // Drawn by hand further down, or part of the terminal: none of them may stand there a second time as a block.
 const DRAWN = new Set([58309446, 786472126, 377698102, 377698105, 377698106, 787863884, 787863885, 787863887, 878220676, 5313879460, 0, 823465317, 550157947, 550156392, 106083757, 789187360, 96775230, 125662879, 125662880, 844520592, 844520593, 844520594, 844520595, 844520599, 385426184, 385426187, 385426188, 550163296, 550163297, 844520608, 878220773, 823465328, 982814268, -89558, -89590, -89596, 550157945]);
+
+// Small houses on the airport's ground that OpenStreetMap does not have: [outline, height, roof, its colour, the walls']. The page takes the plain houses of the city map away
+// there, so these would be missing. The outlines are the city map's own (NOTICE.md), but the first two and the last two were set by eye. Each of them was found on an aerial
+// picture, and houses of the city map that no picture shows are not here. The heights are guesses, but for the one of 2.5 m.
+const MORE = [
+  [[[-1939, 1916.6], [-1930.6, 1911.4], [-1927.4, 1916.5], [-1935.8, 1921.7]], 5, "gable", 0x7f9196, WHITE], [[[-1935.8, 1921.7], [-1927.4, 1916.5], [-1921.2, 1926.4], [-1929.6, 1931.6]], 5.6, "gable", 0xe9e7e0, WHITE],   // a white house in two parts between the shed and bridge 3
+  [[[-2109.7, 746.7], [-2102.3, 743.6], [-2104.9, 737.6], [-2112.2, 740.7]], 3.2, "flat", 0x5b5e56], [[[-2103, 757.7], [-2097.3, 755.8], [-2098.8, 751.1], [-2104.5, 752.9]], 3.4, "gable", 0x55594b], [[[-2054, 1646.5], [-2047.4, 1646.1], [-2047.8, 1638.6], [-2054.4, 1638.9]], 3.6, "flat", 0x4d524f],
+  [[[-1923.7, 2998.5], [-1928.3, 2997.1], [-1930.1, 3003], [-1925.5, 3004.4]], 2.5, "gable", 0xb4beb6], [[[-1940.4, 3000.3], [-1935.1, 3002.5], [-1930.3, 2991.2], [-1935.6, 2989]], 3.6, "gable", 0x6d6961], [[[-1923.1, 2951.9], [-1912, 2937.4], [-1915.2, 2934.9], [-1926.3, 2949.5]], 3.4, "gable", 0x9b9e9d],
+  [[[-2662.5, 3265.5], [-2657.3, 3265.3], [-2657.4, 3261.2], [-2662.6, 3261.4]], 3, "gable", 0x43564a], [[[-2580.4, 4201.6], [-2573.8, 4202], [-2573.4, 4196.6], [-2580, 4196.1]], 3.4, "flat", 0x5a5149],
+  [[[-1990.8, 3169.4], [-1983.2, 3172.1], [-1981.6, 3167.5], [-1989.2, 3164.8]], 3.6, "flat", 0xefede6, WHITE],   // the hut beside the radar tower. The city map makes it 15 m high: there the height of the tower was measured
+  [[[-1812.4, 2434.3], [-1809.6, 2434.3], [-1809.6, 2441.2], [-1812.4, 2441.2]], 2.8, "awning", 0x5f8f80],
+];
 
 // The corners of a four-sided outline in the order: along the ridge first. Then walls, and a roof whose middle height is the known height.
 function house(k, p, h, [roof = "gable", top = 0xb9b2a6, wall = CREAM, turned = false] = [], { rise, over = 0.45, base = 0 } = {}) {
@@ -269,14 +281,41 @@ function aids(k, airport) {
 }
 
 // ---------- masts, fences, trees ----------
+// The border is a rough line on the map and lies in a carriageway here and there. Where it runs along a road it is moved to the verge, half a metre from the edge; where it
+// crosses one, it stays open: there are the gates. The city's own streets that touch it are not in airport.json, so their centre lines (OpenStreetMap) stand here: [width, points]
+const STREETS = [[12, [[-2310, 4254.4], [-2298.8, 4237.5], [-2155, 4021.1]]], [6.5, [[-2413, 200.5], [-2401.5, 217.5], [-2328.7, 325.3], [-2312.2, 350.2], [-2193, 529.3], [-2167.8, 573.5], [-2160.4, 586.4], [-2137.9, 630.6], [-2128.4, 650], [-2105.8, 699.2]]], [6.5, [[-2666.9, 3292.8], [-2665.3, 3299.6], [-2667.7, 3552.7]]],
+  [6.5, [[-2042.3, 3362], [-2011.7, 3392.3]]], [6.5, [[-1968.5, 3351.4], [-2007.8, 3312.7], [-2038.5, 3281.1], [-2039, 3277]]], [6.5, [[-1765.1, 2099.2], [-1777.4, 2099]]]];
+const OPEN = [[-1780, 2276, -1770, 2462]];   // before the car park building the pictures show an open forecourt and no fence
+function besideRoads(line, roads) {
+  const out = [], pieces = []; let run = []; for (const [w, p] of [...STREETS, ...roads.map((r) => [r.w, r.p])]) for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; pieces.push({ a, l, u: [(b[0] - a[0]) / l, (b[1] - a[1]) / l], far: w / 2 + 0.5 }); }
+  const seen = (r, x, z) => { const dx = x - r.a[0], dz = z - r.a[1]; return [dx * r.u[0] + dz * r.u[1], dz * r.u[0] - dx * r.u[1]]; };   // how far along a piece of road a point lies, and how far to the right of it
+  const stop = () => { if (run.length > 1 && Math.hypot(run[0][0] - run.at(-1)[0], run[0][1] - run.at(-1)[1]) > 3) out.push(run); run = []; };
+  for (let i = 1; i < line.length; i++) {
+    const [a, b] = [line[i - 1], line[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], near = [];
+    for (const r of pieces) {   // side: where it runs along a road, the side on which most of it lies. 0: it crosses that road
+      const [s0, o0] = seen(r, ...a), [s1, o1] = seen(r, ...b); if (Math.max(s0, s1) < -r.far || Math.min(s0, s1) > r.l + r.far || Math.min(o0, o1) > r.far || Math.max(o0, o1) < -r.far) continue;
+      const at = (s) => o0 + ((o1 - o0) * (Math.max(0, Math.min(r.l, s)) - s0)) / (s1 - s0 || 1); near.push([r, Math.abs(u[0] * r.u[0] + u[1] * r.u[1]) < 0.8 ? 0 : Math.sign(at(s0) + at(s1)) || 1]);
+    }
+    for (let j = i > 1 ? 1 : 0, n = Math.ceil(l / 1.5); j <= n; j++) {
+      let x = a[0] + (u[0] * l * j) / n, z = a[1] + (u[1] * l * j) / n, free = !OPEN.some((o) => x > o[0] && z > o[1] && x < o[2] && z < o[3]);
+      for (const [r, side] of near) {
+        const [s, o] = seen(r, x, z), over = s < 0 ? s : s > r.l ? s - r.l : 0; if (Math.hypot(over, o) >= r.far || (!side && over)) continue;
+        const more = side * Math.sqrt(r.far * r.far - over * over) - o; if (!side || Math.abs(more) > 6) free = false; else { x -= r.u[1] * more; z += r.u[0] * more; }
+      }
+      if (!free) { stop(); continue; }
+      const [q, p] = [run.at(-1), run.at(-2)]; if (p && Math.abs((q[0] - p[0]) * (z - q[1]) - (q[1] - p[1]) * (x - q[0])) < 0.02 * Math.hypot(q[0] - p[0], q[1] - p[1]) * Math.hypot(x - q[0], z - q[1])) run[run.length - 1] = [x, z]; else run.push([x, z]);   // straight on: no new corner
+    }
+  }
+  stop(); return out;
+}
 function outside(k, airport) {
-  // Apron lights: grey poles with a crown of lamps, 22.3 m by the photograph. The last three in the south were read off a coarser picture, the one by the control tower off a photograph from the ground.
+  // Apron lights: grey poles with a crown of lamps, 22.3 m by the photograph. The last three in the south were read off a coarser picture; the one by the shed stands where the pole and its shadow meet on an aerial picture.
   const mast = (x, z, h = 22.3) => { k.tube(x, z, 0.34, 0, 0.17, h, 7, STEEL); k.tube(x, z, 1.15, h - 0.1, 1.15, h, 8, 0x8b9194, 0x8b9194); for (let i = 0; i < 7; i++) { const a = (i / 7) * 2 * Math.PI, s = Math.sin(a), c = Math.cos(a); k.beam([x + 1.25 * c, h - 0.15, z + 1.25 * s], [x + 1.75 * c, h + 0.75, z + 1.75 * s], 0.7, 0.16, 0xe6e8e6); } };
-  for (const [x, z] of [[-1940.6, 1943.1], [-1995, 1898.5], ...[2011.3, 2083.8, 2156.3, 2228.5, 2301, 2373, 2445.5, 2516.3, 2570].map((z) => [-1926.6, z]), ...[2629, 2678.6, 2729].map((z) => [-1927.2, z])]) mast(x, z);
-  for (const [x, z] of [[-1831.6, 2016.3], [-1823.5, 2161.7]]) mast(x, z, 15);   // two at the road side
+  for (const [x, z] of [[-1940.6, 1943.1], [-1995.6, 1886.6], ...[2011.3, 2083.8, 2156.3, 2228.5, 2301, 2373, 2445.5, 2516.3, 2570].map((z) => [-1926.6, z]), ...[2629, 2678.6, 2729].map((z) => [-1927.2, z])]) mast(x, z);
+  for (const [x, z] of [[-1827.4, 2016.3], [-1823.5, 2161.7]]) mast(x, z, 15);   // two at the edge of the car park
   // The border: netting on posts, or a wall
-  for (const f of airport.fence) for (let i = 0; i < f.p.length - 1; i++) {
-    const p = f.p[i], q = f.p[i + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 0.5) continue;
+  for (const f of airport.fence) for (const line of besideRoads(f.p, airport.roads)) for (let i = 0; i < line.length - 1; i++) {
+    const p = line[i], q = line[i + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 0.5) continue;
     if (f.wall) { k.beam([p[0], 1.2, p[1]], [q[0], 1.2, q[1]], 0.25, 2.4, 0xcfc9bc); continue; }
     k.sign("mesh", p, q, 0, 2.3); const n = Math.max(1, Math.round(l / 12)); for (let j = 0; j < n; j++) { const x = p[0] + ((q[0] - p[0]) * j) / n, z = p[1] + ((q[1] - p[1]) * j) / n; k.wall([x - 0.09, z], [x + 0.09, z], 0, 2.7, 0xb9bdbd); k.wall([x, z - 0.09], [x, z + 0.09], 0, 2.7, 0xb9bdbd); }
   }
@@ -288,12 +327,12 @@ function outside(k, airport) {
     if (r < 6) return lump(x, h + r * 0.55, z, r, r * 0.95, hex, x + z);
     lump(x, h + r * 0.62, z, r * 0.72, r * 0.56, hex, x + z); for (let j = 0; j < 4; j++) { const a = j * 1.57 + (x % 3); lump(x + Math.cos(a) * r * 0.52, h + r * (0.32 + 0.07 * (j % 2)), z + Math.sin(a) * r * 0.52, r * 0.58, r * 0.5, GREENS[(i + j) % 4], x + z + j); }
   };
-  const list = [[-1972.5, 1818.5, 14], [-1984, 1834.5, 7.5], [-1968, 1777.4, 10.5], [-1985.8, 1755, 8], [-2040.5, 1768, 7], [-2045, 1783, 4.5], [-2008.5, 1782, 4.5], [-2008.5, 1760, 5], [-1988.7, 1771.7, 4.5], [-1984, 1861.7, 7], [-1967, 1862.5, 5], [-2020.7, 1890.7, 3], [-2047, 1850, 3], [-2050.5, 1858, 2.6], [-1952.8, 1764.3, 6], [-1925.5, 1775.5, 6], [-1906.7, 1768, 7], [-1898, 1781, 9], [-1893.5, 1753, 10], [-1892, 1738, 11], [-1924, 1713.6, 10], [-1879, 1710, 11], [-1961.7, 1745.5, 7], [-1992, 1678, 5.5], [-1990, 1655.6, 6], [-1990, 1751, 7], [-1991.9, 1526, 5.5], [-2010.7, 1557, 5], [-2022, 1585, 4.5], [-2056, 1586, 4], [-2059.7, 1687.4, 8], [-1960, 1527, 11], [-1995.7, 1350, 5], [-1997.5, 1386, 4.5], [-1997.6, 1431, 4], [-1999.5, 1487, 4], [-2052, 931.5, 6], [-2042.8, 965, 6.5], [-2022, 1047.5, 4.5], [-2018, 1075.5, 6], [-2016, 1094.5, 6], [-2010.6, 1150.5, 6.5],
-    [-1770, 1826, 2.6], [-1770, 1839, 4.5], [-1770, 1852, 4], [-1770, 1867, 3.8], [-1770, 1880, 3.4], [-1770, 1889.5, 4.5], [-1747.5, 1905, 5], [-1757, 1912, 4.5], [-1737, 1915, 10], [-1720, 1911, 10], [-1748, 1926, 9], [-1754, 1938, 7], [-1744.5, 1951, 8], [-1669, 1865.5, 4.5], [-1704.6, 1950.4, 10], [-1714, 1965, 9], [-1687.6, 1933.5, 10], [-1674.4, 1916.7, 9], [-1661, 1900, 9], [-1768.6, 2050, 7.5], [-1766, 2103, 5], [-1757, 2103.5, 5], [-1737, 2100.5, 5.5], [-1749, 2015, 7.5], [-1686.8, 2026, 9], [-1686.8, 2042, 8], [-1686, 2060, 7], [-1703, 2142, 4], [-1734, 2196, 7], [-1722, 2201, 7], [-1773, 2164, 4.5], [-1772.6, 2191, 5.5],
-    [-1768.6, 2369, 11], [-1745, 2392.4, 11], [-1768.6, 2422.5, 10], [-1746, 2286, 6.5], [-1717.7, 2285.5, 6], [-1705, 2286, 4], [-1771.5, 2315.6, 5], [-1730.5, 2317, 4.5], [-1725, 2377.5, 4.5], [-1740, 2416, 6.5], [-1723, 2410.5, 6], [-1713, 2438, 7], [-1631.7, 2338, 10], [-1631, 2361.5, 7], [-1874, 2443.3, 6], [-1789, 2448, 4.5], [-1789, 2528.6, 5], [-1789, 2556.7, 4.5],
+  const list = [[-1972.5, 1818.5, 14], [-1984, 1834.5, 7.5], [-1968, 1777.4, 10.5], [-1985.8, 1755, 8], [-2040.5, 1768, 7], [-2045, 1783, 4.5], [-2008.5, 1782, 4.5], [-2008.5, 1760, 5], [-1988.7, 1771.7, 4.5], [-1984, 1861.7, 7], [-1967, 1862.5, 5], [-2020.7, 1890.7, 3], [-2047, 1850, 3], [-2046.3, 1858.5, 2.4], [-1952.8, 1764.3, 6], [-1925.5, 1784.5, 5], [-1906.7, 1768, 7], [-1898, 1781, 9], [-1890, 1747.5, 10], [-1892, 1738, 11], [-1924, 1713.6, 10], [-1879, 1710, 11], [-1961.7, 1745.5, 7], [-1992, 1678, 5.5], [-1990, 1655.6, 6], [-1990, 1751, 7], [-1991.9, 1526, 5.5], [-2006.5, 1557.5, 4.5], [-2022, 1585, 4.5], [-2056, 1586, 4], [-2059.7, 1687.4, 8], [-1960, 1527, 11], [-1995.7, 1350, 5], [-1997.5, 1386, 4.5], [-1997.6, 1431, 4], [-1999.5, 1487, 4], [-2052, 931.5, 6], [-2042.8, 965, 6.5], [-2022, 1047.5, 4.5], [-2018, 1075.5, 6], [-2016, 1094.5, 6], [-2010.6, 1150.5, 6.5],
+    [-1770, 1830.6, 2.4], [-1770, 1839, 4.5], [-1770, 1852, 4], [-1770, 1867, 3.8], [-1770, 1880, 3.4], [-1770, 1889.5, 4.5], [-1747.5, 1905, 5], [-1757, 1912, 4.5], [-1737, 1915, 10], [-1720, 1911, 10], [-1748, 1926, 9], [-1754, 1938, 7], [-1744.5, 1951, 8], [-1669, 1865.5, 4.5], [-1704.6, 1950.4, 10], [-1714, 1965, 9], [-1687.6, 1933.5, 10], [-1674.4, 1916.7, 9], [-1661, 1900, 9], [-1768.6, 2050, 7.5], [-1766, 2103, 5], [-1757, 2103.5, 5], [-1739.4, 2094, 5.5], [-1749, 2015, 7.5], [-1686.8, 2026, 9], [-1686.8, 2042, 8], [-1686, 2060, 7], [-1703, 2142, 4], [-1734, 2196, 7], [-1722, 2201, 7], [-1771.5, 2164, 4.5], [-1772.6, 2191, 5.5],
+    [-1768.6, 2369, 11], [-1745, 2392.4, 11], [-1768.6, 2422.5, 10], [-1746, 2286, 6.5], [-1717.7, 2285.5, 6], [-1705, 2286, 4], [-1771.5, 2315.6, 5], [-1730.5, 2317, 4.5], [-1725, 2377.5, 4.5], [-1740, 2416, 6.5], [-1723, 2410.5, 6], [-1720.5, 2442, 6], [-1631.7, 2338, 10], [-1631, 2361.5, 7], [-1874, 2443.3, 6], [-1789, 2448, 4.5], [-1789, 2528.6, 5], [-1789, 2556.7, 4.5],
     [-1825.7, 2826, 9], [-1808.7, 2828.6, 7], [-1844.5, 2849, 8], [-1857, 2864, 8], [-1872.8, 2883, 8], [-1884, 2903.5, 11], [-1893.5, 2917, 8], [-1812.5, 2802.4, 7], [-1788, 2767, 8], ...[2440.5, 2452, 2465, 2473, 2482, 2497, 2508, 2521, 2545, 2558.6, 2572, 2583, 2596, 2607, 2620, 2634, 2650, 2665].map((z, i) => [-1769 + (i % 3), z, 7.4 + (i % 4) * 0.6])];
   for (let z = 1270; z < 1480; z += 22) list.push([-1968 + ((z * 7) % 3), z, 6 + (z % 5) * 0.5]);   // along the road of the air base
-  for (let i = 0, z = 1892; z < 2286; z += 8.4, i++) { if ((z > 2047 && z < 2056) || (z > 2170 && z < 2190) || (z > 2249 && z < 2262)) continue; if (z < 2115 || z > 2190) list.push([-1811.6, z, 1.7 + (i % 3) * 0.25]); list.push([-1793.4, z + 3, 1.7 + (i % 4) * 0.2]); if (i % 2) list.push([-1784, z, 1.8]); }   // small ones between the parked cars
+  for (let i = 0, z = 1892; z < 2286; z += 8.4, i++) { if ((z > 2052 && z < 2067) || (z > 2166 && z < 2190) || (z > 2249 && z < 2264)) continue; if (z < 2102 || z > 2190) list.push([-1811.6, z, 1.7 + (i % 3) * 0.25]); if (z < 2275) list.push([-1793.4, z + 3, 1.7 + (i % 4) * 0.2]); if (i % 2 && z > 1945 && (z < 2208 || z > 2230)) list.push([-1783.2 + (z - 1950) * 0.005, z, 1.8]); }   // small ones between the parked cars
   for (const z of [2469, 2479.5, 2502, 2517, 2530, 2547]) list.push([-1817, z, 3.2]); for (const z of [2315, 2336, 2358]) list.push([-1808, z, 2], [-1791, z + 6, 2.2]);
   list.forEach(([x, z, r], i) => tree(x, z, r, i));
 }
@@ -301,8 +340,12 @@ function outside(k, airport) {
 export function makeAirportBuildings(airport) {
   const k = heap(), group = new Group(); group.name = "airport buildings";
   makeTerminal(k, airport); towers(k); military(k); yards(k, airport); aids(k, airport); outside(k, airport);
+  for (const [p, h, roof, top, wall] of MORE) if (roof === "awning") { const [a, , c] = p; k.box(a[0], c[0], h - 0.15, h, a[1], c[1], top); for (const x of [a[0] + 0.2, c[0] - 0.2]) for (const z of [a[1] + 0.2, c[1] - 0.2]) k.tube(x, z, 0.06, 0, 0.06, h, 4, STEEL); } else house(k, p, h, [roof, top, wall ?? k.vary(0xb7b0a5, p[0][0], 0.1)], { over: 0.3 });
   for (const b of airport.buildings) if (!DRAWN.has(b.id)) house(k, b.p, b.h, LOOKS[b.id] ?? [b.p.length === 4 ? "gable" : "flat", k.vary(0xb7b0a5, b.id, 0.12)]);
   // A little brighter than white: under the page's soft light the plaster would look grey beside the photographs.
   group.add(k.mesh(new MeshLambertMaterial({ vertexColors: true, side: DoubleSide, color: new Color(1.18, 1.18, 1.18) }))); const signs = lettering(k.signs); if (signs) group.add(signs);
+  // For the page: where no plain house of the city map may stand, as map.without(outlines, true) takes it. The buildings of airport.json, and what is drawn here beyond them
+  const round = ([x, z], r) => [[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r]];
+  group.userData.outlines = [...airport.buildings.map((b) => b.p), ...MORE.map((m) => m[0]), ...airport.tanks.map((t) => round(t.at, t.r + 1)), round([-1653.4, 1833.6], 5.5), round([-1754, 2149], 3.5), round([-1876, 1732], 2)];
   return group;
 }
