@@ -12,6 +12,7 @@ result, bit for bit.
 
 - Turn, tilt and zoom the city, with a mouse or with fingers.
 - Tap any vehicle to follow it: with a satellite and its beam, an airliner, a fighter jet or a drone. Its route is drawn in blue.
+- Press "มุมโดรน" for the view from a drone: low behind the vehicle, turning with it. Drag and zoom work there too.
 - Choose 2,000, 10,000 or 30,000 vehicles, and let time run 1, 3 or 8 times as fast.
 - Press the fps button for the details: frames a second, the time of the script and of the engine in one frame, a switch
   between WASM and JS, and one between WebGL and WebGPU where the browser has it.

@@ -230,11 +230,12 @@ const VIEWS = {
   city: () => ({ pos: new THREE.Vector3(CX + 420 * wide() * K, 1450 * wide() * K, CZ + 1550 * wide() * K), target: new THREE.Vector3(CX, 0, CZ + 40 * K) }),
   old: () => ({ pos: new THREE.Vector3(620 * wide(), 1350 * wide(), 2050 * wide()), target: new THREE.Vector3(0, 0, 60) }),
 };
-const follow = { lead: null, settle: 0, off: new THREE.Vector3() };
+const follow = { lead: null, view: "", settle: 0, off: new THREE.Vector3(), yaw: 0 };
+const DRONE = { back: 85, up: 22, aim: 12 };   // the drone view: metres behind the vehicle, above the point it looks at, and that point above the road (so the horizon is in the picture)
 let carScale = 1, downAt = null, dragging = false;
 function look(view) { state.view = view; state.fly = VIEWS[view](); lead = null; drawRoute(); paint(); }
 function rideWith(id) {
-  lead = { id, x: 0, z: 0, ang: 0, on: false }; readLead(); state.view = "car"; state.fly = null; roadAt = -1e9;
+  lead = { id, x: 0, z: 0, ang: 0, on: false }; readLead(); if (state.view !== "drone") state.view = "car"; state.fly = null; roadAt = -1e9;
   tagName.textContent = `${kindOf[id].n} คันที่ ${commas(id + 1)}`; drawRoute(); paint();
 }
 function anyVehicle() {   // one near the middle of the picture, or any one that is on the road
@@ -255,7 +256,10 @@ function pickAt(px, py, reach = clamp(0.3 * Math.sqrt((stage.clientWidth * stage
   }
   return best;
 }
-for (const b of document.querySelectorAll("#views button")) b.onclick = () => (b.dataset.view === "car" ? lead || rideWith(anyVehicle()) : look(b.dataset.view));
+for (const b of document.querySelectorAll("#views button")) b.onclick = () => {
+  const v = b.dataset.view; if (v !== "car" && v !== "drone") return look(v);
+  state.view = v; if (lead) { state.fly = null; paint(); } else rideWith(anyVehicle());   // from one to the other the vehicle stays the same
+};
 $("#other").onclick = () => rideWith(anyVehicle());
 let hoverAt = null;   // looked up once a frame at most: a mouse reports far more often than that
 const hover = (e) => { if (e.pointerType === "touch") return; if (!hoverAt) requestAnimationFrame(() => { const [x, y] = hoverAt; hoverAt = null; if (!dragging) canvas.style.cursor = pickAt(x, y) >= 0 ? "pointer" : "grab"; }); hoverAt = [e.clientX, e.clientY]; };
@@ -282,7 +286,7 @@ function paint() {
   for (const b of document.querySelectorAll("#fleet button")) lit(b, LEVELS[+b.dataset.level] === count);
   for (const b of document.querySelectorAll("#views button")) lit(b, b.dataset.view === state.view);
   for (const b of document.querySelectorAll("#eyes [data-eye]")) lit(b, b.dataset.eye === state.eye);
-  $("#eyes").hidden = !lead; $("#hint").hidden = Boolean(lead); fleetNote();
+  $("#eyes").hidden = !lead; $("#eyes").classList.toggle("aboard", state.view === "drone"); $("#hint").hidden = Boolean(lead); fleetNote();
 }
 for (const b of document.querySelectorAll("#speed button")) b.onclick = () => { state.speed = +b.dataset.speed; paint(); };
 for (const b of document.querySelectorAll("#fleet button")) { b.querySelector("b").textContent = commas(LEVELS[+b.dataset.level]); b.onclick = () => setCars(LEVELS[+b.dataset.level]); }
@@ -345,16 +349,26 @@ function frame(now) {
 
   if (lead) { readLead(); if (engine.TRIP[lead.id] !== routeTrip || !lead.on) drawRoute(); }
   const seen = Boolean(lead && lead.on);
-  if (state.view === "car" && seen) {   // the camera glides after the vehicle and never turns with it; orbit and zoom stay with the hand
-    if (follow.lead !== lead) {
-      follow.lead = lead; follow.settle = 2.2;
+  if ((state.view === "car" || state.view === "drone") && seen) {   // the camera glides after the vehicle; orbit and zoom stay with the hand
+    const drone = state.view === "drone", aim = drone ? DRONE.aim : 4;
+    if (follow.lead !== lead || follow.view !== state.view) {
+      follow.lead = lead; follow.view = state.view; follow.settle = 2.2; follow.yaw = lead.ang;
       const ox = camera.position.x - controls.target.x, oz = camera.position.z - controls.target.z, l = Math.hypot(ox, oz) || 1;
       follow.off.set((ox / l) * 190, 150, (oz / l) * 190);   // same side as now, pulled in and high
     }
     const ease = 1 - Math.exp(-real / 0.4), mx = (lead.x - controls.target.x) * ease, mz = (lead.z - controls.target.z) * ease;
     controls.target.x += mx; controls.target.z += mz; camera.position.x += mx; camera.position.z += mz;
+    if (drone) {   // in the car view it never turns with the vehicle; here it is the drone, and swings round behind it a little late
+      const d = Math.atan2(Math.sin(lead.ang - follow.yaw), Math.cos(lead.ang - follow.yaw)) * (1 - Math.exp(-real / 0.9)), s = Math.sin(d), c = Math.cos(d);
+      follow.yaw += d; follow.off.set(-Math.sin(follow.yaw) * DRONE.back, DRONE.up, -Math.cos(follow.yaw) * DRONE.back);
+      if (follow.settle > 0) follow.settle = tmp.copy(controls.target).add(follow.off).distanceTo(camera.position) < 4 ? 0 : 2.2;   // glides until it is there, however far it was
+      else {
+        const ox = camera.position.x - controls.target.x, oz = camera.position.z - controls.target.z;
+        camera.position.x = controls.target.x + ox * c + oz * s; camera.position.z = controls.target.z + oz * c - ox * s;
+      }
+    }
     if (follow.settle > 0) {            // first moments: glide down to it; a drag or a zoom ends that
-      follow.settle -= real; controls.target.y += (4 - controls.target.y) * (1 - Math.exp(-real / 0.16));
+      follow.settle -= real; controls.target.y += (aim - controls.target.y) * (1 - Math.exp(-real / 0.16));
       camera.position.lerp(tmp.copy(controls.target).add(follow.off), 1 - Math.exp(-real / 0.5));
     }
   } else if (state.fly) {
@@ -371,7 +385,7 @@ function frame(now) {
     ring.position.set(lead.x, 1.3, lead.z); ring.scale.setScalar(carScale * (1 + 0.12 * Math.sin(T * 4))); ring.material.opacity = 0.75 + 0.2 * Math.sin(T * 4);
     tag.position.set(lead.x, 0, lead.z); nameLead(now);
   }
-  eyes.update(seen ? state.eye : null, lead, real, T, carScale, camera, far);
+  eyes.update(seen && state.view !== "drone" ? state.eye : null, lead, real, T, carScale, camera, far);
   putVehicles();
   if (town) { if (town.more(5) === 0 && !frame.done) frame.done = now; }   // square by square, from the old city outwards
   else if (houses) { town = makeBuildings(houses, scene, { split: gpu === "webgpu" }); $("#n-houses").textContent = commas(houses.n); $("#houses-load").remove(); }
