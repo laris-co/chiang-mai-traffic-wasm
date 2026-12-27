@@ -185,10 +185,10 @@ export default async function traffic(host) {
   let shownOn = -1, carScale = 1, engineMs = 0, planMax = 16;
   const fleetNote = () => { shownOn = onRoad; $(".fleet-note").textContent = onRoad < count ? `กำลังปล่อยรถ ${commas(onRoad)} จาก ${commas(count)} คัน` : `อยู่บนถนน ${commas(count)} คัน`; };
   function setCars(n) { clock = null; count = clamp(Math.round(n), 1, MOST); if (lead && lead.id >= count) host.go("city"); shownOn = -1; host.keep("cars", count); paint(); }   // more or fewer, without a reload
-  // By the clock: the one of Chiang Mai, or the hour somebody chose, or the time that the sky above the city shows (the solar system gives it)
+  // By the clock: the one of Chiang Mai, or the hour somebody chose, or the time that the picture shows, when somebody looks at the sky or the shadows of another hour
   function setClock(to) { clock = to; host.keep("cars", ""); byTime(); paint(); }
   function byTime() {
-    if (!clock) return; if (clock.live) Object.assign(clock, dayOf(host.ask("clock")?.() ?? Date.now())); const n = Math.max(byClock(), lead ? lead.id + 1 : 1); if (n !== count) { count = n; shownOn = -1; paint(); }
+    if (!clock) return; if (clock.live) Object.assign(clock, dayOf(host.now())); const n = Math.max(byClock(), lead ? lead.id + 1 : 1); if (n !== count) { count = n; shownOn = -1; paint(); }
   }
   const barsEl = $(".hours svg"), hourEl = $(".hours input"); barsEl.innerHTML = Array.from({ length: 24 }, (_, h) => `<rect x="${h * 10 + 1}" width="8" rx="1.5"/>`).join("");
   if (!hours) { $(".hours").remove(); $("[data-level=clock]").remove(); }

@@ -70,7 +70,7 @@ export default function solar(host) {
   const mine = () => String(host.at()).startsWith("solar"), box = (cls) => { const e = document.createElement("div"); e.className = cls; e.hidden = true; layer.append(e); return e; }, names = box("solar-names"), sight = box("solar-names solar-here"), eye = makeEye(host);
   function put3() {   // everything to its place for the time t; the ways again when much time has passed
     if (!sky.at(t, HERE)) { setTime(Math.max(FROM + DAY, Math.min(t, TO - DAY))); speed = 0; live = false; paintSpeed(); if (!sky.at(t, HERE)) return; }
-    if (atHome()) { here.set(); if (chosen !== null && speed > 1) aim(chosen); return; }
+    host.time(live ? null : t); if (atHome()) { here.set(); if (chosen !== null && speed > 1) aim(chosen); return; }
     const q = sky.turn(); if (Math.abs(t - ways) > 200 * DAY || !ways) { ways = t; space.drawWays(t, FROM, TO); sky.at(t, HERE); } space.place([q[3], q[4], q[5]]);
   }
   const aim = (n) => { const [az, alt] = here.where(n); eye.face(az, alt > 4 ? alt : 7); };   // what stands under the horizon: the place where it is gone
@@ -128,7 +128,6 @@ export default function solar(host) {
     return `${name} ${SIDES[Math.round(az / 45) % 8]} สูง ${Math.round(alt)}°${hid ? " หลังภูเขา" : ""} · ${s ? "กลุ่มดาว" + s.figure : "แตะอีกครั้งเพื่อบินไปหา"}`;
   }
   const hint = () => host.hint(said()); hint();
-  host.give("clock", () => (atHome() ? t : Date.now()));   // the time over the city, also for what goes by the clock down there
   host.step((dt) => {
     const seen = !page.hidden; if (seen) bring(); if (!seen && !mine()) return;
     if (live) setTime(Date.now()); else if (speed) { raw += dt * speed * 1000; t = atHome() && speed >= 86400 ? base + Math.round((raw - base) / DAY) * DAY : raw; }

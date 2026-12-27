@@ -89,7 +89,7 @@ export function makeHere({ host, eye, sky, stars, names, box, onPick }) {
     const p = dome.geometry.attributes.position, c = dome.geometry.attributes.color, s = toward(az, 0); for (let j = 0; j < p.count; j++) { colour(p.getX(j) / FAR, p.getY(j) / FAR, p.getZ(j) / FAR, s.x, s.z); c.setXYZ(j, C.r, C.g, C.b); } c.needsUpdate = true;
     // The city has no lamps of its own here: when the Sun is gone the haze comes near and is darker than the sky, so mountains and houses become outlines
     const day = soft(-9, 3, alt), far = Math.exp(lerp(Math.log(9000), Math.log(170000), day)), t = 0.5 - Math.sin(Math.asin(1 - 2 * 0.86 * (1 - day)) / 3); haze.copy(away).lerp(side, 0.25).multiplyScalar(lerp(0.2, 1, day));
-    host.range({ far: 1.2e6, max: 1.2e6, fog: [(-far * t) / (1 - t), far], haze: haze.getHex() });
+    host.range({ far: 1.2e6, max: 1.2e6, fog: [(-far * t) / (1 - t), far], haze: haze.getHex(), sun: [...toward(az, Math.max(alt, 3)).toArray(), lerp(0.4, 1.7, day)] });   // the houses are lit from where the Sun is
     const dark = 1 - soft(-13, -2, alt), v = lerp(0.42, 1, dark); dots.material.color.setScalar(v); figures.material.color.copy(figures.full).multiplyScalar(lerp(0.45, 1, dark)); plane.material.color.copy(plane.full).multiplyScalar(lerp(0.5, 1, dark)); box.classList.toggle("day", dark < 0.5);
     bodies[0].mesh.material.color.set(0xff8a3c).lerp(C.set(0xfffdf2), soft(-1, 14, alt)); halo.material.color.setScalar(lerp(0.35, 0.5, soft(-6, 8, alt)));
   }

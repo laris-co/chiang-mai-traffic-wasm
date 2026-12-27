@@ -37,7 +37,7 @@ export function makeHost({ world, at, folder, store, title, version = "", icons 
   const pages = new Map(), views = new Map(), running = new Map(), shelf = new Map(), hints = new Map(), known = new Map();
   const steps = [], draws = [], picks = [], keeps = new Set();   // what the plugins want to do in every frame, for every tap; labels nothing may cover
   const asked = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ""; } };
-  let page = null, mode = null, view = null, want = asked(), order = 0;
+  let page = null, mode = null, view = null, want = asked(), order = 0, clock = null;   // clock: the moment that the picture shows, when the view that is on has chosen one
   // page: what the panel shows. view: who moves the camera. mode: the page whose views stand over the map. A page without views
   // (what is this?, the list of plugins) leaves the picture as it is.
 
@@ -78,7 +78,7 @@ export function makeHost({ world, at, folder, store, title, version = "", icons 
   function go(id, ...more) {
     const v = views.get(id); if (!v) return false;
     const from = view; if (from && from !== v) { guard(from.owner, () => from.leave?.(id)); if (view !== from) return go(id, ...more); }   // its plugin broke and is gone: begin again
-    view = v; world.controls.enabled = !v.drag; world.scene.visible = !v.alone; world.grip?.(Boolean(v.move)); world.fly(null);   // alone: the view brings a scene of its own, and the map is not drawn at all
+    if (from?.owner !== v.owner) clock = null; view = v; world.controls.enabled = !v.drag; world.scene.visible = !v.alone; world.grip?.(Boolean(v.move)); world.fly(null);   // alone: the view brings a scene of its own, and the map is not drawn at all
     if (!mode?.views.includes(id)) mode = [...pages.values()].find((p) => p.views.includes(id) && !p.missing) || mode;
     if (page && mode !== page && page.views.length) open(mode.id);   // the panel goes along, unless it shows a page that has no views
     guard(v.owner, () => v.enter?.(from?.id, ...more)); paint(); return true;
@@ -97,6 +97,7 @@ export function makeHost({ world, at, folder, store, title, version = "", icons 
       api: API, id, options: k.options || {}, url, ...world, over: (s, c) => world.over(s, c, id), group: r.group, page: p.el, layer: r.layer,
       file: async (name, as = "json") => { const a = await fetch(url(name) + (version ? "?v=" + version : "")); if (!a.ok) throw new Error(name + " " + a.status); return a[as](); },
       view: (v) => (!alive() ? null : typeof v === "string" ? useView(p, v) : addView(p, { ...v, owner: id })),
+      time(ms) { if (view?.owner === id) clock = ms; }, now: () => clock ?? Date.now(),
       go, open, at: () => view?.id, mine: () => mode?.owner === id,
       bar(html, pictures) { const b = put("bar", html); fill(b, pictures); r.bars.append(b); return b; },
       hint(text) { if (!alive() || hints.get(id) === (text || "")) return; hints.set(id, text || ""); paint(); },
@@ -143,7 +144,7 @@ export function makeHost({ world, at, folder, store, title, version = "", icons 
   function stop(id) {
     const r = running.get(id); if (!r) return;
     const wasPage = page === r.page, wasMode = mode === r.page, mine = view && r.page.views.includes(view.id) && view.owner === id;
-    if (mine) { try { view.leave?.(""); } catch (e) { onError(e); } view = null; world.controls.enabled = true; world.scene.visible = true; world.grip?.(false); }
+    if (mine) { try { view.leave?.(""); } catch (e) { onError(e); } view = null; world.controls.enabled = true; world.scene.visible = true; world.grip?.(false); clock = null; }
     if (mine || wasMode) { world.range?.(null); world.cover?.(0); world.fly(null); }
     running.delete(id);
     try { r.end?.(); } catch (e) { onError(e); }

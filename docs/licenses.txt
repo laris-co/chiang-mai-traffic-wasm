@@ -71,6 +71,12 @@ under the [legal notice on Copernicus Sentinel data](https://sentinels.copernicu
 on, changed or not, you are bound by the same: keep both notices and the sentence on liability, and do not give the impression that the
 European Union, ESA, DLR or Airbus endorses what you make. None of them made, checked or endorses this project.
 
+## Sunlight: NASA
+
+`plugins/sun/nasa.json` was obtained from the National Aeronautics and Space Administration (NASA) Langley Research Center's Prediction Of Worldwide
+Energy Resources (POWER) project funded through the NASA Earth Science Division. The data was obtained from the POWER Project's Hourly 2.10.6 version on
+2026/12/27. It holds the means of its hours from 2016 to 2025; `tools/make-sun.py` is the full description. NASA does not endorse this project.
+
 ## The solar system
 
 `plugins/solar/sky.box` is a compiled program, © 2026 Laris Labs. All rights reserved. **It is not under the MIT licence and its source is not

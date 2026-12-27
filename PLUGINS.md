@@ -59,7 +59,7 @@ only, `#sky` opens that page.
 |---|---|
 | `id`, `options`, `api` | its own name, its options from `plugins.json`, the version of this interface |
 | `url(name)`, `file(name, as)` | the address of a file in its folder; its content (`as`: `"json"`, `"arrayBuffer"`, `"text"`) |
-| `map` | `xz(lat, lon)` → `[x, z]`, `latLon(x, z)`, `box`, `K` (the size of the map over 1,650 m), `CX`, `CZ`, `city` (roads, water, …), `strip(lines, width)` → a flat geometry along lines, `without(outlines, touch)`: no plain houses with their middle there (`touch`: nor any that reaches in), gives a function that brings them back, `ground` |
+| `map` | `xz(lat, lon)` → `[x, z]`, `latLon(x, z)`, `box`, `K` (the size of the map over 1,650 m), `CX`, `CZ`, `city` (roads, water, …), `strip(lines, width)` → a flat geometry along lines, `houses` (the outlines and heights of all buildings, once they are here), `tint(fn)`: `fn(i, colour)` may change the colour of house `i`, gives a function that ends it, `without(outlines, touch)`: no plain houses with their middle there (`touch`: nor any that reaches in), gives a function that brings them back, `ground` |
 | `scene`, `camera`, `controls`, `canvas`, `stage`, `gpu` | three.js and the page; `gpu` is `"webgl"` or `"webgpu"` |
 
 Metres everywhere: x to the east, y up, z to the south, (0, 0) the middle of the old city.
@@ -89,7 +89,8 @@ Metres everywhere: x to the east, y up, z to the south, (0, 0) the middle of the
 |---|---|
 | `go(view, …)`, `open(page)`, `at()`, `mine()` | go to a view, open a page; the view that is on; does the picture belong to this plugin now? |
 | `fly({ pos, target })` | the camera glides there |
-| `range({ far, fog, max, near, haze })`, `range(null)` | the camera may go further out than the city needs; `haze` is the colour in which the distance disappears |
+| `range({ far, fog, max, near, haze, sun })`, `range(null)` | the camera may go further out than the city needs; `haze` is the colour in which the distance disappears, `sun` where the light comes from: `[x, y, z, strength]` |
+| `time(ms)`, `now()` | the view that is on shows this moment (`null`: the present); the moment that is shown. What goes by the clock, like the number of vehicles, uses `now()` |
 | `cover(points)` | something of its own covers the lower part of the map: the picture moves up by so many points |
 | `missing(text)`, `ready()` | it cannot work here (its page goes away, the list says why); now it can |
 | `param(name)`, `keep(name, value)`, `reload(name, value)` | the address: read, write, write and load again |
