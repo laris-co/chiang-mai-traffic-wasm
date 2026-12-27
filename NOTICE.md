@@ -40,6 +40,36 @@ from OpenStreetMap, © OpenStreetMap contributors, ODbL 1.0, state of 27 Decembe
 which have scheduled flights come from OurAirports (public domain); names and heights were compared with Wikidata (CC0).
 `tools/make-region.py` is the full description of it.
 
+## The airport
+
+`plugins/airport/airport.json` is a database derived from OpenStreetMap, © OpenStreetMap contributors, ODbL 1.0 (taxiways, aprons, building
+outlines, state of 27 December 2026), with building heights from Google Open Buildings 2.5D Temporal and Overture Maps. The runway, its
+thresholds, the stands, widths, lights and radio aids are facts from the AIP of Thailand, VTCC AD 2, 24 December 2026. **Not for
+navigation.** What the buildings look like was modelled after photographs; heights of the terminal were measured in "Chiang Mai International
+Airport 2025.jpg", Wikimedia Commons, CC BY-SA 4.0. No picture is in this repository.
+
+## The ground: Copernicus
+
+`plugins/satellite/terrain.bin.gz` (heights) and the light and shade in the pictures: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014
+and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The
+organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus
+WorldDEM-30.
+
+`plugins/satellite/ground.jpg`, `ground-small.jpg` and `near.jpg`: contains modified Copernicus Sentinel data 2026.
+
+## The solar system
+
+`plugins/solar/sky.box` is a compiled program, © 2026 Laris Labs. All rights reserved. **It is not under the MIT licence and its source is not
+public.** It may be run as a part of this project and passed on unchanged together with it; it may not be taken apart to rebuild the source.
+It is locked so that nobody takes it for something to edit; what opens it lies beside it, so the lock keeps no secret. The page starts it only
+when its checksum is right and it asks for nothing from outside, so it can calculate and nothing else. `tests/solar.mjs` compares it with
+NASA/JPL Horizons.
+
+It works with VSOP87 (P. Bretagnon, G. Francou, Astronomy and Astrophysics 202, 309, 1988) and ELP 2000-82B (M. Chapront-Touzé, J. Chapront,
+Astronomy and Astrophysics 124, 50, 1983, and 190, 342, 1988), as offered by IMCCE, Paris Observatory.
+
+The stars in `plugins/solar/stars.bin` come from Wikidata (CC0).
+
 ## Routes and photos of the aircraft
 
 Origin and destination come from the standing data of Virtual Radar Server

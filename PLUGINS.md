@@ -4,7 +4,7 @@ The page is a map with a camera. Everything else on it is a plugin: one folder, 
 the map and things in the scene. People switch plugins on and off on the page "ปลั๊กอิน". What a plugin added is taken away when
 it is switched off, and a plugin that breaks is switched off by itself while the others go on.
 
-`traffic` and `sky` are plugins like any other. Read them for a full example, and `web/host.js` for the host.
+`traffic`, `sky`, `airport`, `satellite` and `solar` are plugins like any other. Read them for full examples, and `web/host.js` for the host.
 
 ## A small one
 
@@ -39,7 +39,7 @@ copies it to `docs/`.
 | `plugin.json` | `api` (1), `name`, `about` (one line for the list), `icon` (lines on 24 × 24, as [Lucide](https://lucide.dev) writes them: `[["path", { "d": "…" }], …]`), `style: false` when there is no `style.css` |
 | `index.js` | `export default function (host) { … }`, may be async. What it gives back, if anything, is called when the plugin is switched off |
 | `style.css` | optional. Give your ids and classes a name of your own in front: `#sky-card` |
-| `engine.ts` | optional. AssemblyScript, built into `engine.wasm` |
+| `engine.ts` | optional. AssemblyScript, built into `engine.wasm`. An engine from elsewhere can come as a finished file, see [below](#an-engine-from-elsewhere) |
 | `server.ts` | optional. What the web server answers under `plugins/<id>/`: `export default { "sky.json": (url) => new Response(…) }` |
 | anything else | pictures, models, data: copied as they are |
 
@@ -59,7 +59,7 @@ only, `#sky` opens that page.
 |---|---|
 | `id`, `options`, `api` | its own name, its options from `plugins.json`, the version of this interface |
 | `url(name)`, `file(name, as)` | the address of a file in its folder; its content (`as`: `"json"`, `"arrayBuffer"`, `"text"`) |
-| `map` | `xz(lat, lon)` → `[x, z]`, `latLon(x, z)`, `box`, `K` (the size of the map over 1,650 m), `CX`, `CZ`, `city` (roads, water, …), `strip(lines, width)` → a flat geometry along lines, `without(outlines)`: no plain houses there, gives a function that brings them back, `ground` |
+| `map` | `xz(lat, lon)` → `[x, z]`, `latLon(x, z)`, `box`, `K` (the size of the map over 1,650 m), `CX`, `CZ`, `city` (roads, water, …), `strip(lines, width)` → a flat geometry along lines, `without(outlines, touch)`: no plain houses with their middle there (`touch`: nor any that reaches in), gives a function that brings them back, `ground` |
 | `scene`, `camera`, `controls`, `canvas`, `stage`, `gpu` | three.js and the page; `gpu` is `"webgl"` or `"webgpu"` |
 
 Metres everywhere: x to the east, y up, z to the south, (0, 0) the middle of the old city.
@@ -71,7 +71,7 @@ Metres everywhere: x to the east, y up, z to the south, (0, 0) the middle of the
 | `group` | its own `THREE.Group`. Everything in 3D goes in here; the host frees geometries, materials and textures |
 | `page` | its element in the panel |
 | `layer` | its element over the map, for cards and dialogs |
-| `view({ id, name, icon, … })` | a button over the map. `enter(from, …)` and `leave(to)`; `move(seconds, now)` every frame, give `true` when it moved the camera; `drag(dx, dy)`: the hand no longer moves the camera but calls this; `touch()`: a hand is on the map; `hidden: true` and `under: "id"` for a view without a button of its own. `view("city")` borrows a view of the map |
+| `view({ id, name, icon, … })` | a button over the map. `enter(from, …)` and `leave(to)`; `move(seconds, now)` every frame, give `true` when it moved the camera; `drag(dx, dy)`: the hand no longer moves the camera but calls this; `touch()`: a hand is on the map; `hidden: true` and `under: "id"` for a view without a button of its own; `alone: true`: it brings a scene of its own with `over`, and the map is not drawn. `view("city")` borrows a view of the map |
 | `bar(html, icons)` | a second row of buttons (`<div class="choice">`), set `hidden` on what it gives |
 | `label(class, x, y, z, keep)` | a name in the picture; `keep`: no gate name may cover it |
 | `painted(geometry, colour, order)` | something flat on the ground. Order: ground 0, map 1, parks 2, water 3, small roads 4, main roads 5, arrows 6, a route 7 |
@@ -81,7 +81,7 @@ Metres everywhere: x to the east, y up, z to the south, (0, 0) the middle of the
 | `over(scene, camera)` | from `draw`: a second scene on top of this picture |
 | `pick(fn)` | `fn(x, y, click)`: `true` when something of its own lies under the pointer. `click` says that it was tapped |
 | `every(ms, fn)`, `later(ms, fn)`, `listen(target, type, fn)` | timers and listeners that end with the plugin |
-| `give(name, value)`, `ask(name)` | offer something to other plugins; ask for it (`undefined` when nobody offers it). `sky` gives `aircraft` |
+| `give(name, value)`, `ask(name)` | offer something to other plugins; ask for it (`undefined` when nobody offers it). `sky` gives `aircraft` and `radar`, `satellite` gives `ground` (`heightAt(x, z)`), `airport` gives `airport` |
 
 **What it does**
 
@@ -94,6 +94,28 @@ Metres everywhere: x to the east, y up, z to the south, (0, 0) the middle of the
 | `missing(text)`, `ready()` | it cannot work here (its page goes away, the list says why); now it can |
 | `param(name)`, `keep(name, value)`, `reload(name, value)` | the address: read, write, write and load again |
 | `remove(object)`, `fill(element, icons)`, `svg(icon)`, `lit(button, on)`, `wide()`, `alive()` | take one thing out of the scene and free it; put icons in place of `<i data-icon="…">`; an icon; mark a button; how much further away a narrow picture is taken from; is the plugin still on? |
+
+## An engine from elsewhere
+
+The engine of a plugin may come from another repository, also from one that is not open. Then the plugin carries only the finished
+WebAssembly file, and a small sheet beside it, as `plugins/solar/` does:
+
+```json
+{ "name": "sky-engine", "version": "26.12.27-alpha.1143", "abi": 1, "target": "wasm",
+  "artifact": { "path": "sky.box", "sha256": "…", "bytes": 111518 }, "imports": [], "exports": ["sky_abi", "sky_set", "sky_get", …] }
+```
+
+What makes that a fair thing to ask of a visitor (`plugins/solar/engine.js` is a full example):
+
+- **Plain numbers in and out.** Exported functions with `i32` and `f64`, no glue code, no shared memory. Then anything can call it: a page,
+  another WebAssembly program, a program on a computer.
+- **It imports nothing.** `WebAssembly.Module.imports(module)` is empty, and the page refuses it otherwise. Such a program can calculate; it
+  cannot read the page, the network or a file.
+- **The file is the one that was released.** The page compares its SHA-256 with the sheet before it starts it, and `<name>_abi()` with the number
+  it was written for.
+- **It is checked from outside.** A test compares its answers with a source anybody can ask.
+- **A lock, if you want one.** `sky.box` is the program under AES-256-GCM (`box.js`). A page that opens it for everybody carries the key, so this
+  keeps the file from being read at a glance, not from somebody who wants to. Where only some may use it, lock it with words and ask for them.
 
 ## On another page
 

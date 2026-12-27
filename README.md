@@ -14,11 +14,18 @@ result, bit for bit.
 - Tap any vehicle to follow it: with a satellite and its beam, an airliner, a fighter jet or a drone. Its route is drawn in blue.
 - Press "มุมโดรน" for the view from a drone: low behind the vehicle, turning with it. Drag and zoom work there too.
 - Press "ท้องฟ้า" for the **live sky**: the real aircraft around Chiang Mai right now, on a radar screen in 3D. Tap one for
-  its card: airline, type, height, speed, wind. From there let the map follow it, fly beside it, or sit in its cockpit, with the
+  its card: where it comes from and goes to, a photo of it, type, height, speed, wind. From there let the map follow it, fly beside it, or sit in its cockpit, with the
   flight's real speed, height and direction on the screens. Esc goes one step back.
   This needs a server that knows the sky, see [The live sky](#the-live-sky); a plain copy of `docs/` does not show the button.
-- Press **⌘K** (Ctrl K) to find a flight: call sign or flight number, airline, type or registration, in Thai or English, even with
+- Press **⌘K** (Ctrl K) to find a flight: call sign or flight number, city, airline, type or registration, in Thai or English, even with
   the wrong keyboard layout on. Enter shows it, Shift Enter sits down in its cockpit.
+- Press "สนามบิน" for **Chiang Mai airport** in detail: runway, taxiways, stands and lights after the official charts, the terminal
+  and the towers, and who lands, stands and has just left. Behind the runway stands the real Doi Suthep.
+- Press "ดาวเทียม" for the **real ground**: mountains and a satellite picture as far as 460 km, also under the radar and outside the
+  cockpit. It can lie under the streets too.
+- Press "ระบบสุริยะ" for the **solar system**: the Sun, the Moon and the planets where they are, now or on any day from 1900 to 2100,
+  from outside and over Chiang Mai, with the real stars.
+- Switch each of these off on the page "ปลั๊กอิน".
 - Choose 2,000, 10,000 or 30,000 vehicles, and let time run 1, 3 or 8 times as fast.
 - Press the fps button for the details: frames a second, the time of the script and of the engine in one frame, a switch
   between WASM and JS, and one between WebGL and WebGPU where the browser has it.
@@ -28,7 +35,8 @@ The same choices work in the address:
 | Address | What it does |
 |---|---|
 | `#sky` | opens that page |
-| `?plugins=sky` | only these plugins, for this visit |
+| `?plugins=traffic,sky` | only these plugins, for this visit: `traffic`, `sky`, `airport`, `satellite`, `solar` |
+| `?photo=city` | the satellite picture under the streets as well |
 | `?cars=30000` | how many vehicles, 1 to 30,000 |
 | `?engine=js` | the JavaScript engine instead of WebAssembly |
 | `?gpu=webgpu` | three.js with WebGPU instead of WebGL |
@@ -41,8 +49,10 @@ The same choices work in the address:
 |---|---|
 | **Real** | Streets, one-way streets, street names, river, moat, parks, trees and city gates, from OpenStreetMap. The outlines of 117,289 buildings, from Overture Maps. |
 | **Real, when the live sky is on** | Aircraft that send ADS-B: position, height, speed, direction, call sign and type, from adsb.lol. One that no receiver hears is missing. Between two reports the engine works out where it is. In its real length for its type, larger from more than 5 km away, all with the same shape. Not for navigation. |
+| **Real** | The airport's runway, thresholds, stands and lights, from the Thai AIP of 24 December 2026; taxiways and building outlines, from OpenStreetMap. The mountains outside the city, from the Copernicus elevation model (one point per 50 m near the city, per 3.8 km at the rim), with a picture of Sentinel-2 on them. The places of Sun, Moon and planets, within 0.002° of NASA/JPL, and the stars. |
 | **Looked up** | Origin and destination, by the call sign, in the standing data of Virtual Radar Server, a list kept by volunteers that can be out of date; the photo, by the registration, on Wikimedia Commons. |
 | **Estimated** | The heights of the buildings. Most (107,838) are read from Google's Open Buildings 2.5D Temporal set, which estimates them from satellite pictures of 2023; 1,210 come with the outline or its number of floors; 8,241 have none and are drawn 4.5 m high. |
+| **Drawn by hand** | What the airport's buildings look like, after photographs; the grass; the colours of the planets, which are also drawn larger than life until one is near. |
 | **Made up** | Every vehicle, its colour, its trip and its speed, and how many there are of each kind. This is not the traffic of Chiang Mai, and it cannot tell you where the city is congested. |
 
 Gold buildings are temples and other places of worship. Vehicles are drawn larger than life so that they can be seen. They
@@ -68,6 +78,9 @@ plugins/        everything that moves. One folder each, with its own page, views
   traffic/      30,000 made-up vehicles     world.js  road graph, fleet     engine.ts → engine.wasm   ┐ the same program,
                                             pack.js   all of it as numbers  engine.js                 ┘ bit for bit
   sky/          the live aircraft           aircraft.js  cockpit.js  hud.js  card.js  find.js  engine.ts / engine.js  server.ts
+  airport/      Chiang Mai airport          ground.js  lights.js  buildings.js  terminal.js  airport.json
+  satellite/    the real ground             terrain.js  terrain.bin.gz  ground.jpg
+  solar/        Sun, Moon, planets, stars   scene.js  engine.js, which opens sky.box, a calculator that is not open source
 tools/          the map files from open data, and the web server
 docs/           the finished page, plain files
 ```
@@ -95,9 +108,13 @@ docs/           the finished page, plain files
 (`plugins/sky/engine.js`, the same program in `plugins/sky/engine.ts`) flies each aircraft on until the next report, leans it into its turn and
 writes its matrix. When a report disagrees with that, the difference melts away in a few seconds.
 
-- **[adsb.lol](https://www.adsb.lol/)** is asked at most once in 15 seconds for all visitors together (5 while somebody sits in a
-  cockpit and there are questions to spare), and not at all while nobody
-  looks. Without a key it answers 500 questions a day; near that limit the server asks more slowly. `SKY_KEY=...` sets a key.
+- **[adsb.lol](https://www.adsb.lol/)** is asked at most once in 15 seconds for all visitors together (more often while somebody sits
+  in a cockpit and there are questions to spare), and not at all while nobody looks. Without a key it answers 500 questions a day;
+  near that limit the server asks more slowly. `SKY_KEY=...` sets a key.
+- **A second source.** `SKY_SECOND=adsb.fi` adds [adsb.fi](https://adsb.fi/); of each aircraft the newest report counts. Its terms allow
+  personal, non-commercial use only, so it is off until you say so.
+- **Where a flight goes** is looked up by the server (`plugins/sky/routes.ts`) and shown only when the aircraft is where that route would
+  have it. The photo is asked for by the visitor's browser (`plugins/sky/photo.js`).
 - **The cockpit** (`plugins/sky/cockpit.glb`) is a flight deck of no real maker, made for this page in Blender. The camera hangs on the matrix the engine wrote for that
   aircraft. How far it leans is worked out from its turn and speed; the position of the throttles is only for show.
 - **The head-up display** (`plugins/sky/hud.js`) is drawn in every frame. Its numbers are what the aircraft sends about itself: speeds,
@@ -108,7 +125,7 @@ writes its matrix. When a report disagrees with that, the difference melts away 
 ## Check it
 
 ```sh
-bun run check      # the one-way arrows, the plugins, the aircraft, the search, then engine.js against engine.wasm
+bun run check      # the plugins, the aircraft, the search, the ground, the solar system, then engine.js against engine.wasm
 bun run mutants    # does the check notice a wrong engine?
 bun run bench      # how long one frame takes in each engine (several minutes)
 ```
@@ -161,9 +178,13 @@ The four numbers are south, west, north and east (Overture wants west, south, ea
 the origin `LAT, LON` in `make-city.py` and `make-buildings.py`, the tile list in `heights.py`, and `OLD_CITY_M` in
 `plugins/traffic/world.js`.
 
+The other data have a script of their own in `tools/`, which says where they come from: `make-region.py` (borders, rivers, towns),
+`make-airport.py`, `make-satellite.py` and `make-terrain.py` (the picture and the mountains), `make-stars.py`.
+
 ## Licences
 
-- **Code:** MIT, see [LICENSE](LICENSE).
+- **Code:** MIT, see [LICENSE](LICENSE). One file is not open source: `plugins/solar/sky.box`, the calculator of the solar system.
+- **The ground:** Copernicus elevation model and Sentinel-2, free with credit.
 - **Map data** (`city.json` and `buildings.bin`): Open Database License 1.0. © OpenStreetMap contributors, Overture Maps
   Foundation, Google Open Buildings. Keep the credit when you use the data, the page or a picture of it.
 - **Libraries and font:** three.js (MIT), Lucide (ISC), IBM Plex Sans Thai (SIL Open Font License).
