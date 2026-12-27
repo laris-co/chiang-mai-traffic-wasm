@@ -33,8 +33,8 @@ export default async function traffic(host) {
       <p class="note">เราประเมินเอง ไม่ใช่ตัวเลขที่วัดจริง</p></section>
     <section><h2>ความเร็วของเวลา</h2><div class="seg speed" role="group" aria-label="ความเร็วของเวลา"><button data-speed="1">1 เท่า</button><button data-speed="3">3 เท่า</button><button data-speed="8">8 เท่า</button></div></section>`;
   const credit = host.credit("<b>รถทั้งหมดเป็นรถสมมติ</b> · "); credit.parentNode.prepend(credit);
-  host.fact("สมมติ", "รถทุกคัน เส้นทาง และความเร็ว รถวาดใหญ่กว่าจริง ไม่มีไฟแดง และรถไม่หลบกัน");
-  host.fact("ประมาณ", "รถมากน้อยในแต่ละชั่วโมง เราประเมินเองจากเวลาไปเรียน ไปทำงาน กลับบ้าน และวันหยุด");
+  host.fact("สมมติ", "รถทุกคัน วาดใหญ่กว่าจริง ไม่มีไฟแดง และไม่หลบกัน");
+  host.fact("ประมาณ", "รถมากน้อยแต่ละชั่วโมง เราประเมินเอง");
 
   // ---------- the world: road graph, and where trips may end (world.js)
   let seed = 373;

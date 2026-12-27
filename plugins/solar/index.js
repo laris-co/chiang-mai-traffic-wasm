@@ -139,7 +139,7 @@ export default function solar(host) {
     const on = atHome() && here, w = on ? (Math.atan(Math.tan((eye.fov * Math.PI) / 360) * (stage.clientWidth / stage.clientHeight)) * 180) / Math.PI : 0, p = (a) => `${(140 * Math.sin((a * Math.PI) / 180)).toFixed(0)} ${(-140 * Math.cos((a * Math.PI) / 180)).toFixed(0)}`, d = on ? `M0 0L${p(eye.yaw - w)}A140 140 0 ${w > 90 ? 1 : 0} 1 ${p(eye.yaw + w)}Z` : "M0 0"; if (d !== coned) cone.setAttribute("d", (coned = d));
   }
   let last = 0; host.draw((time) => { if (!page.hidden) wedge(); if (atHome()) return here?.draw(stage.clientWidth, stage.clientHeight); if (!mine() || !space) return; const dt = Math.min(0.05, (time - last) / 1000 || 0); last = time; space.draw(host.stage.clientWidth, host.stage.clientHeight, dt, chosen); host.over(space.scene, space.eye); });
-  host.fact("จริง", "ดวงอาทิตย์ ดวงจันทร์ ดาวเคราะห์ และดาวฤกษ์ อยู่บนฟ้าตรงที่อยู่จริง ต่างจากของ NASA/JPL ไม่เกิน 0.01°");
+  host.fact("จริง", "ที่อยู่ของดวงอาทิตย์ ดวงจันทร์ และดาว");
   paintSpeed(); paint(true);
   Object.defineProperties(host.expose, Object.getOwnPropertyDescriptors({ get sky() { return sky; }, get space() { return space; }, get here() { return here; }, eye, get t() { return t; }, set t(v) { show(v); }, run, now, pick, get chosen() { return chosen; }, get rise() { return rise; } }));
   return () => space?.end();

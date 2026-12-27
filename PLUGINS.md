@@ -77,7 +77,7 @@ Metres everywhere: x to the east, y up, z to the south, (0, 0) the middle of the
 | `bar(html, icons)` | a second row of buttons (`<div class="choice">`), set `hidden` on what it gives |
 | `label(class, x, y, z, keep)` | a name in the picture; `keep`: no gate name may cover it |
 | `painted(geometry, colour, order)` | something flat on the ground. Order: ground 0, map 1, parks 2, water 3, small roads 4, main roads 5, arrows 6, a route 7 |
-| `hint(text)`, `credit(html)`, `meter(html)`, `fact(kind, html)` | the dark line at the lower edge; the credit line; lines behind the fps button; a line on the page "ข้อมูล" that says what is real, estimated or made up |
+| `hint(text)`, `credit(html)`, `meter(html)`, `fact(kind, html)` | the dark line at the lower edge; the credit line; lines behind the fps button; a few words on the page "ข้อมูล" that say what is `จริง` (real), `ประมาณ` (estimated), `ค้นมา` (looked up) or `สมมติ` (made up); all of one kind stand in one row |
 | `step(fn)` | every frame, first: `fn(seconds, now)`, at most 0.05 s. Move things here |
 | `draw(fn)` | every frame, when the camera is in its place: `fn(now)`. Put what is drawn in its place here |
 | `over(scene, camera)` | from `draw`: a second scene on top of this picture |

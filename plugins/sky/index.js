@@ -138,7 +138,7 @@ export default async function sky(host) {
       if (first && r.status === 404) { host.missing("หน้านี้ยังแสดงเครื่องบินไม่ได้ เพราะต้องมีเซิร์ฟเวอร์ช่วยรับข้อมูล"); if (location.hash === "#sky") host.open("plugins"); return; }   // a page of plain files, like GitHub Pages
       if (!r.ok) throw new Error("เซิร์ฟเวอร์ตอบ " + r.status); const d = await r.json(); if (!Array.isArray(d.planes)) throw new Error("no list");
       const due = Math.max(2, Math.min(d.next + 0.3, 300)) + 0.5; for (const p of d.planes) air.report(p, due); if (d.old != null) okAt = performance.now() - d.old * 1000; wait = Math.max(d.next + 0.3, mine() || host.ask("sky wanted")?.() ? 0 : 45);   // over the city alone one report in 45 s will do: the questions of a day are few
-      if (first) { first = false; host.fact("จริง", "เครื่องบินที่ส่งสัญญาณ ADS-B อยู่ตอนนี้ ตำแหน่ง ความสูง และความเร็ว"); host.fact("ค้นมา", "ต้นทาง ปลายทาง และรูปของเครื่อง จากรหัสเที่ยวบินและทะเบียน อาจไม่ตรงกับวันนี้"); host.ready(); refresh(); }
+      if (first) { first = false; host.fact("จริง", "เครื่องบินที่ส่ง ADS-B ตอนนี้"); host.fact("ค้นมา", "ต้นทาง ปลายทาง และรูปเครื่องบิน อาจไม่ตรงกับวันนี้"); host.ready(); refresh(); }
       if (String(d.sources) !== from) name(d.sources || []);
     } catch (e) { if (!host.alive()) return; if (first) host.missing("ยังไม่ได้ข้อมูลเครื่องบิน กำลังลองใหม่ (" + (e.message || e) + ")"); }
     air.sift(okAt);

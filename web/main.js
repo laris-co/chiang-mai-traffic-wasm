@@ -138,7 +138,16 @@ if (city.trees.length) {
 // ---------- the names on the map: the old city from far, its five gates from near
 const named = (cls, text, x, y, z) => { const el = document.createElement("div"); el.className = cls; el.textContent = text; const o = new CSS2DObject(el); o.position.set(x, y, z); scene.add(o); return o; };
 const oldCity = named("l-old", "เมืองเก่า", 0, 60, 0);
-const gates = city.gates.map((g) => named("l-gate", g.n, g.at[0] * 0.92, 20, g.at[1] * 0.92));
+const gates = city.gates.map((g) => Object.assign(named("l-gate", g.n, g.at[0] * 0.92, 20, g.at[1] * 0.92), { at: g.at, side: Math.abs(g.at[0]) > Math.abs(g.at[1]) ? (g.at[0] > 0 ? "ตะวันออก" : "ตะวันตก") : g.at[1] > 0 ? "ใต้" : "เหนือ" }));
+// A tap on a name goes there: to the gate from the side one is on, and the name says on which side of the old city it stands
+const nameAt = (x, y) => (host.still ? null : [...gates, oldCity].find((o) => { if (!o.visible || o.element.classList.contains("hid")) return false; const r = o.element.getBoundingClientRect(); return r.width && x >= r.left - 6 && x <= r.right + 6 && y >= r.top - 8 && y <= r.bottom + 8; }) || null);
+function visit(o) {
+  host.rest(); for (const g of gates) g.element.querySelector("small")?.remove(); if (o === oldCity) { flight = VIEWS.old(); return; }
+  o.element.append(Object.assign(document.createElement("small"), { textContent: "ประตูเมืองด้าน" + o.side }));
+  const target = new THREE.Vector3(o.at[0], 0, o.at[1]), off = camera.position.clone().sub(controls.target).setY(0); if (off.length() < 1) off.copy(target); flight = { target, pos: off.setLength(430 * wide()).setY(270 * wide()).add(target) };
+}
+let hot = null;   // the name under the mouse
+const tap = (x, y, click) => { const o = nameAt(x, y), now = click ? null : o; if (now !== hot) { hot?.element.classList.remove("hot"); now?.element.classList.add("hot"); hot = now; } if (!o) return host.tap(x, y, click); if (click) visit(o); return true; };
 const P3 = new THREE.Vector3();
 let tidyAt = -1e9;
 function tidy(now, far) {   // the gate names never cover each other, nor a label that a plugin wants to keep
@@ -213,9 +222,9 @@ $("#version").textContent = "v" + CALVER;   // always in sight: which build is t
 
 // ---------- the pointer: a tap goes to the plugins, a drag to the camera or, where the view wants it, to the view
 let hoverAt = null, downAt = null, lastAt = null, dragging = false;   // a hover is looked up once a frame at most: a mouse reports far more often than that
-const hover = (e) => { if (e.pointerType === "touch") return; if (!hoverAt) requestAnimationFrame(() => { const [x, y] = hoverAt; hoverAt = null; if (!dragging) canvas.style.cursor = host.tap(x, y, false) ? "pointer" : "grab"; }); hoverAt = [e.clientX, e.clientY]; };
+const hover = (e) => { if (e.pointerType === "touch") return; if (!hoverAt) requestAnimationFrame(() => { const [x, y] = hoverAt; hoverAt = null; if (!dragging) canvas.style.cursor = tap(x, y, false) ? "pointer" : "grab"; }); hoverAt = [e.clientX, e.clientY]; };
 canvas.addEventListener("pointerdown", (e) => { canvas.setPointerCapture(e.pointerId); flight = null; host.touch(); if (!e.isPrimary) { downAt = null; return; } lastAt = [e.clientX, e.clientY]; downAt = e.button ? null : lastAt; dragging = true; });
-canvas.addEventListener("pointerup", (e) => { if (!e.isPrimary) return; dragging = false; if (!downAt) return; const still = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 7; downAt = null; if (still) host.tap(e.clientX, e.clientY, true); hover(e); });
+canvas.addEventListener("pointerup", (e) => { if (!e.isPrimary) return; dragging = false; if (!downAt) return; const still = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 7; downAt = null; if (still) tap(e.clientX, e.clientY, true); hover(e); });
 canvas.addEventListener("pointercancel", () => { dragging = false; downAt = null; });
 canvas.addEventListener("pointermove", (e) => { if (!e.isPrimary) return; if (!dragging) return hover(e); canvas.style.cursor = "grabbing"; host.drag(e.clientX - lastAt[0], e.clientY - lastAt[1]); lastAt = [e.clientX, e.clientY]; });
 canvas.addEventListener("wheel", () => { flight = null; host.touch(); }, { passive: true });

@@ -121,7 +121,7 @@ export default async function sun(host) {
     if (late && restAt && performance.now() > restAt && mode === "shade" && !playing) { const roofs = late; late = null; restAt = 0; colours((i, c) => { if (roofs[i]) c.multiplyScalar(0.5); }); }   // the houses that stand in the shade of others, when the Sun stands still
   });
   host.every(20000, () => { if (live && on()) set(Date.now(), true); }); host.listen(window, "keydown", (e) => { if (e.key === "Escape" && !e.defaultPrevented && home() && spot) { close(); hint(); } });
-  host.fact("จริง", "เงาของอาคารและภูเขา ตามที่อยู่จริงของดวงอาทิตย์"); host.fact("เฉลี่ยสิบปี", "แรงแดดรายชั่วโมงของเชียงใหม่ จากดาวเทียมของ NASA (POWER) ปี 2016–2025");
+  host.fact("จริง", "ทิศและความยาวของเงา"); host.fact("ประมาณ", "แรงแดด เฉลี่ยสิบปี (NASA)");
   credit.hidden = true; paint();
   Object.assign(host.expose, { ask, bring, set, choose, look, run, cols, rows, cell, nasa }); Object.defineProperties(host.expose, Object.getOwnPropertyDescriptors({ get t() { return t; }, get mode() { return mode; }, get got() { return heat.got; }, get spot() { return spot; }, get busy() { return busy || heat.busy; }, get wrong() { return wrong; }, get ends() { return ends; } }));
   return () => { helper?.terminate(); colours(null); dark?.x.dispose(); warm?.x.dispose(); };

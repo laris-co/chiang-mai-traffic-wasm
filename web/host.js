@@ -113,7 +113,10 @@ export function makeHost({ world, at, folder, store, title, version = "", icons 
       bar(html, pictures) { const b = put("bar", html); fill(b, pictures); r.bars.append(b); return b; },
       hint(text) { if (!alive() || hints.get(id) === (text || "")) return; hints.set(id, text || ""); paint(); },
       credit(html) { const s = document.createElement("span"); s.className = "by"; s.innerHTML = html; at.credit.append(s); undo(() => s.remove()); return s; },
-      fact(kind, html) { const d = document.createElement("div"); d.innerHTML = `<dt>${kind}</dt><dd>${html}</dd>`; at.facts.append(d); undo(() => d.remove()); return d; },
+      fact(kind, html) {   // short: all that is of one kind stands in one row
+        const row = [...at.facts.children].find((d) => d.dataset.kind === kind) || Object.assign(document.createElement("div"), { innerHTML: `<dt>${kind}</dt><dd></dd>` }), s = document.createElement("span"); row.dataset.kind = kind; s.innerHTML = html; row.lastChild.append(s); if (!row.isConnected) at.facts.append(row);
+        undo(() => { s.remove(); if (!row.lastChild.childElementCount) row.remove(); }); return s;
+      },
       meter(html, pictures) { const d = put("more", html); fill(d, pictures); at.meter.append(d); undo(() => d.remove()); return d; },
       fill, svg, lit,
       step: (fn) => join(steps, fn), draw: (fn) => join(draws, fn), pick: (fn) => join(picks, fn),
@@ -210,6 +213,7 @@ export function makeHost({ world, at, folder, store, title, version = "", icons 
   // The picture cannot be drawn: whose thing is it? The one without which it can be drawn is switched off
   function drawn(draw, by) { try { draw(); } catch (e) { if (by) return broken(by, e); for (const r of [...running.values()].reverse()) { r.group.visible = false; try { draw(); return broken(r.id, e); } catch { r.group.visible = true; } } throw e; } }
   return {
+    rest() { if (view?.move && mode?.views[0]) go(mode.views[0]); },   // the view that goes along with something ends: the page wants the camera for itself
     drawn, API, addPage, open, go, load, startAll, start, stop, turn, switches, tap, paint, known, running, keeps,
     addView: (v) => { v.button = button(v.icon, v.name); v.button.onclick = () => go(v.id); v.users = new Set(); views.set(v.id, v); },
     step: (dt, now) => all(steps, dt, now), draw: (now) => all(draws, now), move: (dt, now) => Boolean(view?.move && guard(view.owner, () => view.move(dt, now))),
