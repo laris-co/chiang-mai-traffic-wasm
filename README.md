@@ -23,7 +23,8 @@ result, bit for bit.
 - Press "สนามบิน" for **Chiang Mai airport** in detail: runway, taxiways, stands and lights after the official charts, the terminal
   and the towers, who lands, who has just left, and who stands at which gate (that is a guess: receivers do not see behind the terminal). Behind the runway stands the real Doi Suthep.
 - Press "วัด" for **four temples, scanned as they stand there**: Viharn Lai Kham at Wat Phra Singh, the great chedi of Wat Chedi Luang, the elephant chedi of Wat
-  Chiang Man, and Wat Phra That Doi Suthep on its mountain, with the whole city below. Drag to walk round one, tap a place on it to go up to it, Esc goes one step back.
+  Chiang Man, and Wat Phra That Doi Suthep on its mountain, with the whole city below. Drag to walk round one, tap a place on it to go up to it, Esc goes one step back. The page says how long the shadow of the
+  temple is at that moment, and where it points.
 - Press "ดาวเทียม" for the **real ground**: mountains and a satellite picture as far as 460 km, also under the radar and outside the
   cockpit. It can lie under the streets too.
 - Press "แดดและเงา" for **sun and shade**: the shadow of every building and of the mountains at any time of any day, and how much light every roof

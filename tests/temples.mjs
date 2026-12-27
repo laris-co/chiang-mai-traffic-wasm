@@ -7,6 +7,8 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { readBuildings } from "../web/buildings.js";
 import { makeGround, readHeights } from "../plugins/satellite/terrain.js";
 import { dress, makeModels, tops } from "../plugins/temples/models.js";
+import { shadowOf } from "../plugins/temples/shadow.js";
+import { sunAt } from "../plugins/sun/sun.js";
 let bad = 0; const check = (ok, text) => { if (!ok) bad++; console.log((ok ? "PASS  " : "FAIL  ") + text); }, at = (f) => new URL("../" + f, import.meta.url), file = (f) => readFileSync(at(f)), json = (f) => JSON.parse(file(f)), n0 = (v) => Math.round(v).toLocaleString("en-US");
 const list = json("plugins/temples/temples.json"), [X0, Z0, X1, Z1] = json("web/city.json").box, by = (id) => list.find((t) => t.id === id), inside = (p, x, z) => { let s = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > z !== p[j][1] > z && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) s = !s; return s; };
 
@@ -121,6 +123,13 @@ console.warn = quiet;
     const right = d.y === under + (t.raise || 0), same = g.positions.every((v, k) => v === was[k]); m.end();
     check(n > 500 && over / n < 0.005 && worst < 1.5 && all / n < 0.15 && right && same && (t.raise || 0) <= 12, `${every === 1 ? "computer" : "phone   "}: Doi Suthep stands ${n0(d.y + about.base)} m above the sea, ${t.raise || 0} m higher than the land has it; within ${COURT} m of the chedi the land lies over ${((100 * over) / n).toFixed(1)} percent of the scan, further out over ${((100 * court) / n).toFixed(1)}, where trees and slope meet`);
   }
+}
+// ---------- the shadow on the page: the same Sun as in the plugin "sun", which is compared with JPL
+{
+  const t = by("chedi-luang"), LAT = 18.7883 - t.at[1] / 110640, LON = 98.9859 + t.at[0] / (111320 * Math.cos((18.7883 * Math.PI) / 180)); let far = 0, turn = 0, up = 0, down = 0;
+  for (let k = 0; k < 24 * 73; k++) { const ms = Date.UTC(2026, 0, 1) + k * 5 * 36e5, s = shadowOf(t.high, ms, LAT, LON), q = sunAt(ms, LAT, LON); if (q.alt < 1) { down += !s.up; if (s.up) far = 9; continue; } up++; far = Math.max(far, Math.abs(s.metres * Math.tan((q.alt * Math.PI) / 180) - t.high) / (1 + 0.5 * Math.tan((q.alt * Math.PI) / 180))); turn = Math.max(turn, Math.abs(((s.bearing - q.az - 180 + 900) % 360) - 180)); }
+  const noon = shadowOf(41.5, Date.UTC(2026, 11, 27, 5, 25), LAT, LON), six = shadowOf(41.5, Date.UTC(2026, 11, 27, 10, 30), LAT, LON), night = shadowOf(41.5, Date.UTC(2026, 11, 27, 16), LAT, LON);
+  check(far <= 1 && turn <= 0.51 && up > 700 && down > 700 && noon.towards === "เหนือ" && six.towards === "ตะวันออกเฉียงเหนือ" && six.metres > 400 && !night.up && !night.early && shadowOf(41.5, Date.UTC(2026, 11, 27, 22), LAT, LON).early, `the shadow of Chedi Luang: ${noon.metres} m to the north at noon in December, ${six.metres} m to the north-east at half past five, none at night; ${up} moments of a year agree with the plugin "sun"`);
 }
 if (waiting) console.log(`WAIT  ${waiting} of the ${list.length * 2} models are stand-ins, simple shapes of the right size: the scans are not here yet`);
 console.log(bad ? `${bad} FAILED` : "TEMPLES: ALL PASSED"); process.exit(bad ? 1 : 0);

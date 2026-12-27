@@ -9,6 +9,7 @@
 import { Raycaster, Vector2, Vector3 } from "three";
 import { Map as Whole, Mountain } from "lucide";
 import { makeModels } from "./models.js";
+import { shadowOf } from "./shadow.js";
 
 const RAD = Math.PI / 180, LEAST = 7;   // LEAST: metres, how near one may come to a temple. The map itself lets nobody nearer than 40 m to what one looks at
 const CHEDI = [["path", { d: "M12 2v4" }], ["path", { d: "M9 13c0-3 2.2-4 3-7 .8 3 3 4 3 7" }], ["path", { d: "M7 13h10v4H7z" }], ["path", { d: "M4 17h16v5H4z" }]], VIHARN = [["path", { d: "m12 3 5 5H7z" }], ["path", { d: "m7 8-4 6h18l-4-6" }], ["path", { d: "M6 14v7h12v-7" }], ["path", { d: "M10 21v-4h4v4" }]];
@@ -22,7 +23,7 @@ export default async function temples(host) {
 
   page.innerHTML = `
     <header><h1>วัด</h1><p class="lead">วัดสี่แห่ง สแกนจากของจริงเป็นสามมิติ วางตรงที่ตั้งจริงบนแผนที่ เดินดูรอบ ๆ ได้</p></header>
-    <ul class="temples">${list.map((t) => `<li><button data-temple="${t.id}"><b>${clean(t.name)}</b><span>${clean(t.about)}</span><em hidden></em></button>
+    <ul class="temples">${list.map((t) => `<li><button data-temple="${t.id}"><b>${clean(t.name)}</b><span>${clean(t.about)}</span><em hidden></em></button><p class="now" hidden></p>
       <p>แบบสามมิติ “${link(t.credit.url, t.credit.title)}” โดย ${clean(t.credit.author)} · ${link(t.credit.licenceUrl, t.credit.licence)} · ดัดแปลง: ${clean(t.credit.changes)}</p></li>`).join("")}</ul>
     <section><h2>จริงแค่ไหน</h2><p class="note">รูปทรงและสีมาจากภาพถ่ายของวัดจริง แบบเผยแพร่ระหว่างปี 2560 ถึง 2564 วัดวันนี้อาจต่างไปบ้าง ลดรายละเอียดลงให้เปิดได้เร็ว จึงหยาบกว่าต้นฉบับ แสงและเงาบนผิววัดเป็นของวันที่ถ่าย อาคารรอบ ๆ ยังเป็นกล่องสีทองตามผังจริง ส่วนหน้า “แดดและเงา” ยังคิดเงาจากผังอาคารเดิม ไม่ใช่จากแบบสแกน</p></section>`;
   const rows = new Map(all.map((t) => [t, page.querySelector(`[data-temple="${t.id}"]`)]));
@@ -42,12 +43,17 @@ export default async function temples(host) {
   function sharp() {   // the map draws nothing that is nearer than 5 m. Before a wall that is too far
     const d = away(), n = Math.min(2.9, Math.max(0.9, d / 16)); if (d < 300 && Math.abs(n / camera.near - 1) > 0.1) { camera.near = n; camera.updateProjectionMatrix(); }
   }
-  function look(t) { if (t.y === null) { host.go("temple-all"); lost = t; return paint(); } lead = t; close = false; t.tries = t.next = 0; controls.minDistance = LEAST; fly(stand(t)); paint(); rows.get(t).parentNode.scrollIntoView({ block: "nearest" });
+  function look(t) { if (t.y === null) { host.go("temple-all"); lost = t; return paint(); } lead = t; close = false; t.tries = t.next = 0; controls.minDistance = LEAST; fly(stand(t)); paint(); shade(); rows.get(t).parentNode.scrollIntoView({ block: "nearest" });
     host.later(0, () => t.button?.scrollIntoView({ block: "nearest", inline: "nearest" })); }   // on a phone the row of buttons is longer than the screen
   function approach(p) {   // up to the place that was tapped, from the side one is on, two thirds of the way
     const off = camera.position.clone().sub(p), d = Math.max(LEAST + 2, off.length() * 0.35); off.normalize(); if (off.y < 0.12) off.setY(0.12).normalize(); close = true; fly({ target: p, pos: off.multiplyScalar(d).add(p) }); paint();
   }
-  const leave = () => { lead = goal = null; close = false; paint(); };
+  // How long the shadow of the temple one looks at is now, or at the moment that the map shows
+  function shade() {
+    for (const [t, b] of rows) { const p = b.nextElementSibling, s = t === lead && t.on === "city" && shadowOf(t.high, host.now(), ...map.latLon(...t.at)); p.hidden = !s; if (s) { const text = s.up ? `เงาตอนนี้ยาว${s.metres > 1000 ? "กว่า 1 กม." : ` ${s.metres} ม.`} ทอดไปทางทิศ${s.towards} (คิดบนพื้นราบ)` : s.early ? "ดวงอาทิตย์ยังไม่ขึ้น จึงยังไม่มีเงา" : "ตะวันตกแล้ว จึงไม่มีเงา"; if (p.textContent !== text) p.textContent = text; } }
+  }
+  host.every(2000, shade);
+  const leave = () => { lead = goal = null; close = false; paint(); shade(); };
   host.view({ id: "temple-all", name: "ทุกวัด", icon: Whole, leave, enter() { lost = null; fly(everywhere()); paint(); } });
   for (const t of all) t.button = host.view({ id: "temple-" + t.id, name: t.short, icon: ICONS[t.id] || CHEDI, leave, move: () => false, touch() { goal = null; if (!taught) { taught = true; paint(); } }, enter: () => look(t) })?.button;   // with a move() the hand turns round what one looks at
   for (const [t, b] of rows) b.onclick = () => host.go("temple-" + t.id);
