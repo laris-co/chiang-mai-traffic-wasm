@@ -1,12 +1,12 @@
 /* The live sky: its list, its search, its card and what floats over the map. Colours and buttons come from the page. */
 #sky-glass { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
-#sky-list { list-style: none; padding: 0; margin-top: 10px; }
+#page #sky-list { list-style: none; padding: 0; margin: -12px 0 0; }
 #sky-list li + li { margin-top: 0; }
 #sky-list button { display: grid; grid-template-columns: 1fr auto; width: 100%; min-height: 44px; text-align: left; padding: 6px 10px; border: 0; border-top: 1px solid var(--rule); background: none; line-height: 1.4; font-variant-numeric: tabular-nums; }
 #sky-list button:hover { background: var(--pale); } #sky-list button.on { background: var(--pale); box-shadow: inset 0 0 0 2px var(--blue); border-radius: 8px; }
 #sky-list b { color: var(--ink); } #sky-list i { font-style: normal; } #sky-list span { grid-column: 1 / -1; font-size: 14px; }
 
-.sky-find { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 12px; padding: 0 12px; border: 1.5px solid var(--rule); border-radius: 12px; background: #fff; color: var(--grey); text-align: left; }
+.sky-find { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px; border: 1.5px solid var(--rule); border-radius: 12px; background: #fff; color: var(--grey); text-align: left; }
 .sky-find:hover { border-color: var(--main); color: var(--ink); }
 .sky-find kbd { margin-left: auto; }
 kbd { font: inherit; font-size: 13px; line-height: 1; padding: 4px 7px; border-radius: 6px; background: var(--pale); color: var(--ink); }
@@ -49,7 +49,9 @@ kbd { font: inherit; font-size: 13px; line-height: 1; padding: 4px 7px; border-r
 .l-plane b { font-size: 14px; margin-right: 6px; } .l-plane span { color: var(--grey); font-variant-numeric: tabular-nums; }
 .l-plane.on { box-shadow: 0 0 0 3px var(--blue); }
 .l-plane.short span { display: none; }   /* from the cockpit only the names: the display already fills the glass */
-.l-ring { font-size: 12px; font-weight: 600; color: #8fc3d2; } .l-town { font-size: 13px; font-weight: 600; color: #c9dde3; } .l-home { font-size: 14px; font-weight: 700; color: #fff; }
+.l-ring { font-size: 12px; font-weight: 600; color: #a5d3e0; } .l-ring, .l-town, .l-peak, .l-airport { white-space: nowrap; text-shadow: 0 0 3px #0d252d, 0 0 6px #0d252d, 0 1px 2px #0d252d; }
+.l-town { font-size: 13px; font-weight: 600; color: #e6f0f2; } .l-town.s1 { font-size: 15px; } .l-town.s3 { font-size: 12px; font-weight: 400; } .l-peak { font-size: 11px; color: #d9e6d2; text-align: center; line-height: 1.25; } .l-peak::before { content: "▲"; display: block; font-size: 9px; } .l-peak small { display: block; font-size: 10px; opacity: .85; }
+.l-airport { font-size: 11px; font-weight: 700; line-height: 1; padding: 3px 5px; border-radius: 4px; background: #ffd166; color: #14201F; text-shadow: none; } .l-airport.s2, .l-airport.s3 { background: #a5d3e0; }
 @media (max-width: 480px) { .l-plane:not(.on) span { display: none; } }
 @media (max-width: 1240px) {   /* a small laptop or a tablet: the photo beside the facts, and only the first eight of those */
   #sky-card, #sky-card:has(#sky-card-photo[hidden]) { grid-template-columns: 190px minmax(0, 1fr); gap: 10px 20px; bottom: 58px; } #sky-card-route { padding-right: 44px; }

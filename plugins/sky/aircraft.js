@@ -3,9 +3,10 @@
 import * as THREE from "three";
 import { MOST, IN_SIZE } from "./engine.js";
 import { oneShape } from "./plane.js";
+import { drawRegion } from "./region.js";
 
 const BLUE = 0x2b7de9, LAND = 0xb3c6a4, DARK = 0x14343f;
-const RINGS = [50, 100, 200, 400], TOWNS = [["ลำปาง", 18.2888, 99.4908], ["เชียงราย", 19.9105, 99.8406], ["แม่ฮ่องสอน", 19.302, 97.9654], ["พะเยา", 19.1665, 99.9019], ["แพร่", 18.1446, 100.1403], ["น่าน", 18.7756, 100.773]];
+const RINGS = [50, 100, 200, 400]; // kilometres
 const commas = (n) => Math.round(n).toLocaleString("en-US");
 
 // onList(planes, seconds since the last answer): for the page. home: where "far away" is counted from
@@ -23,12 +24,11 @@ export function makeAircraft({ host, engine, onList, onGone }) {
   for (let k = -90; k <= 90; k++) gp.push(k * 5000, 0, -450000, k * 5000, 0, 450000, -450000, 0, k * 5000, 450000, 0, k * 5000);
   grid.setAttribute("position", new THREE.Float32BufferAttribute(gp, 3));
   const net = new THREE.LineSegments(grid, new THREE.LineBasicMaterial({ color: 0x96ab88, depthTest: false, depthWrite: false })); net.renderOrder = -11.5; wide.add(net);
-  for (const km of RINGS) flat(new THREE.RingGeometry(km * 1000 - km * 6, km * 1000 + km * 6, 128), 0x3f7382, -1);
-  const signs = [];
-  const put = (cls, text, x, z) => { const o = label(cls, x, 0, z); o.element.textContent = text; o.visible = false; wide.add(o); signs.push(o); };
-  for (const km of RINGS) put("l-ring", km + " กม.", 0, km * 1000);
-  for (const [n, lat, lon] of TOWNS) put("l-town", n, ...xy(lat, lon));
-  put("l-ring", "เหนือ", 0, -112000); put("l-ring", "ตะวันออก", 118000, 0); put("l-ring", "ตะวันตก", -118000, 0); put("l-home", "เชียงใหม่", 0, 9000);
+  // Rings with their distance, and the land itself: borders, rivers, towns (region.js). They lie on top of whatever ground there is
+  const rings = new THREE.Group(); wide.add(rings);
+  for (const km of RINGS) { const m = new THREE.Mesh(new THREE.RingGeometry(km * 1000 - km * 5, km * 1000 + km * 5, 160).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x8fc3d2, transparent: true, opacity: 0.4, depthTest: false, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.renderOrder = 10; rings.add(m); }
+  const signs = RINGS.map((km) => { const o = label("l-ring", 0, 0, km * 1000); o.element.textContent = km + " กม."; o.visible = false; return { o, rank: 0, from: km * 9000 }; });
+  drawRegion(host, rings).then((names) => { signs.push(...names); }, (e) => console.warn("region.json: " + (e.message || e)));
 
   const planes = new Map(), slots = new Array(MOST).fill(null);   // by its 24-bit address; by its number in the engine
   const SKY = scene.background.getHex(); let high = false, ms = 0;
@@ -64,6 +64,12 @@ export function makeAircraft({ host, engine, onList, onGone }) {
       const hit = V.z > 1 || kept.some((k) => Math.abs(k[0] - x) < (k[2] + W) / 2 && Math.abs(k[1] - y) < (k[3] + H) / 2);
       e.classList.toggle("hid", hit); if (!hit) kept.push([x, y, W, H]);
     }
+    const far = camera.position.distanceTo(controls.target);
+    for (const n of signs) {   // then the names on the ground, where there is room left
+      const o = n.o, e = o.element; o.visible = high && !inside && far < n.from; if (!o.visible) continue;
+      V.copy(o.position).project(camera); const x = (V.x * w) / 2, y = (-V.y * h) / 2, W = (e.offsetWidth || 60) + 8, H = (e.offsetHeight || 20) + 4, out = V.z > 1 || Math.abs(x) > w / 2 || Math.abs(y) > h / 2;
+      const hit = out || kept.some((k) => Math.abs(k[0] - x) < (k[2] + W) / 2 && Math.abs(k[1] - y) < (k[3] + H) / 2); e.classList.toggle("hid", hit); if (!hit) kept.push([x, y, W, H]);
+    }
   }
   // First everything flies on: before the camera moves. In real time: an aircraft does not fly 3 times as fast when the traffic does
   function step() {
@@ -77,7 +83,8 @@ export function makeAircraft({ host, engine, onList, onGone }) {
     const t = now(), s = S(), far = camera.position.distanceTo(controls.target), inside = how === "seat", w = host.stage.clientWidth, h = host.stage.clientHeight;
     mesh.count = top; mesh.visible = top > 0; if (top) { mesh.instanceMatrix.array.set(s.MAT.subarray(0, top * 16)); if (inside && lead) mesh.instanceMatrix.array.fill(0, lead.slot * 16, lead.slot * 16 + 16); mesh.instanceMatrix.needsUpdate = true; }
     const up = !inside && far > 26000; wide.visible = up || Boolean(lead && how); map.ground.visible = !wide.visible;   // from far up a dark ground, as on a radar screen: white aircraft show on it
-    if (up !== high) { high = up; disc.material.color.set(up ? DARK : LAND); scene.background.set(up ? 0x0d252d : SKY); net.visible = !up; for (const o of signs) o.visible = up; for (const l of [poles, tails]) l.material.color.set(up ? 0x7cc4ff : BLUE); }
+    if (up !== high) { high = up; disc.material.color.set(up ? DARK : LAND); scene.background.set(up ? 0x0d252d : SKY); rings.visible = up; for (const l of [poles, tails]) l.material.color.set(up ? 0x7cc4ff : BLUE); }
+    net.visible = !up && !host.ask("photo ground");   // where the ground is a picture, one sees how fast one flies without lines
     poles.visible = tails.visible = Boolean(how) && !inside;
     const g = poles.geometry.attributes.position; let n = 0;
     for (const a of planes.values()) { const i = a.slot * 3; a.tag.position.fromArray(s.POS, i); g.setXYZ(n++, s.POS[i], s.POS[i + 1], s.POS[i + 2]); g.setXYZ(n++, s.POS[i], 0, s.POS[i + 2]); }
@@ -128,6 +135,6 @@ export function makeAircraft({ host, engine, onList, onGone }) {
   function end() { scene.background.set(SKY); map.ground.visible = true; }
   return {
     planes, report, step, draw, near, join, follow, route, pick, km, facts, end, stay() { glide = 0; }, choose(a) { lead = a; of = null; }, leave() { lead = null; of = null; going = null; },
-    flight: () => ({ a: lead, planes, kmHome: km(lead), old: (now() - lead.made) / 1000, engineMs: ms }), get lead() { return lead; }, get ms() { return ms; },
+    flight: () => ({ a: lead, planes, kmHome: km(lead), old: (now() - lead.made) / 1000, engineMs: ms }), get lead() { return lead; }, get high() { return high; }, get ms() { return ms; },
   };
 }

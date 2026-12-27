@@ -119,6 +119,7 @@ export default async function sky(host) {
     cancel?.(); cancel = host.later(Math.max(2, Math.min(wait, 300)) * 1000, ask);
   }
   ask();
+  host.give("radar", () => air.high);   // is this the view from far up? The ground may then step back
   host.give("aircraft", { planes: air.planes, position: (a) => engine.POS.subarray(a.slot * 3, a.slot * 3 + 3), pick: (a) => choose(a) });
   Object.assign(host.expose, { engine, air, finder, card, choose, setHow, planes: air.planes });
   Object.defineProperties(host.expose, Object.getOwnPropertyDescriptors({ get how() { return how; }, get lead() { return air.lead; }, get cockpit() { return cockpit; }, get live() { return okAt !== null; } }));

@@ -166,7 +166,11 @@ export function makeHost({ world, at, folder, store, title, version = "", icons 
     list();
   }
   const coming = () => { const k = known.get(want); return Boolean(k && k.name && !k.error && isOn(k) && !pages.get(want)?.missing); };   // the page the address asks for will be there in a moment
-  async function startAll() { for (const k of [...known.values()].sort((a, b) => a.order - b.order)) if (isOn(k)) await start(k.id); if (!page) { const p = there().find((q) => q.owner) || there()[0]; if (p) open(p.id, false); } }   // one after the other, in the order of the list
+  async function startAll() {
+    if (pages.has(want)) open(want, false);   // one of the page's own: what is this?, the list of plugins
+    for (const k of [...known.values()].sort((a, b) => a.order - b.order)) if (isOn(k)) await start(k.id); if (!page) { const p = there().find((q) => q.owner) || there()[0]; if (p) open(p.id, false); }   // one after the other, in the order of the list
+    if (!mode) fallback();
+  }
 
   // the page with the switches
   let table = null;

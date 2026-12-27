@@ -10,7 +10,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { createIcons, Map as MapIcon, Castle, Gauge, CodeXml, ArrowUpRight, Info, Puzzle } from "lucide";
+import { createIcons, Map as MapIcon, Castle, Gauge, CodeXml, ArrowUpRight, Info, Puzzle, MapPin, FolderGit2, Footprints } from "lucide";
 import { makeRenderer } from "./gpu.js";
 import { readBuildings, makeBuildings } from "./buildings.js";
 import { arrow, arrows } from "./arrows.js";
@@ -18,7 +18,7 @@ import { makeHost } from "./host.js";
 
 const $ = (s) => document.querySelector(s), clamp = THREE.MathUtils.clamp;
 $("#page").append(document.importNode($("#about").content, true));
-createIcons({ icons: { Gauge, CodeXml, ArrowUpRight } });
+createIcons({ icons: { Gauge, CodeXml, ArrowUpRight, MapPin, FolderGit2, Footprints } });
 const errors = [];
 addEventListener("error", (e) => errors.push(e.message));
 addEventListener("unhandledrejection", (e) => errors.push(String(e.reason)));
@@ -40,6 +40,8 @@ async function counted(name, show) {
   }
   return new Blob(parts);
 }
+// The plugins' own files come while the map is still on its way, so that nothing has to wait in line after it
+fetch("plugins/plugins.json").then((r) => r.json()).then((all) => { for (const p of all) if (p.on !== false) document.head.append(Object.assign(document.createElement("link"), { rel: "modulepreload", href: `plugins/${p.id}/index.js?v=${STAMP}` })); }).catch(() => {});   // host.js says what is wrong with them
 let city;
 try {
   city = JSON.parse(await (await counted("city.json", (n) => { $("#load-n").textContent = n + "%"; $("#load-bar").value = n; })).text());
@@ -169,7 +171,7 @@ const second = [];   // pictures to be drawn on top of this frame's
 const host = makeHost({
   world: { scene, camera, controls, canvas, stage, gpu, map, painted, fly: (to) => { flight = to; }, range: (r) => { asked = r; }, cover: (points) => { cover = points; }, over: (s, c) => second.push([s, c]), param: (k) => QS.get(k), keep, reload, wide },
   at: { pages: $("#pages"), page: $("#page"), views: $("#views"), bars: $("#bars"), layers: $("#layers"), hint: $("#hint"), credit: $("#credit"), meter: $("#perf-more") },
-  folder: new URL("plugins/", document.baseURI), store: location.pathname + " plugins", title: "เชียงใหม่ในเบราว์เซอร์", version: VERSION, icons: { puzzle: Puzzle }, onError: (e) => errors.push(String(e?.message || e)),
+  folder: new URL("plugins/", document.baseURI), store: location.pathname + " plugins", title: "เชียงใหม่ในเบราว์เซอร์", version: STAMP, icons: { puzzle: Puzzle }, onError: (e) => errors.push(String(e?.message || e)),
 });
 host.addView({ id: "city", name: "ทั้งเมือง", icon: MapIcon, enter: () => { flight = VIEWS.city(); } });
 host.addView({ id: "old", name: "เมืองเก่า", icon: Castle, enter: () => { flight = VIEWS.old(); } });
@@ -177,6 +179,7 @@ host.addPage({ id: "map", name: "แผนที่", icon: MapIcon, el: $("#pag
 host.addPage({ id: "about", name: "ข้อมูล", icon: Info, el: $("#page-about"), order: 901 });
 host.addPage({ id: "plugins", name: "ปลั๊กอิน", icon: Puzzle, el: $("#page-plugins"), order: 902 });
 host.switches($("#plugins"));
+$("#version").textContent = "v" + CALVER;   // always in sight: which build is this?
 
 // ---------- the pointer: a tap goes to the plugins, a drag to the camera or, where the view wants it, to the view
 let hoverAt = null, downAt = null, lastAt = null, dragging = false;   // a hover is looked up once a frame at most: a mouse reports far more often than that

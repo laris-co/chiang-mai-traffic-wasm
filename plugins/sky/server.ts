@@ -6,6 +6,8 @@
 //   SKY_KEY=...                                               an adsb.lol key, for more than 500 questions a day
 //
 // Data of adsb.lol: Open Database License 1.0, https://www.adsb.lol/docs/open-data/api/
+import { progress, route } from "./routes.ts";
+
 const own = process.env.SKY_URL, URL_ = own || "https://api.adsb.lol/v2/point/18.7883/98.9859/250", LEAST = own ? 1 : 15, FAST = own ? 1 : 5;   // seconds between two questions; FAST while somebody sits in a cockpit
 type Plane = Record<string, any>;
 let planes: Plane[] = [], at = 0, next = 0, asked = 0, left = 0, why = "", asking: Promise<void> | null = null;
@@ -44,5 +46,12 @@ async function sky(fast = false) {   // age: seconds since a position was measur
   return new Response(JSON.stringify(body), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
 }
 
+// Where a flight comes from and goes to (routes.ts), and which leg of it the aircraft is on now. No route is better than an old one:
+// when the aircraft is not where that route would have it, the answer is null.
+async function flight(call: string) {
+  const r = await route(call), a = planes.find((p) => p.call === call), leg = r && a ? progress(r.stops, a.lat, a.lon, a.ground ? null as any : a.track) : null;
+  return new Response(JSON.stringify(r && leg ? { ...r, ...leg } : null), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
+}
+
 // What the web server answers under plugins/sky/ (tools/serve.ts)
-export default { "sky.json": (url: URL) => sky(url.searchParams.has("fast")) };
+export default { "sky.json": (url: URL) => sky(url.searchParams.has("fast")), "route.json": (url: URL) => flight(String(url.searchParams.get("call") ?? "").trim().toUpperCase().slice(0, 12)) };
