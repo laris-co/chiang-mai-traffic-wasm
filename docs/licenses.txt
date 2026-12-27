@@ -33,6 +33,11 @@ The papers behind the two Google sets:
 
 None of these organisations made, checked or endorses this project.
 
+## Live aircraft: Open Database License 1.0
+
+When the server gives `sky.json`, its aircraft come from adsb.lol (https://www.adsb.lol/), ODbL 1.0. Nothing of it is stored in
+this repository.
+
 ## Libraries and font
 
 | What | Licence |

@@ -22,11 +22,13 @@
 <div id="app">
   <main id="stage">
     <canvas id="c" role="img" aria-label="แผนที่ 3 มิติของเชียงใหม่ มีรถสมมติวิ่งบนถนนจริง"></canvas>
+    <canvas id="hud-glass" aria-hidden="true"></canvas>
     <div id="views" role="group" aria-label="มุมมอง">
       <button data-view="city"><i data-lucide="map"></i>ทั้งเมือง</button>
       <button data-view="old"><i data-lucide="castle"></i>เมืองเก่า</button>
       <button data-view="car"><i data-lucide="car"></i>ตามรถ</button>
       <button data-view="drone"><i data-lucide="drone"></i>มุมโดรน</button>
+      <button data-view="sky" data-sky hidden><i data-lucide="radar"></i>ท้องฟ้า</button>
     </div>
     <div id="eyes" role="group" aria-label="ตามรถด้วย" hidden>
       <button data-eye="sat" aria-label="ดาวเทียม"><i data-lucide="satellite"></i><span>ดาวเทียม</span></button>
@@ -34,6 +36,11 @@
       <button data-eye="jet" aria-label="เครื่องบินรบ"><svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2 8 7 7-7-1 1 5-3-1-3 1 1-5-7 1 7-7z"/></svg><span>เครื่องบินรบ</span></button>
       <button data-eye="drone" aria-label="โดรน"><i data-lucide="drone"></i><span>โดรน</span></button>
       <button id="other" aria-label="เปลี่ยนคัน" title="เปลี่ยนคัน"><i data-lucide="shuffle"></i></button>
+    </div>
+    <div id="seat" role="group" aria-label="มองจาก" hidden>
+      <button data-seat="out"><i data-lucide="plane"></i>นอกเครื่อง</button>
+      <button data-seat="in"><i data-lucide="armchair"></i>ห้องนักบิน</button>
+      <a id="fr24" target="_blank" rel="noopener noreferrer" title="เปิดเที่ยวบินนี้ใน Flightradar24">Flightradar24<i data-lucide="arrow-up-right"></i></a>
     </div>
     <div id="hud">
       <button id="fps" aria-expanded="false" aria-controls="perf" title="ความลื่นของภาพ กดเพื่อดูรายละเอียด"><i data-lucide="gauge"></i><b id="fps-n">–</b><span>fps</span></button>
@@ -53,7 +60,7 @@
     </div>
     <div id="hint">แตะรถคันไหนก็ได้เพื่อตาม</div>
     <div id="houses-load">กำลังโหลดอาคาร <b id="houses-n"></b></div>
-    <div id="credit"><b>รถทั้งหมดเป็นรถสมมติ</b> · <span>แผนที่ </span>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <span>อาคาร </span><a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener">Overture Maps Foundation</a> · <span>ความสูง </span><a href="https://sites.research.google/gr/open-buildings/temporal/" target="_blank" rel="noopener">Google Open Buildings</a></div>
+    <div id="credit"><b>รถทั้งหมดเป็นรถสมมติ</b> · <span>แผนที่ </span>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <span>อาคาร </span><a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener">Overture Maps Foundation</a> · <span>ความสูง </span><a href="https://sites.research.google/gr/open-buildings/temporal/" target="_blank" rel="noopener">Google Open Buildings</a><span data-sky hidden> · เครื่องบิน <a href="https://www.adsb.lol/" target="_blank" rel="noopener">adsb.lol</a></span></div>
     <div id="loading"><p><span id="load-text">กำลังโหลดแผนที่เมือง…</span> <b id="load-n"></b><progress id="load-bar" max="100" value="0" aria-labelledby="load-text"></progress></p></div>
   </main>
 
@@ -64,6 +71,22 @@
       <p class="lead">รถทุกคันเลือกปลายทางและหาทางเองบนถนนจริงของเชียงใหม่ คำนวณในเครื่องของคุณทั้งหมด</p>
       <p class="made-up">รถทั้งหมดเป็นรถสมมติ ไม่ใช่ปริมาณจราจรจริง</p>
     </header>
+
+    <section id="sky" data-sky hidden>
+      <h2>เครื่องบินจริงตอนนี้</h2>
+      <p class="note" id="sky-note"></p>
+      <ul id="sky-list">
+        <li hidden><button><b></b><i></i><span></span></button></li>
+        <li hidden><button><b></b><i></i><span></span></button></li>
+        <li hidden><button><b></b><i></i><span></span></button></li>
+        <li hidden><button><b></b><i></i><span></span></button></li>
+        <li hidden><button><b></b><i></i><span></span></button></li>
+        <li hidden><button><b></b><i></i><span></span></button></li>
+        <li hidden><button><b></b><i></i><span></span></button></li>
+        <li hidden><button><b></b><i></i><span></span></button></li>
+      </ul>
+      <p class="note">จาก <span id="sky-from"><a href="https://www.adsb.lol/" target="_blank" rel="noopener">adsb.lol</a></span> · ระหว่างรายงานสองครั้ง engine คำนวณตำแหน่งต่อให้ วาดใหญ่กว่าจริง ห้ามใช้เดินอากาศ</p>
+    </section>
 
     <section>
       <h2>จำนวนรถ</h2>
@@ -87,7 +110,7 @@
     <section>
       <h2>ข้างในมีอะไร</h2>
       <ul>
-        <li>engine จราจรเป็น WebAssembly ขนาด 6 KB หาเส้นทางและขยับรถทุกคันในทุกเฟรม</li>
+        <li>engine จราจรเป็น WebAssembly ขนาด 8 KB หาเส้นทางและขยับรถทุกคันในทุกเฟรม</li>
         <li>มีโปรแกรมเดียวกันเป็น JavaScript อีกชุด ให้ผลตรงกันทุกบิต กดปุ่ม fps มุมขวาบนเพื่อสลับและเทียบเวลา</li>
         <li>วาดด้วย three.js เลือก WebGL หรือ WebGPU ได้</li>
       </ul>
@@ -97,6 +120,7 @@
       <h2>อะไรจริง อะไรสมมติ</h2>
       <dl class="real">
         <dt>จริง</dt><dd>ถนน ทางเดียว แม่น้ำ คูเมือง และประตูเมือง จาก OpenStreetMap ตัวอาคาร <span id="n-houses">–</span> หลัง จาก Overture Maps สีทองคือวัดและศาสนสถาน</dd>
+        <dt data-sky hidden>จริง</dt><dd data-sky hidden>เครื่องบินที่ส่งสัญญาณ ADS-B อยู่ตอนนี้ ตำแหน่ง ความสูง และความเร็ว ลำที่ไม่มีสถานีรับจะไม่เห็น</dd>
         <dt>ประมาณ</dt><dd>ความสูงอาคาร ส่วนใหญ่ประเมินจากภาพดาวเทียมปี 2023 โดย Google Open Buildings</dd>
         <dt>สมมติ</dt><dd>รถทุกคัน เส้นทาง และความเร็ว รถวาดใหญ่กว่าจริง ไม่มีไฟแดง และรถไม่หลบกัน</dd>
       </dl>
