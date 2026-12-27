@@ -37,7 +37,9 @@ export const groundAt = (z) => NORTH[1] + (SOUTH[1] - NORTH[1]) * clamp((z - NOR
 // same table). The aerial is on the roof of the aircraft, some 5.5 m over its wheels. So an aircraft that stands at the airport
 // reads 875 to 925 feet.
 const GEOID = 39.2, ROOF = 5.5;
-export const heightOver = (ftOverEllipsoid, z) => Math.max(0, ftOverEllipsoid * FOOT + GEOID - ROOF - groundAt(z));
+// The lowlands lie deeper than the runway, the sea by 312 m: a height may be less than 0. What stands on which ground, the page knows.
+const LEAST = -320;
+export const heightOver = (ftOverEllipsoid, z) => Math.max(LEAST, ftOverEllipsoid * FOOT + GEOID - ROOF - groundAt(z));
 
 // But not every aircraft counts it like that: of 11 seen low over Chiang Mai on 27 December 2026 (airliners of Airbus and of
 // Boeing), 4 or 5 counted from the sea. With heightOver() they fly 39 m too high, on the final approach too. The height from air
@@ -48,9 +50,9 @@ export const heightOver = (ftOverEllipsoid, z) => Math.max(0, ftOverEllipsoid * 
 const WARM = 1.043;
 export function heightOf({ baro, geom, qnh }, z) {
   const has = (v) => typeof v === "number" && Number.isFinite(v), air = has(baro) ? (baro * FOOT + ((has(qnh) ? qnh : 1013.25) - 1013.25) * 8.3 - groundAt(z)) * WARM : null, sat = has(geom) ? heightOver(geom, z) : null;
-  if (air === null || sat === null) return Math.max(0, air ?? sat ?? 0);
+  if (air === null || sat === null) return Math.max(LEAST, air ?? sat ?? 0);
   if (!has(qnh)) return sat;
-  return Math.max(0, air + (sat - air) * clamp((air - 600) / 900));
+  return Math.max(LEAST, air + (sat - air) * clamp((air - 600) / 900));
 }
 // The QNH of Chiang Mai as the pilots around it have set it: the middle one of all who are below 10,000 feet and within 40 miles.
 // list: [{ baro, qnh, x, z }]; null when there is nobody. It changes by one or two in a few hours: the last one may be kept.

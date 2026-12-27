@@ -29,7 +29,7 @@ export function makeAircraft({ host, engine, onList, onGone }) {
   grid.setAttribute("position", new THREE.Float32BufferAttribute(gp, 3));
   const net = new THREE.LineSegments(grid, new THREE.LineBasicMaterial({ color: 0x96ab88, depthTest: false, depthWrite: false })); net.renderOrder = -11.5; wide.add(net);
   // Rings with their distance, and the land itself: borders, rivers, towns (region.js). They lie on top of whatever ground there is
-  const rings = new THREE.Group(); wide.add(rings);
+  const rings = new THREE.Group(); rings.visible = false; wide.add(rings);
   for (const km of RINGS) { const m = new THREE.Mesh(new THREE.RingGeometry(km * 1000 - km * 5, km * 1000 + km * 5, 160).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x8fc3d2, transparent: true, opacity: 0.4, depthTest: false, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.renderOrder = 10; rings.add(m); }
   const signs = RINGS.map((km) => { const o = label("l-ring", 0, 0, km * 1000); o.element.textContent = km + " กม."; o.visible = false; return { o, rank: 0, from: km * 9000 }; });
   drawRegion(host, rings).then((names) => { signs.push(...names); }, (e) => console.warn("region.json: " + (e.message || e)));
@@ -55,8 +55,11 @@ export function makeAircraft({ host, engine, onList, onGone }) {
     if (p.ground && p.age > 60) v = 0;   // silent on the ground: it has parked
     if (gap > 0.8 && gap < 40 && v > 0) push = landed && v > 20 ? -1.6 : (v - a.v) / gap;   // just landed: it brakes, as those we measured (1.3 to 1.9 m/s2)
     const stood = a.stand; Object.assign(a, p, { made, x, z, v, stand: null });
-    s.IN.set([x, p.m, z, hx, hz, v, p.ground || p.age > 100 ? 0 : (p.fpm ?? 0) * 0.00508, p.ground || p.age > 100 ? 0 : (p.turn * Math.PI) / 180, p.age, push, due, p.ground ? 1 : 0, lengthOf(p.type, p.kind) / LONG, FOOT], a.slot * IN_SIZE);
-    s.put(a.slot, fresh || stood ? 1 : 0);   // the stand was a guess: it does not slide from there, it is where it says
+    // How high the ground lies under it. The engine counts every height from there: on all airports the wheels stand on the ground, and nobody flies
+    // inside a hill or sinks into the lowlands. When the real ground comes after the aircraft, those that stand are put on it at once
+    const foot = host.ask("ground")?.heightAt(x, z) ?? 0, i = a.slot * 3 + 1, rolls = !fresh && p.ground && !landed; if (rolls && Math.abs(foot - a.foot) > 5) a.tail = []; a.foot = foot;
+    s.IN.set([x, p.ground ? 0 : Math.max(0, p.m - foot), z, hx, hz, v, p.ground || p.age > 100 ? 0 : (p.fpm ?? 0) * 0.00508, p.ground || p.age > 100 ? 0 : (p.turn * Math.PI) / 180, p.age, push, due, p.ground ? 1 : 0, lengthOf(p.type, p.kind) / LONG, FOOT], a.slot * IN_SIZE);
+    s.POS[i] = rolls ? 0 : s.POS[i] - foot; s.put(a.slot, fresh || stood ? 1 : 0); s.POS[i] += foot;   // the stand was a guess: it does not slide from there, it is where it says
   }
   function forget(a) { S().drop(a.slot); slots[a.slot] = null; planes.delete(a.id); host.remove(a.tag); if (lead === a) { lead = null; onGone(a); } }
 
@@ -68,7 +71,7 @@ export function makeAircraft({ host, engine, onList, onGone }) {
     const port = host.ask("airport"); if (!port?.stand) return; const t = now(), s = S();
     for (const a of [...planes.values()].filter((a) => a.ground && !a.stand && t - a.made > 150000 && km(a) < 6).sort((p, q) => p.made - q.made)) {
       const long = lengthOf(a.type, a.kind), to = port.stand({ x: a.x, z: a.z, track: a.track, long }, new Set([...planes.values()].map((q) => q.stand).filter(Boolean))); if (!to) continue;
-      Object.assign(a, { stand: to.ref, x: to.x, z: to.z, track: to.track, kt: 0, v: 0, tail: [] }); const h = (to.track * Math.PI) / 180; s.IN.set([to.x, a.m ?? 0, to.z, Math.sin(h), -Math.cos(h), 0, 0, 0, 0, 0, 15, 1, long / LONG, FOOT], a.slot * IN_SIZE); s.put(a.slot, 1);
+      Object.assign(a, { stand: to.ref, x: to.x, z: to.z, track: to.track, kt: 0, v: 0, tail: [], foot: 0 }); const h = (to.track * Math.PI) / 180; s.IN.set([to.x, a.m ?? 0, to.z, Math.sin(h), -Math.cos(h), 0, 0, 0, 0, 0, 15, 1, long / LONG, FOOT], a.slot * IN_SIZE); s.put(a.slot, 1);
     }
   }
   const facts = (a) => rests(a) ? `${a.type || "ไม่ทราบรุ่น"} · จอดอยู่` : `${a.type || "ไม่ทราบรุ่น"} · ${a.ground ? "บนพื้น" : "สูง " + commas(a.ft * 0.3048) + " ม." + (a.fpm > 300 ? " ↑" : a.fpm < -300 ? " ↓" : "")}${a.kt == null ? "" : ` · ${commas(a.kt * 1.852)} กม./ชม.`}`;
@@ -96,9 +99,10 @@ export function makeAircraft({ host, engine, onList, onGone }) {
     const t = now(), dt = last ? Math.min((t - last) / 1000, 5) : 0; last = t;
     for (const a of planes.values()) if (t - a.made > 100000) S().ST[a.slot * ST_SIZE + 6] = S().ST[a.slot * ST_SIZE + 7] = 0;   // the source is silent: straight on and level, never into the ground
     while (top && !slots[top - 1]) top--;
-    const e0 = performance.now(); const far = camera.position.distanceTo(controls.target);
-    S().step(top, dt, camera.position.x, camera.position.y, camera.position.z, 1, (USUAL / LONG) * (0.0002 + 0.00065 * Math.max(0, Math.min((far - 8000) / 18000, 1))));   // as big as they are, an A320 up to 5 km away; further off a sign that is big enough to be seen, for all the same
-     ms += (performance.now() - e0 - ms) * 0.05;
+    const e0 = performance.now(), far = camera.position.distanceTo(controls.target), s = S(); for (const a of planes.values()) s.POS[a.slot * 3 + 1] -= a.foot;
+    s.step(top, dt, camera.position.x, camera.position.y, camera.position.z, 1, (USUAL / LONG) * (0.0002 + 0.00065 * Math.max(0, Math.min((far - 8000) / 18000, 1))));   // as big as they are, an A320 up to 5 km away; further off a sign that is big enough to be seen, for all the same
+    for (const a of planes.values()) { s.POS[a.slot * 3 + 1] += a.foot; s.MAT[a.slot * 16 + 13] += a.foot; }
+    ms += (performance.now() - e0 - ms) * 0.05;
   }
   // After every answer: who was missing in it for 100 s is gone. While the source is silent (heard stands still) they fly on, ten minutes at most.
   // So nobody loses his seat because the tab was hidden or the source had a pause
@@ -110,7 +114,7 @@ export function makeAircraft({ host, engine, onList, onGone }) {
     const up = !inside && far > 4200 * map.K, land = host.ask("ground");   // land: the real ground, when that plugin is on
     wide.visible = up || Boolean(how); map.ground.visible = !wide.visible;   // from far up a dark ground, as on a radar screen: white aircraft show on it
     if (up !== high) { high = up; disc.material.color.set(up ? DARK : LAND); scene.background.set(up ? 0x0d252d : SKY); rings.visible = up; for (const l of [poles, tails]) l.material.color.set(up ? 0x7cc4ff : BLUE); }
-    net.visible = !up && !land;   // where there is a real ground, one sees how fast one flies without lines
+    net.visible = !up && !land; disc.visible = up || !land;   // where there is a real ground, one sees how fast one flies without lines; and in the lowlands the flat one would hang over one's head
     poles.visible = tails.visible = Boolean(how) && !inside;
     const g = poles.geometry.attributes.position; let n = 0;
     for (const a of planes.values()) { const i = a.slot * 3, foot = land ? land.heightAt(s.POS[i], s.POS[i + 2]) : 0; a.over = s.POS[i + 1] - foot; a.tag.position.fromArray(s.MAT, a.slot * 16 + 12); g.setXYZ(n++, s.POS[i], s.POS[i + 1], s.POS[i + 2]); g.setXYZ(n++, s.POS[i], foot, s.POS[i + 2]); }

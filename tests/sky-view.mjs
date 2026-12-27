@@ -32,6 +32,15 @@ check(!far.visible && ground.visible, "over the city with nothing picked: the ci
 air.choose(air.planes.get("heavy")); air.draw("seat"); check(far.visible && !ground.visible, "from a cockpit: ground as far as one sees, not only around the city");
 air.leave(); from(0, 370000, 300000); air.draw("sky"); air.end(); check(ground.visible && scene.background.getHex() === 0xdcebf2, "switched off: the page has its ground and its sky back");
 land = { heightAt: () => 1500 }; air.draw("sky"); check(Math.abs(air.planes.get("usual").over - (9800 - 1500)) < 60, "with a real ground: the height over the mountain below");
+// the ground of other airports: Chiang Rai lies 76 m higher than Chiang Mai, Phitsanulok 267 m lower; a mountain in between
+const CEI = [19.9523, 99.8829], PHS = [16.7829, 100.2791]; land = { heightAt: (x, z) => (z < -5e4 ? 76 : z > 5e4 ? -267 : 0) };
+const one = (id, [lat, lon], m, ground, more = {}) => air.report({ id, call: id, type: "A320", lat, lon, ground, ft: 0, m, kt: 0, track: 0, fpm: 0, turn: 0, age: 0, ...more }, 5), y = (id) => engine.POS[air.planes.get(id).slot * 3 + 1], wheels = (id) => { const i = air.planes.get(id).slot * 16, M = engine.MAT; return M[i + 13] - Math.hypot(M[i + 4], M[i + 5], M[i + 6]) * engine.IN[air.planes.get(id).slot * 14 + 13]; };
+one("cei", CEI, 0, true); one("phs", PHS, 0, true); one("hill", CEI, 20, false); one("low", PHS, -200, false); air.step(); air.step(); air.draw("sky");
+check(Math.abs(y("cei") - 76) < 1e-6 && Math.abs(wheels("cei") - 76) < 0.01 && Math.abs(y("phs") + 267) < 1e-6 && Math.abs(wheels("phs") + 267) < 0.01, "on the ground of another airport it stands on its wheels there, higher or lower than Chiang Mai");
+check(Math.abs(y("hill") - 76) < 1e-6 && Math.abs(y("low") + 200) < 1e-6 && Math.abs(air.planes.get("low").over - 67) < 1e-6, "nobody flies inside a hill; 67 m over the lowlands is below the runway of Chiang Mai");
+land = null; one("late", CEI, 0, true); air.step(); land = { heightAt: () => 76 }; one("late", CEI, 0, true, { age: -0.3 }); air.step(); check(y("late") === 76, "the ground comes later than the aircraft: the next report puts it there at once"); land = { heightAt: (x, z) => (z < -5e4 ? 76 : z > 5e4 ? -267 : 0) };
+one("move", [18.6, 99], 900, false, { kt: 200, track: 180 }); air.step(); const was = y("move"); await new Promise((ok) => setTimeout(ok, 30)); one("move", [18.2, 99], 900, false, { kt: 200, track: 180 }); air.step(); check(Math.abs(was - 900) < 1 && Math.abs(y("move") - 900) < 1, "it keeps its height when the ground under it falls away between two reports");
+for (const id of ["cei", "phs", "hill", "low", "late", "move"]) { const a = air.planes.get(id); air.planes.delete(id); engine.drop(a.slot); } land = null;
 // the way of the picked one: Chiang Mai is on the map, Kunming lies beyond it
 const usual = air.planes.get("usual"); usual.way = { from: { iata: "CNX", th: "เชียงใหม่", lat: 18.7668, lon: 98.9626 }, to: { iata: "KMG", th: "คุนหมิง", lat: 25.1019, lon: 102.9292 } };
 air.choose(usual); from(0, 370000, 300000); await new Promise((ok) => setTimeout(ok, 220)); air.draw("sky");

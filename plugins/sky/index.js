@@ -110,7 +110,7 @@ export default async function sky(host) {
   host.step(() => air.step());
   host.draw((now) => {
     const at = host.at(), own = mine(); if (at !== seen) { seen = at; refresh(); }   // whoever changed the view: the card and the hint go along
-    air.draw(at === "seat" ? "seat" : own ? "sky" : "");
+    air.draw(at === "seat" ? "seat" : own ? "sky" : ""); if (own && at !== "seat") host.range(air.high ? WIDE : SEAT);   // beside an aircraft there is some haze too, or the ground would end in a hard line
     if (at === "seat" && air.lead) { cockpit.show(camera, { ...air.flight(), over: host.ask("ground") ? air.lead.over : null }, now); host.over(cockpit.scene, cockpit.eye); }
     if (now - coverAt > 100) { coverAt = now; const box = $("#sky-card"); host.cover(!own || box.hidden || at === "seat" ? 0 : Math.max(0, stage.getBoundingClientRect().bottom - box.getBoundingClientRect().top) / 2 - 20); }
   });

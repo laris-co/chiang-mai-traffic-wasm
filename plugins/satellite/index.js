@@ -5,7 +5,7 @@ import { makeTerrain } from "./terrain.js";
 
 export default async function satellite(host) {
   const { page, map, lit } = host, pictures = await host.file("satellite.json"), near = pictures.layers.reduce((a, l) => (l.metres < a.metres ? l : a));
-  const ground = await makeTerrain({ url: host.url, phone: Math.min(innerWidth, innerHeight) < 700, alive: host.alive }); if (!host.alive()) return;
+  const ground = await makeTerrain({ url: host.url, file: host.file, canvas: host.canvas, phone: Math.min(innerWidth, innerHeight) < 700 && matchMedia("(pointer: coarse)").matches, alive: host.alive }); if (!host.alive()) return;
   host.group.add(ground.mesh);
   page.innerHTML = `
     <header><h1>พื้นดินจริง</h1><p class="lead">ภูเขาจริงและภาพถ่ายจากดาวเทียม ไกลถึง 460 กม. รอบเชียงใหม่ ความสูงไม่ได้ขยาย</p></header>
@@ -27,7 +27,10 @@ export default async function satellite(host) {
   const paint = () => { for (const b of page.querySelectorAll("[data-city]")) lit(b, (b.dataset.city === "1") === inCity); photo().catch((e) => { coming = false; console.warn(near.file, e); }); };
   for (const b of page.querySelectorAll("[data-city]")) b.onclick = () => { inCity = b.dataset.city === "1"; host.keep("photo", inCity ? "city" : ""); paint(); }; paint();
 
-  host.draw(() => { const radar = Boolean(host.ask("radar")?.()); ground.dim(radar); if (city) city.material.color.set(radar ? 0x7d8f96 : 0xffffff); });   // under the radar the ground steps back
+  host.draw(() => {
+    ground.dim(Boolean(host.ask("radar")?.()));   // under the radar the ground steps back, and its picture lies over the city too
+    if (host.controls.enabled) ground.lift(host.camera, host.controls.target); else ground.lift(host.camera, null, 2);   // whoever moved the camera last: it never stands inside a mountain
+  });
   host.give("ground", { heightAt: ground.heightAt });
   Object.assign(host.expose, { ground });
 }
