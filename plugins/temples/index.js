@@ -99,7 +99,7 @@ export default async function temples(host) {
   }
   host.every(250, () => models.step(performance.now(), camera.position, lead));
   host.draw(() => { if (lead && controls.enabled) { walls(); sharp(); } names(); });
-  host.fact("จริง", `วัดสี่แห่งที่สแกนจากของจริง รูปทรงและสีมาจากภาพถ่าย แบบสามมิติโดย ${[...new Set(list.map((t) => clean(t.credit.author)))].join(" และ ")}`);
+  host.fact("จริง", `วัดสี่แห่ง สแกนโดย ${[...new Set(list.map((t) => clean(t.credit.author)))].join(" และ ")}`);
   paint(); begin().catch((e) => console.warn("temples", e));
   Object.assign(host.expose, { all, models, approach, everywhere, stand }); Object.defineProperties(host.expose, Object.getOwnPropertyDescriptors({ get lead() { return lead; }, get close() { return close; } }));
   return () => { controls.minDistance = usual; models.end(); };
