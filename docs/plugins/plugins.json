@@ -1,0 +1,7 @@
+[
+  { "id": "traffic", "on": true },
+  { "id": "sky", "on": true },
+  { "id": "airport", "on": true },
+  { "id": "satellite", "on": true },
+  { "id": "solar", "on": true }
+]

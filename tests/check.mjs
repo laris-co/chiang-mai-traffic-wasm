@@ -14,10 +14,10 @@
 // mutants.mjs measures how much this notices: it changes one rule of engine.js at a time and runs this check on it.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { buildWorld, makeFleet } from "../src/world.js";
-import { packWorld } from "../src/pack.js";
-import { jsEngine } from "../src/engine.js";
-import { wasmEngine } from "../src/wasm.js";
+import { buildWorld, makeFleet } from "../plugins/traffic/world.js";
+import { packWorld } from "../plugins/traffic/pack.js";
+import { jsEngine } from "../plugins/traffic/engine.js";
+import { wasmEngine } from "../plugins/traffic/wasm.js";
 
 const root = new URL("../", import.meta.url).pathname;
 const mulberry = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };

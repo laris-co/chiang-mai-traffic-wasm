@@ -1,0 +1,208 @@
+// Pages and plugins. The map page itself knows nothing of traffic or of aircraft: each of those is a plugin, a folder of its
+// own that brings a page for the panel, views over the map and things in the scene. A plugin gets one object, `host`, and
+// everything it adds goes through it. So the host can take all of it back when the plugin is switched off, and when one plugin
+// breaks, the others go on. PLUGINS.md describes the folder and every field of `host`.
+//
+// Nothing in this file is about Chiang Mai: another page with a three.js scene can use it as it is (`world` is what it gives).
+import { Group } from "three";
+import { CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
+
+export const API = 1;
+const NS = "http://www.w3.org/2000/svg";
+export function svg(node) {   // an icon as lucide writes it: [[tag, attributes], ...], drawn with lines on 24 x 24
+  const s = document.createElementNS(NS, "svg");
+  for (const [k, v] of Object.entries({ viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", class: "lucide" })) s.setAttribute(k, v);
+  for (const [tag, at] of node || []) { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(at)) if (k !== "key") e.setAttribute(k, v); s.append(e); }
+  return s;
+}
+const put = (cls, html = "") => { const d = document.createElement("div"); d.className = cls; d.innerHTML = html; return d; };
+const button = (icon, text) => { const b = document.createElement("button"); b.append(svg(icon), document.createTextNode(text)); return b; };
+const lit = (b, on) => { b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); };
+// Everything below o leaves the graphics card and the page
+function free(o) {
+  o.traverse((c) => {
+    if (c.isCSS2DObject) c.element.remove();
+    c.geometry?.dispose();
+    for (const m of [c.material].flat()) if (m) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); }
+    if (c.isInstancedMesh) c.dispose();
+  });
+  o.removeFromParent();
+}
+
+// world: { scene, camera, controls, canvas, stage, gpu, map, painted(geometry, colour, order), fly(place), range(what), over(scene, camera) }
+// at: the elements { pages, page, views, bars, layers, hint, credit, meter, facts }   folder: where the plugins lie   store: the name under
+// which this browser remembers which are on   title: the page's title   icons: { puzzle, warn } for the page of plugins
+export function makeHost({ world, at, folder, store, title, version = "", icons = {}, onError = () => {} }) {
+  const pages = new Map(), views = new Map(), running = new Map(), shelf = new Map(), hints = new Map(), known = new Map();
+  const steps = [], draws = [], picks = [], keeps = new Set();   // what the plugins want to do in every frame, for every tap; labels nothing may cover
+  const asked = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ""; } };
+  let page = null, mode = null, view = null, want = asked(), order = 0;
+  // page: what the panel shows. view: who moves the camera. mode: the page whose views stand over the map. A page without views
+  // (what is this?, the list of plugins) leaves the picture as it is.
+
+  // ---------- pages
+  const there = () => { const l = [...pages.values()].filter((p) => !p.missing).sort((a, b) => a.order - b.order); return l.some((p) => p.owner && p.views.length) ? l.filter((p) => !p.spare) : l; };   // spare: only there when no plugin brings a view of the map
+  const home = () => there().find((p) => p.owner) || there()[0], lost = () => !page || !there().includes(page);   // the page that opens by itself; the open page is none any more
+  function addPage(p) {   // { id, name, icon, el, owner, order }
+    Object.assign(p, { views: p.views || [], missing: "", el: p.el || put("page") }); p.el.hidden = true; p.el.classList.add("page"); at.page.append(p.el);
+    p.button = button(p.icon, p.name); p.button.onclick = () => open(p.id); pages.set(p.id, p); paint(); return p;
+  }
+  function dropPage(id) { const p = pages.get(id); if (!p) return; pages.delete(id); p.el.remove(); p.button.remove(); }
+  function open(id, write = true) {
+    const p = pages.get(id); if (!there().includes(p)) return false;
+    const fresh = page !== p; page = p; if (write || want === id) want = "";   // want: the page the address asks for, whose plugin may still be on its way
+    if (write && location.hash !== "#" + id) history.pushState(null, "", "#" + id);
+    document.title = p.name + " · " + title; if (fresh) at.page.scrollTop = 0;
+    if (p.views.length && mode !== p) { mode = p; if (!view || view.owner !== p.owner) go(p.views[0]); }   // another page of the map begins with its first view
+    paint(); return true;
+  }
+  function paint() {
+    const all = there();
+    for (const p of pages.values()) {
+      p.button.hidden = !all.includes(p); p.el.hidden = p !== page; if (p === page) p.button.setAttribute("aria-current", "page"); else p.button.removeAttribute("aria-current");
+    }
+    const row = all.map((p) => p.button); if (row.some((b, i) => at.pages.children[i] !== b)) at.pages.replaceChildren(...row); at.pages.style.setProperty("--n", row.length > 5 ? Math.ceil(row.length / 2) : row.length);
+    const seen = (mode?.views || []).map((id) => views.get(id)).filter((v) => v && !v.hidden);
+    if (seen.length !== at.views.children.length || seen.some((v, i) => at.views.children[i] !== v.button)) at.views.replaceChildren(...seen.map((v) => v.button));
+    at.views.hidden = seen.length < 2; for (const v of seen) lit(v.button, v === view || v.id === view?.under);
+    for (const r of running.values()) r.bars.hidden = mode?.owner !== r.id;
+    const h = hints.get(mode?.owner) || ""; at.hint.hidden = !h; if (h) at.hint.textContent = h;
+  }
+
+  // ---------- views
+  function addView(p, v) {   // { id, name, icon, hidden, under, alone, enter(from, ...), leave(to), move(dt, now), drag(dx, dy), touch() }
+    v.button = button(v.icon, v.name || v.id); v.button.onclick = () => go(v.id); v.users = new Set([p.id]); views.set(v.id, v); p.views.push(v.id); paint(); return v;
+  }
+  function useView(p, id) { const v = views.get(id); if (v && !p.views.includes(id)) { p.views.push(id); v.users.add(p.id); paint(); } return v; }
+  function go(id, ...more) {
+    const v = views.get(id); if (!v) return false;
+    const from = view; if (from && from !== v) { guard(from.owner, () => from.leave?.(id)); if (view !== from) return go(id, ...more); }   // its plugin broke and is gone: begin again
+    view = v; world.controls.enabled = !v.drag; world.scene.visible = !v.alone; world.fly(null);   // alone: the view brings a scene of its own, and the map is not drawn at all
+    if (!mode?.views.includes(id)) mode = [...pages.values()].find((p) => p.views.includes(id) && !p.missing) || mode;
+    if (page && mode !== page && page.views.length) open(mode.id);   // the panel goes along, unless it shows a page that has no views
+    guard(v.owner, () => v.enter?.(from?.id, ...more)); paint(); return true;
+  }
+  const fallback = () => { const p = there().find((q) => q.views.length && !(q.spare)) || there().find((q) => q.views.length); if (!p) return; mode = p; go(p.views[0]); };
+
+  // ---------- one plugin at work: everything it adds is remembered in `undo`
+  function guard(id, fn) { try { return fn(); } catch (e) { if (id && running.has(id)) broken(id, e); else onError(e); } }
+  function broken(id, e) { const k = known.get(id); console.error("plugin " + id, e); onError(e); if (k) k.error = String(e?.message || e); stop(id); list(); }
+  function handle(k) {
+    const id = k.id, r = { id, undo: [], bars: put("bars"), layer: put("layer layer-" + id), group: new Group() }, alive = () => running.get(id) === r, undo = (f) => { if (alive()) r.undo.push(f); else f(); return f; };   // switched off while it was still starting: taken back at once
+    r.group.name = "plugin " + id; world.scene.add(r.group); at.bars.append(r.bars); at.layers.append(r.layer); r.bars.hidden = true;
+    const p = r.page = addPage({ id, name: k.name, icon: k.icon, owner: id, order: k.order }), join = (l, fn) => { const s = { id, fn }; l.push(s); undo(() => l.splice(l.indexOf(s), 1)); };
+    const url = (name) => new URL(id + "/" + name, folder).href;
+    r.me = {
+      api: API, id, options: k.options || {}, url, ...world, over: (s, c) => world.over(s, c, id), group: r.group, page: p.el, layer: r.layer,
+      file: async (name, as = "json") => { const a = await fetch(url(name) + (version ? "?v=" + version : "")); if (!a.ok) throw new Error(name + " " + a.status); return a[as](); },
+      view: (v) => (!alive() ? null : typeof v === "string" ? useView(p, v) : addView(p, { ...v, owner: id })),
+      go, open, at: () => view?.id, mine: () => mode?.owner === id,
+      bar(html, pictures) { const b = put("bar", html); fill(b, pictures); r.bars.append(b); return b; },
+      hint(text) { if (!alive() || hints.get(id) === (text || "")) return; hints.set(id, text || ""); paint(); },
+      credit(html) { const s = document.createElement("span"); s.className = "by"; s.innerHTML = html; at.credit.append(s); undo(() => s.remove()); return s; },
+      fact(kind, html) { const d = document.createElement("div"); d.innerHTML = `<dt>${kind}</dt><dd>${html}</dd>`; at.facts.append(d); undo(() => d.remove()); return d; },
+      meter(html, pictures) { const d = put("more", html); fill(d, pictures); at.meter.append(d); undo(() => d.remove()); return d; },
+      fill, svg, lit,
+      step: (fn) => join(steps, fn), draw: (fn) => join(draws, fn), pick: (fn) => join(picks, fn),
+      label(cls, x, y, z, keep) { const e = document.createElement("div"); e.className = cls; const o = new CSS2DObject(e); o.position.set(x, y, z); r.group.add(o); if (keep) { keeps.add(o); undo(() => keeps.delete(o)); } return o; },
+      painted(geometry, colour, rank) { const m = world.painted(geometry, colour, rank); r.group.add(m); return m; },
+      remove: free,
+      every(ms, fn) { const t = setInterval(() => guard(id, fn), ms); undo(() => clearInterval(t)); return () => clearInterval(t); },
+      later(ms, fn) { const t = setTimeout(() => guard(id, fn), ms); undo(() => clearTimeout(t)); return () => clearTimeout(t); },
+      listen(target, type, fn, how) { const f = (e) => guard(id, () => fn(e)); target.addEventListener(type, f, how); undo(() => target.removeEventListener(type, f, how)); },
+      ready() { if (!alive() || !p.missing) return; p.missing = ""; k.note = ""; arrived(p); },
+      missing(text) { if (!alive()) return; p.missing = text; k.note = text; if (mode === p) fallback(); if (page === p) { const q = there()[0]; if (q) open(q.id); } paint(); list(); },
+      give(name, value) { if (!alive()) return; shelf.set(name, value); undo(() => shelf.delete(name)); }, ask: (name) => shelf.get(name),
+      alive, expose: {},
+    };
+    return r;
+  }
+  function fill(el, pictures = {}) { for (const i of el.querySelectorAll("[data-icon]")) i.replaceWith(svg(pictures[i.dataset.icon])); return el; }
+  const styled = (r) => new Promise((ok) => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = r.me.url("style.css") + (version ? "?v=" + version : ""); l.onload = l.onerror = ok; document.head.append(l); r.undo.push(() => l.remove()); });
+
+  function arrived(p) {   // the page of a plugin is there now: is it the one to show?
+    if (want === p.id || (lost() && !coming())) open(p.id, false);
+    else if (mode?.spare && p.views.length) { mode = p; if (!p.views.includes(view?.id)) go(p.views[0]); }
+    paint(); list();
+  }
+  async function start(id) {
+    const k = known.get(id); if (!k || running.has(id)) return;
+    if (!k.name) return list();   // its folder or its plugin.json is not there: the reason is on the list already
+    k.error = ""; k.note = "";
+    const r = handle(k); running.set(id, r); list();
+    try {
+      if (k.api !== API) throw new Error(`ปลั๊กอินนี้ทำสำหรับ host รุ่น ${k.api} หน้านี้เป็นรุ่น ${API}`);
+      const [mod] = await Promise.all([import(r.me.url("index.js") + (version ? "?v=" + version : "")), k.style === false ? null : styled(r)]);
+      if (!r.me.alive()) return;
+      const end = await mod.default(r.me);
+      if (!r.me.alive()) return void end?.();   // it was switched off while it was starting
+      r.end = end; if (!r.page.missing) arrived(r.page);
+    } catch (e) { if (r.me.alive()) broken(id, e); }
+  }
+  function stop(id) {
+    const r = running.get(id); if (!r) return;
+    const wasPage = page === r.page, wasMode = mode === r.page, mine = view && r.page.views.includes(view.id) && view.owner === id;
+    if (mine) { try { view.leave?.(""); } catch (e) { onError(e); } view = null; world.controls.enabled = true; world.scene.visible = true; }
+    if (mine || wasMode) { world.range?.(null); world.cover?.(0); world.fly(null); }
+    running.delete(id);
+    try { r.end?.(); } catch (e) { onError(e); }
+    for (const u of r.undo.reverse()) try { u(); } catch (e) { onError(e); }
+    for (const [name, v] of views) { v.users.delete(id); if (v.owner === id) { views.delete(name); for (const p of pages.values()) p.views = p.views.filter((x) => x !== name); } }
+    hints.delete(id); r.bars.remove(); r.layer.remove(); dropPage(id); free(r.group);
+    if (wasPage) page = null; if (wasMode) { mode = null; if (there().some((p) => p.views.length)) fallback(); }
+    if (wasPage) { const q = pages.get("plugins") || there()[0]; if (q) open(q.id); }
+    paint(); list();
+  }
+
+  // ---------- which plugins there are, which are on
+  const only = () => new URLSearchParams(location.search).get("plugins"), mind = () => { try { return JSON.parse(localStorage.getItem(store)) || {}; } catch { return {}; } };
+  const isOn = (k) => { const o = only(); return o !== null ? o.split(",").includes(k.id) : mind()[k.id] ?? k.on; };
+  function turn(id, on) {
+    if (only() !== null) { const q = new URLSearchParams(location.search), s = new Set(only().split(",").filter(Boolean)); if (on) s.add(id); else s.delete(id); q.set("plugins", [...s].join(",")); history.replaceState(null, "", location.pathname + "?" + q.toString().replace(/%2C/g, ",") + location.hash); }
+    else try { localStorage.setItem(store, JSON.stringify({ ...mind(), [id]: on })); } catch { /* a private window: it is on or off until the page closes */ }
+    if (on) return start(id); stop(id);
+  }
+  async function load() {
+    const all = await fetch(new URL("plugins.json", folder)).then((a) => { if (!a.ok) throw new Error("plugins.json " + a.status); return a.json(); });
+    await Promise.all(all.map(async (e, i) => {
+      const k = { id: e.id, on: e.on !== false, options: e.options, order: i, name: "", about: "", icon: icons.puzzle, error: "", note: "" }; known.set(e.id, k);
+      try { const m = await fetch(new URL(e.id + "/plugin.json", folder)).then((a) => { if (!a.ok) throw new Error("plugin.json " + a.status); return a.json(); }); Object.assign(k, { name: m.name, about: m.about, icon: m.icon || k.icon, api: m.api, style: m.style }); }
+      catch (x) { k.error = String(x.message || x); }
+    }));
+    list();
+  }
+  const coming = () => { const k = known.get(want); return Boolean(k && k.name && !k.error && isOn(k) && !pages.get(want)?.missing); };   // the page the address asks for will be there in a moment
+  async function startAll() {
+    if (pages.has(want)) open(want, false);   // one of the page's own: what is this?, the list of plugins
+    for (const k of [...known.values()].sort((a, b) => a.order - b.order)) if (isOn(k)) await Promise.race([start(k.id), new Promise((go) => setTimeout(go, 3000))]); if (lost()) open(home().id, false);   // one after the other, in the order of the list
+    if (!mode) fallback();
+  }
+
+  // the page with the switches
+  let table = null;
+  function list() {
+    if (!table) return;
+    for (const k of [...known.values()].sort((a, b) => a.order - b.order)) {
+      let row = table.querySelector(`[data-plugin="${CSS.escape(k.id)}"]`);
+      if (!row) { row = document.createElement("label"); row.className = "plug"; row.dataset.plugin = k.id; row.append(svg(k.icon)); row.insertAdjacentHTML("beforeend", '<span><b></b><small></small><em></em></span><input type="checkbox" role="switch">'); row.querySelector("input").onchange = (e) => turn(k.id, e.target.checked); table.append(row); }
+      const [b, small, em] = row.querySelector("span").children; b.textContent = k.name || k.id; small.textContent = k.about || ""; em.textContent = k.error ? "มีปัญหา: " + k.error : k.note; em.hidden = !em.textContent; em.classList.toggle("bad", Boolean(k.error));
+      const off = Boolean(k.note && pages.get(k.id)?.missing), i = row.querySelector("input"); i.checked = running.has(k.id) && !off; i.disabled = off;   // on, but it has nothing to show here: the switch would do nothing
+    }
+  }
+  function switches(el) { table = el; list(); }
+
+  // ---------- for the page's loop and its pointer
+  const all = (l, a, b) => { for (const s of [...l]) if (l.includes(s)) try { s.fn(a, b); } catch (e) { broken(s.id, e); } };
+  const tap = (x, y, click) => { for (const s of picks.filter((s) => !view?.alone || s.id === view.owner).sort((a, b) => (b.id === mode?.owner) - (a.id === mode?.owner))) if (guard(s.id, () => s.fn(x, y, click))) return true; return false; };
+  addEventListener("hashchange", () => { const id = asked(); if (id && !open(id, false)) want = id; });
+  addEventListener("popstate", () => open(asked(), false) || open(home()?.id, false));   // no name, or one that is not there: the page that opens by itself
+  // The picture cannot be drawn: whose thing is it? The one without which it can be drawn is switched off
+  function drawn(draw, by) { try { draw(); } catch (e) { if (by) return broken(by, e); for (const r of [...running.values()].reverse()) { r.group.visible = false; try { draw(); return broken(r.id, e); } catch { r.group.visible = true; } } throw e; } }
+  return {
+    drawn, API, addPage, open, go, load, startAll, start, stop, turn, switches, tap, paint, known, running, keeps,
+    addView: (v) => { v.button = button(v.icon, v.name); v.button.onclick = () => go(v.id); v.users = new Set(); views.set(v.id, v); },
+    step: (dt, now) => all(steps, dt, now), draw: (now) => all(draws, now), move: (dt, now) => Boolean(view?.move && guard(view.owner, () => view.move(dt, now))),
+    drag(dx, dy) { if (view?.drag) guard(view.owner, () => view.drag(dx, dy)); }, touch() { if (view?.touch) guard(view.owner, () => view.touch()); },
+    get: (id) => running.get(id)?.me.expose, get view() { return view?.id; }, get page() { return page?.id; }, get mode() { return mode?.id; }, get still() { return Boolean(view?.drag); },
+  };
+}

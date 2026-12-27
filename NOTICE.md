@@ -33,10 +33,63 @@ The papers behind the two Google sets:
 
 None of these organisations made, checked or endorses this project.
 
+## The map of the region: Open Database License 1.0
+
+`plugins/sky/region.json` (borders, coast, rivers, lakes, roads, towns, airports, mountains within 470 km) is a database derived
+from OpenStreetMap, © OpenStreetMap contributors, ODbL 1.0, state of 27 December 2026. The list of airports, their codes and
+which have scheduled flights come from OurAirports (public domain); names and heights were compared with Wikidata (CC0).
+`tools/make-region.py` is the full description of it.
+
+## The airport
+
+`plugins/airport/airport.json` is a database derived from OpenStreetMap, © OpenStreetMap contributors, ODbL 1.0 (taxiways, aprons, building
+outlines, state of 27 December 2026), with building heights from Google Open Buildings 2.5D Temporal and Overture Maps. The runway, its
+thresholds, the stands, widths, lights and radio aids are facts from the AIP of Thailand, VTCC AD 2, 24 December 2026. **Not for
+navigation.** What the buildings look like was modelled after photographs; heights of the terminal were measured in "Chiang Mai International
+Airport 2025.jpg", Wikimedia Commons, CC BY-SA 4.0. No picture is in this repository.
+
+## The ground: Copernicus
+
+`plugins/satellite/terrain.bin.gz` (heights) and the light and shade in the pictures: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014
+and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The
+organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus
+WorldDEM-30.
+
+`plugins/satellite/ground.jpg`, `ground-small.jpg` and `near.jpg`: contains modified Copernicus Sentinel data 2026.
+
+## The solar system
+
+`plugins/solar/sky.box` is a compiled program, © 2026 Laris Labs. All rights reserved. **It is not under the MIT licence and its source is not
+public.** It may be run as a part of this project and passed on unchanged together with it; it may not be taken apart to rebuild the source.
+It is locked so that nobody takes it for something to edit; what opens it lies beside it, so the lock keeps no secret. The page starts it only
+when its checksum is right and it asks for nothing from outside, so it can calculate and nothing else. `tests/solar.mjs` compares it with
+NASA/JPL Horizons.
+
+It works with VSOP87 (P. Bretagnon, G. Francou, Astronomy and Astrophysics 202, 309, 1988) and ELP 2000-82B (M. Chapront-Touzé, J. Chapront,
+Astronomy and Astrophysics 124, 50, 1983, and 190, 342, 1988), as offered by IMCCE, Paris Observatory.
+
+The stars in `plugins/solar/stars.bin` come from Wikidata (CC0).
+
+## Routes and photos of the aircraft
+
+Origin and destination come from the standing data of Virtual Radar Server
+(https://github.com/vradarserver/standing-data), CC0 1.0. The server of the page asks for them; nothing is stored here.
+The photos come from Wikimedia Commons, straight to the visitor's browser. Each has a licence of its own, shown with it
+together with the photographer.
+
 ## Live aircraft: Open Database License 1.0
 
-When the server gives `sky.json`, its aircraft come from adsb.lol (https://www.adsb.lol/), ODbL 1.0. Nothing of it is stored in
+When the server gives `sky.json`, its aircraft come from adsb.lol (https://www.adsb.lol/), ODbL 1.0, and, when whoever runs the server
+switches it on, from adsb.fi (https://adsb.fi/), for personal, non-commercial use only. Nothing of it is stored in
 this repository.
+
+## Cockpit
+
+`plugins/sky/cockpit.glb` was made for this project and is under the MIT licence like the code. It shows no real aircraft type.
+
+## Names and logos
+
+The names and logos in `web/partners/` belong to Laris Labs, Cat Lab, AR-RA 01 and Phone Booth. The MIT licence does not cover them.
 
 ## Libraries and font
 
@@ -45,6 +98,6 @@ this repository.
 | three.js 0.188.0 | MIT, © 2010-2026 three.js authors |
 | Lucide 1.96.0 (icons) | ISC, © 2026 Lucide Icons and Contributors; some icons MIT, © 2013-present Cole Bemis |
 | IBM Plex Sans Thai (font), through Fontsource 5.3.1 | SIL Open Font License 1.1, © 2019 IBM Corp. |
-| AssemblyScript 0.28.21 (compiles `src/engine.ts`; not shipped with the page) | Apache 2.0 |
+| AssemblyScript 0.28.21 (compiles `plugins/*/engine.ts`; not shipped with the page) | Apache 2.0 |
 
 The full licence texts of what the page ships are in `docs/licenses.txt`, which `build.sh` writes.

@@ -7,7 +7,7 @@
 // The files go to node_modules/.cache/mutants. When engine.js changes, a text below may no longer be found: fix it here.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
-const here = new URL("./", import.meta.url).pathname, src = new URL("../src/", import.meta.url).pathname, out = new URL("../node_modules/.cache/mutants/", import.meta.url).pathname;
+const here = new URL("./", import.meta.url).pathname, src = new URL("../plugins/traffic/", import.meta.url).pathname, out = new URL("../node_modules/.cache/mutants/", import.meta.url).pathname;
 const HIDE = "{ MAT[m] = 0; MAT[m + 2] = 0; MAT[m + 5] = 0; MAT[m + 8] = 0; MAT[m + 10] = 0; MAT[m + 12] = 0; MAT[m + 14] = 0; continue; }";
 const TIE = "only on a sum equal to the last digit", NEVER = "no effect: the case cannot happen";
 const MUTANTS = [
@@ -45,7 +45,7 @@ const MUTANTS = [
 
 const flags = process.argv.slice(2).filter((a) => a.startsWith("--")), only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const once = (s, find, put, name) => { const n = s.split(find).length - 1; if (n !== 1) throw new Error(`${name}: "${find.slice(0, 60)}" is ${n} times in engine.js, expected once`); return s.replace(find, () => put); };
-const engine = once(once(readFileSync(src + "engine.js", "utf8"), 'from "./pack.js";', `from "${src}pack.js";`, "import"), 'from "./sky.js";', `from "${src}sky.js";`, "import");
+const engine = once(readFileSync(src + "engine.js", "utf8"), 'from "./pack.js";', `from "${src}pack.js";`, "import");
 mkdirSync(out, { recursive: true });
 const queue = MUTANTS.filter((m) => !only.length || only.includes(m[0])).map(([name, what, find, put, quiet]) => { writeFileSync(out + name + ".js", once(engine, find, put, name)); return { name, what, quiet }; });
 const total = queue.length, results = [], LIMIT = flags.length ? 900000 : 30000;   // the short check takes a few seconds

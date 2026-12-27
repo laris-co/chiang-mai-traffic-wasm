@@ -17,21 +17,36 @@ svg.lucide { width: 18px; height: 18px; flex: none; }
 
 #app { display: grid; grid-template-columns: 380px minmax(0, 1fr); grid-template-areas: "panel stage"; height: 100dvh; }
 #stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #DCEBF2; }
-#panel { grid-area: panel; overflow-y: auto; padding: 28px 24px 32px; border-right: 1px solid var(--rule); display: flex; flex-direction: column; gap: 26px; }
+#panel { grid-area: panel; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--rule); background: #fff; }
+/* the pages: a row of buttons, below it the page that is open */
+#pages { flex: none; display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 4px; padding: 12px 12px 10px; border-bottom: 1px solid var(--rule); }
+#pages button { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 60px; padding: 6px 2px; border: 0; border-radius: 12px; background: none; font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--grey); }
+#pages button svg { width: 22px; height: 22px; } #pages button:hover { background: var(--pale); } #pages button[aria-current="page"] { background: var(--main); color: #fff; }
+#page { flex: 1; min-height: 0; overflow-y: auto; }
+.page .partner ul { list-style: none; padding: 0; } .page .partner li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 14px 0; border-top: 1px solid var(--rule); } .page .partner li + li { margin: 0; } .page .partner li:last-child { padding-bottom: 0; }
+.partner img { flex: none; border-radius: 14px; background: #fff; } .partner p { flex: 1; min-width: 180px; color: var(--grey); font-size: 14px; line-height: 1.5; } .partner b { display: block; font-size: 16px; color: var(--ink); }
+.partner a { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; font-size: 14px; font-weight: 600; color: var(--main); } .partner nav { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0 16px; padding-left: 86px; } .partner a svg.lucide { width: 16px; height: 16px; }
+#version { flex: none; padding: 5px 24px 6px; border-top: 1px solid var(--rule); font-size: 12px; line-height: 1.5; color: var(--grey); font-variant-numeric: tabular-nums; }
+#first:has(~ .page:not([hidden])) { display: none; }   /* words that are there at once, until the first page of a plugin comes */
+.page { display: flex; flex-direction: column; gap: 24px; padding: 24px 24px 36px; }
+.plug { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid var(--rule); cursor: pointer; } .plug:last-child { border-bottom: 1px solid var(--rule); }
+.plug > svg { width: 24px; height: 24px; color: var(--main); } .plug b { display: block; } .plug small { display: block; font-size: 14px; line-height: 1.5; color: var(--grey); } .plug em { display: block; margin-top: 4px; font-size: 13px; font-style: normal; line-height: 1.5; color: #7a5200; } .plug em.bad { color: #8A2B12; }
+.plug input { appearance: none; position: relative; flex: none; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: #9fb0b5; cursor: pointer; transition: background .15s; } .plug input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s; } .plug input:checked { background: var(--main); } .plug input:checked::after { transform: translateX(18px); }
 #c { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
-#hud-glass { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
 .labels { position: absolute !important; inset: 0; pointer-events: none; z-index: 1; }
+#layers { position: absolute; inset: 0; z-index: 2; pointer-events: none; } .layer { position: absolute; inset: 0; } .layer > * { pointer-events: auto; }   /* what a plugin lays over the map */
+.bars { display: grid; gap: 6px; justify-items: start; }
 
-h1 { font-size: 30px; line-height: 1.35; margin: 4px 0 10px; font-weight: 700; text-wrap: balance; }
+h1 { font-size: 28px; line-height: 1.3; margin: 2px 0 8px; font-weight: 700; text-wrap: balance; }
 h2 { font-size: 16px; line-height: 1.5; margin: 0 0 8px; font-weight: 700; color: var(--main); }
 p { margin: 0; }
 .eyebrow { font-size: 14px; font-weight: 600; color: var(--main); }
 .lead { color: var(--grey); }
 .made-up { margin-top: 12px; font-weight: 700; }
 .note { font-size: 15px; color: var(--grey); margin-top: 8px; font-variant-numeric: tabular-nums; }
-#panel ul { margin: 0; padding-left: 20px; color: var(--grey); font-size: 15px; }
-#panel li + li { margin-top: 4px; }
-.real { margin: 0; display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 6px 8px; font-size: 15px; }
+.page ul { margin: 0; padding-left: 20px; color: var(--grey); font-size: 15px; }
+.page li + li { margin-top: 4px; }
+.real { margin: 0; display: grid; gap: 6px; font-size: 15px; } .real > div { display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 8px; }
 .real dt { font-weight: 700; }
 .real dd { margin: 0; color: var(--grey); }
 footer { display: grid; gap: 10px; border-top: 1px solid var(--rule); padding-top: 18px; font-size: 15px; }
@@ -46,22 +61,14 @@ footer p { font-size: 14px; color: var(--grey); }
 .seg.two button { padding: 6px 4px; line-height: 1.35; font-size: 14px; }
 .seg.two b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }
 
-#panel #sky-list { list-style: none; padding: 0; margin-top: 10px; }
-#panel #sky-list li + li { margin-top: 0; }
-#sky-list button { display: grid; grid-template-columns: 1fr auto; width: 100%; min-height: 44px; text-align: left; padding: 6px 10px; border: 0; border-top: 1px solid var(--rule); background: none; line-height: 1.4; font-variant-numeric: tabular-nums; }
-#sky-list button:hover { background: var(--pale); } #sky-list button.on { background: var(--pale); box-shadow: inset 0 0 0 2px var(--blue); border-radius: 8px; }
-#sky-list b { color: var(--ink); } #sky-list i { font-style: normal; } #sky-list span { grid-column: 1 / -1; font-size: 14px; }
-
 /* over the map */
-#views, #eyes, #seat, #hud, #credit, #hint, #houses-load { position: absolute; z-index: 2; }
-#views, #eyes, #seat { left: 14px; display: flex; gap: 4px; background: rgba(255,255,255,.94); padding: 5px; border-radius: 14px; box-shadow: var(--shade); }
+#views, #bars, #hud, #credit, #hint, #houses-load { position: absolute; z-index: 2; }
+#views, #bars { left: 14px; } #views, #bars .choice { display: flex; gap: 4px; background: rgba(255,255,255,.94); padding: 5px; border-radius: 14px; box-shadow: var(--shade); }
 #views { top: 14px; }
-#eyes, #seat { top: 74px; }
-#seat a { text-decoration: none; } #seat a:hover { background: var(--pale); }
-#views button, #eyes button, #seat button, #seat a { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; font-weight: 600; font-size: 15px; white-space: nowrap; }
-#views button:hover, #eyes button:hover, #seat button:hover { background: var(--pale); }
-#views button.on, #eyes button.on, #seat button.on { background: var(--ink); color: #fff; }
-#eyes.aboard [data-eye] { display: none; }   /* in the drone view the camera is what follows: only "another vehicle" is left to choose */
+#bars { top: 74px; }
+#views button, #bars .choice button { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; font-weight: 600; font-size: 15px; white-space: nowrap; }
+#views button:hover, #bars .choice button:hover { background: var(--pale); }
+#views button.on, #bars .choice button.on { background: var(--ink); color: #fff; }
 #hud { top: 14px; right: 14px; }
 #fps { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: rgba(255,255,255,.94); box-shadow: var(--shade); font-weight: 700; font-variant-numeric: tabular-nums; }
 #fps span { font-weight: 400; font-size: 13px; }
@@ -74,6 +81,7 @@ footer p { font-size: 14px; color: var(--grey); }
 #perf .pick { display: grid; grid-template-columns: minmax(0, 1fr) 160px; align-items: center; gap: 10px; }
 #perf .seg button { min-height: 38px; font-size: 13px; }
 #perf .seg button:disabled { opacity: .5; cursor: default; }
+#perf-more { display: grid; gap: 10px; } #perf-more:empty { display: none; } #perf .more { display: grid; gap: 10px; }
 #perf p { font-size: 13px; line-height: 1.5; color: var(--grey); }
 #hint { left: 50%; bottom: 44px; transform: translateX(-50%); font-weight: 600; font-size: 15px; background: var(--ink); color: #fff; padding: 6px 16px; border-radius: 99px; white-space: nowrap; pointer-events: none; }
 #houses-load { left: 50%; bottom: 92px; transform: translateX(-50%); font-weight: 600; font-size: 14px; background: rgba(255,255,255,.94); padding: 4px 14px; border-radius: 99px; box-shadow: var(--shade); white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
@@ -82,43 +90,33 @@ footer p { font-size: 14px; color: var(--grey); }
 #loading { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: #DCEBF2; font-weight: 600; color: var(--grey); }
 #loading p { margin: 0; text-align: center; font-variant-numeric: tabular-nums; }
 #load-bar { display: block; width: 220px; height: 8px; margin: 12px auto 0; accent-color: #1F4E5A; }
-#loading.err { color: #8A2B12; padding: 24px; text-align: center; }
+#loading.err { color: #8A2B12; padding: 24px; text-align: center; align-content: center; gap: 14px; } #loading button { min-height: 44px; padding: 0 20px; border: 1.5px solid currentColor; border-radius: 12px; background: #fff; font-weight: 600; }
 
 /* names inside the 3D picture */
 .l-gate { font-size: 13px; font-weight: 600; color: var(--ink); background: rgba(255,255,255,.9); padding: 1px 9px; border-radius: 7px; white-space: nowrap; }
 .l-old { font-size: 14px; font-weight: 700; color: #fff; background: var(--main); padding: 2px 12px; border-radius: 99px; white-space: nowrap; }
-.l-me { margin-top: 18px; text-align: center; line-height: 1.4; background: #fff; border-radius: 10px; padding: 4px 12px; box-shadow: 0 0 0 3px var(--blue), 0 4px 14px rgba(20,32,31,.25); white-space: nowrap; }
-.l-me b { display: block; font-size: 15px; }
-.l-me span { display: block; font-size: 13px; color: var(--grey); font-variant-numeric: tabular-nums; }
-.l-plane { line-height: 1.35; background: rgba(255,255,255,.92); border-radius: 8px; padding: 2px 9px; font-size: 12px; white-space: nowrap; }
-.l-plane b { font-size: 14px; margin-right: 6px; } .l-plane span { color: var(--grey); font-variant-numeric: tabular-nums; }
-.l-plane.on { box-shadow: 0 0 0 3px var(--blue); }
-.aboard-plane .l-plane span { display: none; }   /* from the cockpit only the names: the display already fills the glass */
-.l-ring { font-size: 12px; font-weight: 600; color: #8fc3d2; } .l-town { font-size: 13px; font-weight: 600; color: #c9dde3; } .l-home { font-size: 14px; font-weight: 700; color: #fff; }
-@media (max-width: 480px) { .l-plane:not(.on) span { display: none; } }
 .hid { visibility: hidden; }
 
 @media (max-width: 1000px), (max-aspect-ratio: 1/1) {   /* a tablet, or a phone on its side: the same page with a narrower panel */
   #app { grid-template-columns: 300px minmax(0, 1fr); }
-  #panel { padding: 18px 16px 32px; gap: 22px; }
+  #pages { padding: 8px 8px 7px; } .page { padding: 18px 16px 32px; gap: 20px; } #version { padding: 4px 16px 5px; }
   h1 { font-size: 24px; }
-  #views, #eyes, #seat { left: 10px; }
+  #views, #bars { left: 10px; }
   #views { top: 10px; }
-  #eyes, #seat { top: 68px; }
-  #views button, #eyes button, #seat button, #seat a { min-height: 44px; }
-  #eyes button:not(.on) span { display: none; }   /* four ways do not fit a phone with all their names: only the chosen one shows its name */
+  #bars { top: 68px; }
+  #views button, #bars .choice button { min-height: 44px; }
   #hud { top: 12px; right: 10px; }
   #perf { top: 66px; right: 10px; }
-  #hint { bottom: 58px; }
-  #houses-load { bottom: 106px; }
-  #credit span { display: none; }   /* two lines at most */
+  #hint { bottom: 78px; }
+  #houses-load { bottom: 122px; }
+  #credit > span:not(.by) { display: none; }   /* two lines at most; what the plugins credit always shows */
   #credit { left: 10px; right: 10px; bottom: 6px; max-width: none; }
 }
 @media (max-width: 620px), (max-aspect-ratio: 1/1) {   /* a phone held upright: the map above, the panel below it */
   #app { grid-template-columns: minmax(0, 1fr); grid-template-rows: 60dvh minmax(0, 1fr); grid-template-areas: "stage" "panel"; }
   #panel { border-right: 0; border-top: 1px solid var(--rule); }
+  #pages { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(66px, 1fr); overflow-x: auto; scrollbar-width: none; }   /* one row that can be pushed aside */
   #perf { left: 10px; width: auto; }
 }
 @media (max-width: 480px) { #views svg.lucide, #fps svg.lucide { display: none; } #views button, #fps { padding: 0 9px; } #views button { font-size: 14px; } }
-@media (max-width: 480px) { .with-sky #hud { top: 68px; } .with-sky #perf { top: 122px; } .with-sky #views button { padding: 0 7px; } #seat button svg.lucide { display: none; } #seat button, #seat a { padding: 0 9px; font-size: 14px; } #seat a { gap: 2px; } }   /* five views: the fps button goes a row down */
 @media (max-width: 400px) { #fps span { display: none; } }

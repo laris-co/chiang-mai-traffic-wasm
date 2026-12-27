@@ -8,7 +8,7 @@ const within = (p, ms, what) => Promise.race([p, new Promise((_, no) => setTimeo
 
 // A second scene on top of the finished picture: its colours stay, only the depth starts anew, in the same pass. (clearDepth()
 // before the pass does that in WebGL only: in WebGPU it clears a picture of three's own.)
-const overlay = (r, draw) => (scene, camera) => { r.autoClearColor = false; draw(scene, camera); r.autoClearColor = true; };
+const overlay = (r, draw) => (scene, camera) => { r.autoClearColor = false; try { draw(scene, camera); } finally { r.autoClearColor = true; } };
 
 export async function makeRenderer(canvas, want, onError = () => {}) {
   let why = "";

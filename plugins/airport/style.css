@@ -1,0 +1,4 @@
+/* The airport's page: who lands, who stands, who has left */
+.page .airport-board ul { list-style: none; padding: 0; } .page .airport-board li + li { margin: 0; }
+.airport-board button { display: flex; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; align-items: center; padding: 8px 10px; border: 0; border-top: 1px solid var(--rule); background: none; text-align: left; font-variant-numeric: tabular-nums; }
+.airport-board button:hover:not(:disabled) { background: var(--pale); } .airport-board button:disabled { cursor: default; } .airport-board b { color: var(--ink); } .airport-board button:disabled b { font-weight: 400; color: var(--grey); }
