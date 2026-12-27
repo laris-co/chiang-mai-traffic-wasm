@@ -39,7 +39,7 @@ export function makeHud(canvas, engine) {
     const rows = (list, px, align, y) => list.filter((t) => t).forEach((t, i) => text(t, px, y + i * 17, small ? 11 : 13, align));
     rows([has(a.mach) && "M " + a.mach.toFixed(3).replace(/^0/, ""), `GS ${Math.round(a.kt)} kt`, has(a.tas) && `TAS ${Math.round(a.tas)} kt`, `BANK ${Math.abs(Math.atan(lean) * RAD).toFixed(0)}°${lean > 0.02 ? " R" : lean < -0.02 ? " L" : ""}`], cx - side + (small ? -44 : 0), small ? "left" : "right", cy + tall + 20);
     rows([a.ground ? "ON GROUND" : `VS ${a.fpm > 0 ? "+" : ""}${Math.round(a.fpm)}`, has(a.sel) && `SEL ${Math.round(a.sel)}`, has(a.qnh) && `QNH ${a.qnh.toFixed(0)}`], cx + side + (small ? 44 : 0), small ? "right" : "left", cy + tall + 20);
-    const P = engine.sky.POS, i = a.slot * 3, ex = -2427 - P[i], nz = 3902 - P[i + 2], home = (Math.atan2(ex, -nz) * RAD + 360) % 360, nm = Math.hypot(ex, nz) / 1852;
+    const P = engine.POS, i = a.slot * 3, ex = -2427 - P[i], nz = 3902 - P[i + 2], home = (Math.atan2(ex, -nz) * RAD + 360) % 360, nm = Math.hypot(ex, nz) / 1852;
     rows([[a.call, a.reg, a.type].filter(Boolean).join("  "), `CNX ${pad(home)}° ${nm.toFixed(1)} NM`, has(a.wd) && has(a.ws) && `WIND ${pad(a.wd)}°/${Math.round(a.ws)} kt${has(a.oat) ? `  OAT ${Math.round(a.oat)}°C` : ""}`, `${a.squawk ? "SQK " + a.squawk + "  " : ""}DATA ${flight.old.toFixed(1)} s`], cx, "center", cy + tall + 20);
   }
   return { draw, clear() { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, canvas.width, canvas.height); } };

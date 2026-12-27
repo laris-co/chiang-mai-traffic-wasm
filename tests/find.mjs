@@ -1,6 +1,6 @@
 // The search for a flight, without a browser:  bun tests/find.mjs   (part of `bun run check`)
-import { fits } from "../web/find.js";
-import { AIRLINES } from "../web/airlines.js";
+import { fits } from "../plugins/sky/find.js";
+import { AIRLINES } from "../plugins/sky/airlines.js";
 const P = (call, type, reg, id) => ({ call, type, reg, id }), planes = [P("THA102", "A320", "HS-TXH", "88084c"), P("AIQ3411", "A320", "HS-BBO", "880845"), P("TVJ114", "B38M", "HS-VZA", "885b42"), P("THA1021", "B77W", "HS-TKK", "880111"), P("", "GLF5", "", "88084d")];
 const first = (q) => planes.map((a) => [a, fits(a, q)]).filter((r) => r[1]).sort((a, b) => b[1] - a[1]).map((r) => r[0].call || r[0].id);
 let bad = 0; const check = (q, want) => { const got = first(q)[0]; const ok = got === want; if (!ok) bad++; console.log(`${ok ? "PASS" : "FAIL"}  "${q}" finds ${got}${ok ? "" : ", expected " + want}`); };

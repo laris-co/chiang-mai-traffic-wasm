@@ -11,9 +11,9 @@
   "scripts": {
     "build": "./build.sh",
     "start": "bun tools/serve.ts",
-    "check": "bun tests/arrows.mjs && bun tests/sky.mjs && bun tests/find.mjs && bun tests/check.mjs docs/engine.wasm",
+    "check": "bun tests/arrows.mjs && bun tests/plugins.mjs && bun tests/sky.mjs && bun tests/find.mjs && bun tests/check.mjs docs/plugins/traffic/engine.wasm",
     "mutants": "bun tests/mutants.mjs",
-    "bench": "bun tests/bench.mjs docs/engine.wasm"
+    "bench": "bun tests/bench.mjs docs/plugins/traffic/engine.wasm"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans-thai": "^5.3.1",

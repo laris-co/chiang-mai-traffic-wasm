@@ -1,6 +1,6 @@
 // The aircraft part of the engine in plain JavaScript: where every aircraft is between two reports, and how it is turned.
-// sky.ts is the same program inside engine.wasm; tests/sky.mjs proves that both give the same numbers bit for bit. As in
-// engine.js there are only + - * / sqrt and comparisons, in the order written here.
+// engine.ts is the same program for engine.wasm; tests/sky.mjs proves that both give the same numbers bit for bit. There
+// are only + - * / sqrt and comparisons, in the order written here.
 //
 // A report (position, speed, direction) comes every few seconds. In between an aircraft flies on as it was last seen. When the
 // next report says it is somewhere else, the difference melts away in a few seconds, so that it never jumps.
@@ -72,5 +72,11 @@ export function jsSky() {
     }
     return on;
   }
-  return { IN, ST, POS, MAT, ON, put, drop, step };
+  return { kind: "js", IN, ST, POS, MAT, ON, put, drop, step };
+}
+
+// The same face for engine.wasm. Its memory is fixed, so the arrays look into it for good
+export async function wasmSky(bytes) {
+  const { instance } = await WebAssembly.instantiate(bytes, {}), x = instance.exports, b = x.memory.buffer;
+  return { kind: "wasm", IN: new Float64Array(b, x.sky_ptr(0), MOST * IN_SIZE), ST: new Float64Array(b, x.sky_ptr(1), MOST * ST_SIZE), POS: new Float64Array(b, x.sky_ptr(2), MOST * 3), MAT: new Float32Array(b, x.sky_ptr(3), MOST * 16), ON: new Uint8Array(b, x.sky_ptr(4), MOST), put: x.sky_put, drop: x.sky_drop, step: x.sky_step };
 }

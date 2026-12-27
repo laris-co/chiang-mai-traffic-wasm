@@ -27,6 +27,8 @@ The same choices work in the address:
 
 | Address | What it does |
 |---|---|
+| `#sky` | opens that page |
+| `?plugins=sky` | only these plugins, for this visit |
 | `?cars=30000` | how many vehicles, 1 to 30,000 |
 | `?engine=js` | the JavaScript engine instead of WebAssembly |
 | `?gpu=webgpu` | three.js with WebGPU instead of WebGL |
@@ -51,7 +53,7 @@ You need [Bun](https://bun.sh).
 
 ```sh
 bun install
-bun run build    # web/ and src/ become docs/
+bun run build    # web/ and plugins/ become docs/
 bun run start    # http://127.0.0.1:4393/chiang-mai-traffic-wasm/
 ```
 
@@ -60,17 +62,20 @@ bun run start    # http://127.0.0.1:4393/chiang-mai-traffic-wasm/
 ## How it works
 
 ```
-OpenStreetMap ─┐                    ┌─ src/world.js   road graph, trip areas, fleet
-Overture Maps ─┼─ tools/*.py ─ web/ ┤       │
-Google heights ┘   city.json        │  src/pack.js    all of it as one block of numbers
-                   buildings.bin    │       │
-                                    │  src/engine.ts  ─ engine.wasm ┐ same calls,
-                                    │  src/engine.js  ──────────────┤ same result
-                                    └─ web/main.js    three.js ◄────┘
+web/            the map: streets, water, buildings, camera, the panel with its pages, and host.js, which runs the plugins
+plugins/        everything that moves. One folder each, with its own page, views, engine and server part
+  traffic/      30,000 made-up vehicles     world.js  road graph, fleet     engine.ts → engine.wasm   ┐ the same program,
+                                            pack.js   all of it as numbers  engine.js                 ┘ bit for bit
+  sky/          the live aircraft           aircraft.js  cockpit.js  hud.js  card.js  find.js  engine.ts / engine.js  server.ts
+tools/          the map files from open data, and the web server
+docs/           the finished page, plain files
 ```
 
+- **Plugins.** The map knows nothing of cars or aircraft. A plugin gets one object, `host`, and everything it adds goes through
+  it, so it can be switched off without a trace, and one that breaks does not take the page along. A new one is a folder and one
+  line in a list, without building anything: [PLUGINS.md](PLUGINS.md).
 - **The road graph** has 41,032 nodes and 79,490 directed edges. Where the map ends, a divided road would be cut into a way
-  out and a way in; `src/world.js` joins the two, so that traffic can come back.
+  out and a way in; `plugins/traffic/world.js` joins the two, so that traffic can come back.
 - **One call moves everything.** `step(n, dt, turn, scale, maxPlans)` drives the first `n` vehicles, turns them, plans new
   trips for those that have arrived (A* by travel time, with a binary heap) and writes the 4×4 matrices three.js draws
   from. The page reads them straight out of the engine's memory.
@@ -85,16 +90,16 @@ Google heights ┘   city.json        │  src/pack.js    all of it as one block
 
 ## The live sky
 
-`bun run start` also answers `sky.json`. The page asks for it, writes every report into the engine's memory, and the engine
-(`src/sky.js`, the same program in `src/sky.ts`) flies each aircraft on until the next report, leans it into its turn and
+`bun run start` also answers `plugins/sky/sky.json`. The page asks for it, writes every report into the engine's memory, and the engine
+(`plugins/sky/engine.js`, the same program in `plugins/sky/engine.ts`) flies each aircraft on until the next report, leans it into its turn and
 writes its matrix. When a report disagrees with that, the difference melts away in a few seconds.
 
 - **[adsb.lol](https://www.adsb.lol/)** is asked at most once in 15 seconds for all visitors together (5 while somebody sits in a
   cockpit and there are questions to spare), and not at all while nobody
   looks. Without a key it answers 500 questions a day; near that limit the server asks more slowly. `SKY_KEY=...` sets a key.
-- **The cockpit** (`web/cockpit.glb`) is a flight deck of no real maker, made for this page in Blender. The camera hangs on the matrix the engine wrote for that
+- **The cockpit** (`plugins/sky/cockpit.glb`) is a flight deck of no real maker, made for this page in Blender. The camera hangs on the matrix the engine wrote for that
   aircraft. How far it leans is worked out from its turn and speed; the position of the throttles is only for show.
-- **The head-up display** (`web/hud.js`) is drawn in every frame. Its numbers are what the aircraft sends about itself: speeds,
+- **The head-up display** (`plugins/sky/hud.js`) is drawn in every frame. Its numbers are what the aircraft sends about itself: speeds,
   Mach, height, selected height, pressure setting, wind, temperature, squawk. What an aircraft does not send is left out.
 - **Your own receiver:** an RTL-SDR stick, a 1090 MHz antenna and [readsb](https://github.com/wiedehopf/readsb) or tar1090.
   `SKY_URL=http://receiver.local/tar1090/data/aircraft.json bun run start` then shows what your own antenna hears.
@@ -102,7 +107,7 @@ writes its matrix. When a report disagrees with that, the difference melts away 
 ## Check it
 
 ```sh
-bun run check      # the one-way arrows, the aircraft, then engine.js against engine.wasm
+bun run check      # the one-way arrows, the plugins, the aircraft, the search, then engine.js against engine.wasm
 bun run mutants    # does the check notice a wrong engine?
 bun run bench      # how long one frame takes in each engine (several minutes)
 ```
@@ -116,7 +121,7 @@ on purpose (both compared every 20 frames), and 180 small made-up maps with dead
 noticed. Six more entries are expected to pass, and the file says why for each: the unchanged engine as a control, and five
 changes that no run can notice.
 
-If you change a rule, change it in `src/engine.js` and in `src/engine.ts`, build, and run both.
+If you change a rule, change it in `plugins/traffic/engine.js` and in `plugins/traffic/engine.ts`, build, and run both.
 
 ## How fast it is
 
@@ -153,7 +158,7 @@ bun run build
 
 The four numbers are south, west, north and east (Overture wants west, south, east, north). For another place, change them,
 the origin `LAT, LON` in `make-city.py` and `make-buildings.py`, the tile list in `heights.py`, and `OLD_CITY_M` in
-`src/world.js`.
+`plugins/traffic/world.js`.
 
 ## Licences
 

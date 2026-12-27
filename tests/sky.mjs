@@ -1,9 +1,9 @@
-// The aircraft part of the engine: sky.js against engine.wasm, bit for bit, and a few things that must be so in the real world.
+// The aircraft part of the engine: engine.js against engine.wasm, bit for bit, and a few things that must be so in the real world.
 //   bun tests/sky.mjs     (part of `bun run check`)
 import { readFileSync } from "node:fs";
-import { jsSky, MOST, IN_SIZE } from "../src/sky.js";
+import { jsSky, MOST, IN_SIZE } from "../plugins/sky/engine.js";
 
-const x = (await WebAssembly.instantiate(readFileSync(new URL("../docs/engine.wasm", import.meta.url)), {})).instance.exports;
+const x = (await WebAssembly.instantiate(readFileSync(new URL("../docs/plugins/sky/engine.wasm", import.meta.url)), {})).instance.exports;
 const names = ["IN", "ST", "POS", "MAT", "ON"], b = () => x.memory.buffer;
 const wasmSky = () => { const o = { put: x.sky_put, drop: x.sky_drop, step: x.sky_step }; names.forEach((k, i) => { o[k] = new ({ MAT: Float32Array, ON: Uint8Array }[k] || Float64Array)(b(), x.sky_ptr(i), js[k].length); }); return o; };
 const js = jsSky(), wa = wasmSky();
@@ -23,7 +23,7 @@ for (let f = 0; f < 6000 && !differ; f++) {
   if (js.step(...a) !== wa.step(...a)) differ = "the number of aircraft in frame " + f;
   for (const k of names) { if (!same(k)) differ ||= k + " in frame " + f; numbers += js[k].length; }
 }
-check(!differ, differ ? "sky.js and engine.wasm differ: " + differ : `sky.js and engine.wasm: ${(numbers / 1e6).toFixed(1)} million numbers equal bit for bit`);
+check(!differ, differ ? "engine.js and engine.wasm differ: " + differ : `engine.js and engine.wasm: ${(numbers / 1e6).toFixed(1)} million numbers equal bit for bit`);
 
 for (const [kind, s] of [["js", js], ["wasm", wa]]) {
   for (let i = 0; i < MOST; i++) s.drop(i);

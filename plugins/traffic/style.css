@@ -1,0 +1,6 @@
+/* The traffic: the name of the followed vehicle, and what follows it. The rest comes from the page. */
+.l-me { margin-top: 18px; text-align: center; line-height: 1.4; background: #fff; border-radius: 10px; padding: 4px 12px; box-shadow: 0 0 0 3px var(--blue), 0 4px 14px rgba(20,32,31,.25); white-space: nowrap; }
+.l-me b { display: block; font-size: 15px; }
+.l-me span { display: block; font-size: 13px; color: var(--grey); font-variant-numeric: tabular-nums; }
+.eyes button { white-space: nowrap; }
+@media (max-width: 1000px), (max-aspect-ratio: 1/1) { .eyes button:not(.on) span { display: none; } }   /* four ways do not fit a phone with all their names: only the chosen one shows its name */

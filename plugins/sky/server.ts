@@ -36,10 +36,13 @@ async function ask() {
   next = Date.now() + wait * 1000;
 }
 
-export async function sky(fast = false) {   // age: seconds since a position was measured, counted here, so the visitor's clock does not matter
+async function sky(fast = false) {   // age: seconds since a position was measured, counted here, so the visitor's clock does not matter
   if (fast && !why && left > 200) next = Math.min(next, asked + FAST * 1000);
   if (Date.now() >= next) await (asking ??= ask().finally(() => { asking = null; }));
   const old = (Date.now() - at) / 1000;
   const body = { source: own ? "own" : "adsb.lol", old: at ? old : null, next: Math.max(1, ((fast && !why && left > 200 ? Math.min(next, asked + FAST * 1000) : next) - Date.now()) / 1000), why, planes: planes.map(({ seen, ...p }) => ({ ...p, age: seen + old })).filter((p) => p.age < 90) };
   return new Response(JSON.stringify(body), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
 }
+
+// What the web server answers under plugins/sky/ (tools/serve.ts)
+export default { "sky.json": (url: URL) => sky(url.searchParams.has("fast")) };

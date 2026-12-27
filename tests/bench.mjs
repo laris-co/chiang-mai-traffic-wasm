@@ -10,8 +10,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { makeWorld } from "./check.mjs";
-import { jsEngine } from "../src/engine.js";
-import { wasmEngine } from "../src/wasm.js";
+import { jsEngine } from "../plugins/traffic/engine.js";
+import { wasmEngine } from "../plugins/traffic/wasm.js";
 
 const args = process.argv.slice(2), opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const QUICK = args.includes("--quick"), one = opt("--one"), jsonPath = opt("--json"), taken = new Set([opt("--one"), opt("--json")]);

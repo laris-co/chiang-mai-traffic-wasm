@@ -1,0 +1,126 @@
+// The live sky: the aircraft that really fly around Chiang Mai now. The server's part (server.ts) asks adsb.lol, or a receiver of
+// your own, and gives sky.json; this file asks for that, hands the reports to the aircraft on the map (aircraft.js), and puts
+// the page, the card, the search and the cockpit together.
+import * as THREE from "three";
+import { Radar, Search, X, Eye, LocateFixed, Plane, Armchair, ArrowUpRight } from "lucide";
+import { jsSky, wasmSky } from "./engine.js";
+import { makeAircraft } from "./aircraft.js";
+import { makeCockpit } from "./cockpit.js";
+import { makeHud } from "./hud.js";
+import { makeFinder } from "./find.js";
+import { makeCard } from "./card.js";
+
+const WIDE = { far: 3e6, fog: [2.9e6, 3e6], max: 1.2e6, near: 4000 }, SEAT = { ...WIDE, fog: [12000, 160000] };   // the sky is far bigger than the city: no haze from up there, some from the cockpit
+const ROWS = 14, commas = (n) => Math.round(n).toLocaleString("en-US");
+
+export default async function sky(host) {
+  host.missing("กำลังถามหาเครื่องบิน…");   // the page comes when the first answer is there; without a server that knows the sky, never
+  const { page, layer, camera, controls, canvas, stage } = host, $ = (s) => page.querySelector(s) || layer.querySelector(s);
+  const engine = host.param("engine") === "js" ? jsSky() : await host.file("engine.wasm", "arrayBuffer").then(wasmSky).catch(() => jsSky());
+
+  page.innerHTML = `
+    <header><h1>เครื่องบินจริงตอนนี้</h1><p class="lead" id="sky-note"></p></header>
+    <button class="sky-find" data-find><i data-icon="search"></i>ค้นหาเที่ยวบิน<kbd data-key-k>⌘K</kbd></button>
+    <ul id="sky-list">${"<li hidden><button><b></b><i></i><span></span></button></li>".repeat(ROWS)}</ul>
+    <p class="note">จาก <span id="sky-from"><a href="https://www.adsb.lol/" target="_blank" rel="noopener">adsb.lol</a></span> ลำที่ไม่มีสถานีรับจะไม่เห็น ระหว่างรายงานสองครั้ง engine คำนวณตำแหน่งต่อให้ ห้ามใช้เดินอากาศ</p>`;
+  layer.innerHTML = `
+    <canvas id="sky-glass" aria-hidden="true"></canvas>
+    <section id="sky-card" aria-label="เที่ยวบินที่เลือก" hidden>
+      <header><b id="sky-card-sign" aria-hidden="true"></b><p id="sky-card-line"></p><h2 id="sky-card-name"></h2></header>
+      <div id="sky-card-route" role="img" hidden><p id="sky-card-from"><b></b><span></span></p><p class="way"><span id="sky-card-left"></span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c0-.9-.8-1.6-1.9-1.6h-5L9.600 3H7.700l2.300 7.400H5.400L3.700 8.200H2.200l1 3.800-1 3.800h1.500l1.700-2.200H10L7.700 21h1.900l4.500-7.400h5c1.100 0 1.900-.7 1.900-1.600z"/></svg></i></p><p id="sky-card-to"><b></b><span></span></p></div>
+      <figure id="sky-card-photo" hidden><img alt="" referrerpolicy="no-referrer"><figcaption><a target="_blank" rel="noopener noreferrer"></a></figcaption></figure>
+      <p id="sky-card-plane"><span id="sky-card-type"></span> <b id="sky-card-reg"></b></p>
+      <dl id="sky-card-facts"></dl>
+      <div class="seg" role="group" aria-label="ดูลำนี้แบบไหน"><button data-mode="map"><i data-icon="eye"></i>ดู</button><button data-mode="track"><i data-icon="track"></i>ตาม</button><button data-mode="out"><i data-icon="plane"></i>ข้างเครื่อง</button><button data-mode="in"><i data-icon="seat"></i>ห้องนักบิน</button></div>
+      <p id="sky-card-foot"><span id="sky-card-old"></span><a id="sky-fr24" target="_blank" rel="noopener noreferrer">Flightradar24<i data-icon="out"></i></a></p>
+      <button id="sky-card-close" aria-label="ปิด" title="ปิด (Esc)"><i data-icon="x"></i></button>
+    </section>
+    <dialog id="sky-find" aria-label="ค้นหาเที่ยวบิน">
+      <label><i data-icon="search"></i><input id="sky-find-q" type="search" placeholder="TG102, แอร์เอเชีย, A320, HS-" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-label="ค้นหาเที่ยวบิน" aria-expanded="true" aria-controls="sky-find-list"></label>
+      <ul id="sky-find-list" role="listbox" aria-label="เครื่องบินที่บินอยู่ตอนนี้"></ul>
+      <p id="sky-find-more" hidden><span id="sky-find-none">ไม่มีลำนี้ในรัศมี 460 กม. ตอนนี้</span> <a id="sky-find-out" target="_blank" rel="noopener noreferrer">Flightradar24<i data-icon="out"></i></a></p>
+      <p class="keys"><kbd>↑</kbd><kbd>↓</kbd> เลือก <kbd>Enter</kbd> ดูลำนี้ <kbd>Shift</kbd><kbd>Enter</kbd> เข้าห้องนักบิน <kbd>Esc</kbd> ปิด</p>
+    </dialog>`;
+  const pictures = { search: Search, x: X, eye: Eye, track: LocateFixed, plane: Plane, seat: Armchair, out: ArrowUpRight }; host.fill(page, pictures); host.fill(layer, pictures);
+  host.credit(' · เครื่องบิน <a href="https://www.adsb.lol/" target="_blank" rel="noopener">adsb.lol</a>');
+
+  // ---------- the aircraft, and which one is picked. how: map = only looked at, track = the map follows it, out = beside it, in = in its cockpit
+  let how = "map", okAt = null;
+  const air = makeAircraft({ host, engine, onGone: () => { if (mine()) host.go("radar"); refresh(); } });
+  const mine = () => ["radar", "with", "seat"].includes(host.at());
+  function choose(a, next = "map") { air.choose(a); how = next; host.go({ map: "radar", track: "with", out: "with", in: "seat" }[next], a); refresh(); }
+  function setHow(next) { if (!air.lead || next === how) return; choose(air.lead, next); }
+  function drop() { air.leave(); if (host.at() !== "radar") host.go("radar", null, true); how = "map"; refresh(); }   // the card goes, the picture stays where it is
+  const leave = (to) => { if (!["radar", "with", "seat"].includes(to)) { air.leave(); how = "map"; host.range(null); host.cover(0); refresh(); } };
+
+  const NORTH = () => ({ pos: new THREE.Vector3(0, 370000 * host.wide(), 300000 * host.wide()), target: new THREE.Vector3(0, 0, 15000) });
+  host.view({ id: "radar", name: "เรดาร์", icon: Radar, leave, touch: () => air.stay(),
+    enter(from, a, stay) { host.range(WIDE); if (a) host.fly(air.near(a)); else if (!stay) host.fly(NORTH()); } });
+  host.view({ id: "with", hidden: true, under: "radar", leave, touch: () => air.stay(), enter() { host.range(WIDE); air.join(how === "out"); }, move: (real) => air.follow(real) });
+  // in the cockpit: made when somebody first sits down
+  let cockpit = null, hud = null, hushed = 0;
+  host.view({ id: "seat", hidden: true, under: "radar",
+    enter() { hud ||= makeHud($("#sky-glass"), engine); cockpit ||= makeCockpit({ engine, hud, file: host.url("cockpit.glb"), alive: host.alive }); cockpit.ahead(); host.range(SEAT); camera.fov = 62; camera.updateProjectionMatrix(); hurry(true); hushed = 0; host.later(6000, () => { hushed = 1; hint(); }); },
+    leave(to) {
+      camera.fov = 40; camera.updateProjectionMatrix(); hud.clear(); hurry(false);
+      if (air.lead) { controls.target.fromArray(engine.POS, air.lead.slot * 3); camera.position.y += 60; }   // out of the seat: look at the aircraft again
+      leave(to);
+    },
+    move() { if (!air.lead) return false; cockpit.place(camera, air.flight()); return true; },
+    drag: (dx, dy) => cockpit.look(dx * 0.003, dy * 0.003) });
+  host.view("city");
+  const planeAt = (x, y) => air.pick(x, y, canvas.getBoundingClientRect(), mine() ? 26 : 14);
+  host.pick((x, y, click) => { const a = planeAt(x, y); if (!a) return false; if (click) choose(a, host.at() === "with" || host.at() === "seat" ? how : "map"); return true; });
+
+  // ---------- the card, the search, the list
+  const card = makeCard({ $: (s) => layer.querySelector(s), mode: setHow, close: drop, more: tellMore, onRoute: (r) => air.route(r) });
+  const showCard = () => { const a = mine() ? air.lead : null; card.show(a, how, a ? air.km(a) : 0, a ? air.flight().old : 0); };
+  const finder = makeFinder({ $: (s) => layer.querySelector(s), sky: { planes: air.planes, km: air.km, facts: air.facts, get live() { return okAt !== null; } }, take: (a, inside) => choose(a, inside ? "in" : "map"), host, buttons: page.querySelectorAll("[data-find]") });
+  // What the aircraft does not say itself: where it flies (the server knows a list of flights) and what it looks like
+  function tellMore(a, fill) {
+    if (a.call) fetch(host.url("route.json") + "?call=" + encodeURIComponent(a.call)).then((r) => (r.ok ? r.json() : null)).then((route) => { if (route?.stops) fill({ route }); }).catch(() => {});
+    if (a.reg) import("./photo.js").then(({ photoOf }) => photoOf(a)).then((photo) => { if (photo) fill({ photo }); }).catch(() => {});
+  }
+  const rows = [...page.querySelectorAll("#sky-list button")];
+  for (const b of rows) b.onclick = () => { const a = air.planes.get(b.dataset.id); if (a) choose(a); };
+  function list() {
+    const all = [...air.planes.values()].sort((a, b) => air.km(a) - air.km(b)), old = okAt === null ? 0 : (performance.now() - okAt) / 1000;
+    $("#sky-note").textContent = okAt === null ? "ยังไม่ได้ข้อมูลเครื่องบิน" : `${all.length} ลำในรัศมี 460 กม. · ${old < 60 ? `ข้อมูลเมื่อ ${Math.round(old)} วินาทีก่อน` : `ข้อมูลขาดไป ${Math.round(old / 60)} นาที`}`;
+    rows.forEach((b, i) => { const a = all[i]; b.parentNode.hidden = !a; if (!a) return; b.dataset.id = a.id; b.classList.toggle("on", a === air.lead); b.children[0].textContent = a.call || a.reg || a.id.toUpperCase(); b.children[1].textContent = `${commas(air.km(a))} กม.`; b.children[2].textContent = air.facts(a); });
+  }
+  const hint = () => host.hint(host.at() === "seat" ? (hushed ? "" : "ลากเพื่อหันมองรอบห้องนักบิน") : air.lead ? "" : "แตะเครื่องบินลำไหนก็ได้เพื่อดูข้อมูล");
+  function refresh() { layer.classList.toggle("seat", host.at() === "seat"); showCard(); hint(); list(); }
+  host.every(1000, list); host.every(500, showCard);
+  host.listen(window, "keydown", (e) => { if (e.key !== "Escape" || e.defaultPrevented || !mine() || !air.lead) return; if (how === "in") setHow("out"); else if (how !== "map") setHow("map"); else drop(); });   // one step back
+
+  // ---------- every frame
+  let coverAt = -1e9;
+  host.step(() => air.step());
+  host.draw((now) => {
+    const at = host.at(), own = mine(); air.draw(at === "seat" ? "seat" : own ? "sky" : "");
+    if (at === "seat" && air.lead) { cockpit.show(camera, { ...air.flight(), fps: 0 }, now); host.over(cockpit.scene, cockpit.eye); }
+    if (now - coverAt > 100) { coverAt = now; const box = $("#sky-card"); host.cover(!own || box.hidden || at === "seat" ? 0 : Math.max(0, stage.getBoundingClientRect().bottom - box.getBoundingClientRect().top) / 2 - 20); }
+  });
+
+  // ---------- the reports. The server says when to ask again; from the cockpit it is asked more often, and not at all while nobody looks
+  let fast = false, cancel = null, first = true;
+  function hurry(on) { if (fast === on) return; fast = on; if (on) { cancel?.(); ask(); } }
+  async function ask() {
+    if (document.hidden) return document.addEventListener("visibilitychange", () => host.alive() && ask(), { once: true });
+    let wait = 15;
+    try {
+      const r = await fetch(host.url(host.options.feed || "sky.json") + (fast ? "?fast" : ""), { cache: "no-store" });
+      if (!host.alive()) return;
+      if (first && !r.ok) return host.missing("ใช้ได้เมื่อเปิดจากเซิร์ฟเวอร์ที่ให้ข้อมูลเครื่องบิน (bun run start) หน้านี้เป็นไฟล์เปล่า ๆ จึงไม่มี");
+      const d = await r.json(); if (!Array.isArray(d.planes)) throw new Error("no list");
+      d.planes.forEach(air.report); if (d.old != null) okAt = performance.now() - d.old * 1000; wait = d.next + 0.3;
+      if (first) { first = false; if (d.source === "own") $("#sky-from").textContent = "เสารับสัญญาณของเราเอง"; host.ready(); refresh(); }
+    } catch (e) { if (!host.alive()) return; if (first) return host.missing("เซิร์ฟเวอร์ไม่ให้ข้อมูลเครื่องบิน: " + (e.message || e)); }
+    cancel?.(); cancel = host.later(Math.max(2, Math.min(wait, 300)) * 1000, ask);
+  }
+  ask();
+  host.give("aircraft", { planes: air.planes, position: (a) => engine.POS.subarray(a.slot * 3, a.slot * 3 + 3), pick: (a) => choose(a) });
+  Object.assign(host.expose, { engine, air, finder, card, choose, setHow, planes: air.planes });
+  Object.defineProperties(host.expose, Object.getOwnPropertyDescriptors({ get how() { return how; }, get lead() { return air.lead; }, get cockpit() { return cockpit; }, get live() { return okAt !== null; } }));
+  return () => { air.end(); host.range(null); host.cover(0); camera.fov = 40; camera.updateProjectionMatrix(); if ($("#sky-find").open) finder.close(); };
+}

@@ -40,34 +40,34 @@ export function left(km, kt) { if (!(kt > 100)) return ""; const m = Math.round(
 
 // more(a): where it flies and a photo of it, { route, photo }, later: the card is there at once and fills up
 export function makeCard({ $, mode, close, more, onRoute }) {
-  const box = $("#card"), list = $("#card-facts"); let shown = null, extra = {};
+  const box = $("#sky-card"), list = $("#sky-card-facts"); let shown = null, extra = {};
   for (const b of box.querySelectorAll("[data-mode]")) b.onclick = () => mode(b.dataset.mode);
-  $("#card-close").onclick = close;
+  $("#sky-card-close").onclick = close;
   function route(a) {
-    const r = extra.route, line = $("#card-route"); line.hidden = !r; if (!r) return;
+    const r = extra.route, line = $("#sky-card-route"); line.hidden = !r; if (!r) return;
     const [from, to] = r.leg.map((i) => r.stops[i]), gone = away(from.lat, from.lon, a.lat, a.lon), rest = away(a.lat, a.lon, to.lat, to.lon), done = Math.round((gone / (gone + rest || 1)) * 100);
-    [["from", from], ["to", to]].forEach(([k, s]) => { $(`#card-${k} b`).textContent = s.iata || s.icao; $(`#card-${k} span`).textContent = s.th || s.city || s.name; $(`#card-${k}`).title = s.name; });
-    line.style.setProperty("--done", done + "%"); $("#card-left").textContent = a.ground ? "" : left(rest, a.kt); line.setAttribute("aria-label", `จาก ${from.th || from.city} ไป ${to.th || to.city} บินมาแล้ว ${done}%`);
+    [["from", from], ["to", to]].forEach(([k, s]) => { $(`#sky-card-${k} b`).textContent = s.iata || s.icao; $(`#sky-card-${k} span`).textContent = s.th || s.city || s.name; $(`#sky-card-${k}`).title = s.name; });
+    line.style.setProperty("--done", done + "%"); $("#sky-card-left").textContent = a.ground ? "" : left(rest, a.kt); line.setAttribute("aria-label", `จาก ${from.th || from.city} ไป ${to.th || to.city} บินมาแล้ว ${done}%`);
   }
   function photo() {
-    const p = extra.photo, f = $("#card-photo"); f.hidden = !p; if (!p) return;
+    const p = extra.photo, f = $("#sky-card-photo"); f.hidden = !p; if (!p) return;
     const img = f.querySelector("img"); if (img.getAttribute("src") !== p.src) { img.src = p.src; img.alt = p.exact ? "ภาพถ่ายเครื่องลำนี้" : "ภาพถ่ายเครื่องรุ่นเดียวกัน"; }
     const by = f.querySelector("a"); by.href = p.page; by.textContent = `${p.exact ? "" : "รุ่นเดียวกัน · "}ภาพ ${p.by}${p.licence ? " · " + p.licence : ""}`;
   }
-  $("#card-photo img").onerror = () => { extra.photo = null; photo(); };   // no broken frame
+  $("#sky-card-photo img").onerror = () => { extra.photo = null; photo(); };   // no broken frame
   function show(a, now, km, old) {   // a: the aircraft or null; now: the mode it is in
     box.hidden = !a; if (!a) { if (shown) { shown = null; extra = {}; onRoute(null); } return; }
     if (shown !== a) {
       shown = a; extra = {}; onRoute(null);
-      const line = airlineOf(a.call || ""), code = (a.call || "").slice(0, 3), sign = $("#card-sign");
+      const line = airlineOf(a.call || ""), code = (a.call || "").slice(0, 3), sign = $("#sky-card-sign");
       sign.textContent = line?.[0] || "✈"; sign.style.background = COLOURS[code] || "#3b5964"; sign.style.color = DARK_TEXT.has(code) ? "#1b2620" : "#fff";
-      $("#card-name").textContent = a.call || a.reg || a.id.toUpperCase(); $("#card-line").textContent = line?.[1] || "";
-      $("#card-type").textContent = typeName(a.type); $("#card-reg").textContent = a.reg || ""; $("#card-reg").hidden = !a.reg;
-      const out = $("#fr24"); out.hidden = !(a.call || a.reg); out.href = "https://www.flightradar24.com/" + (a.call ? encodeURIComponent(a.call) : "data/aircraft/" + encodeURIComponent((a.reg || "").toLowerCase()));
+      $("#sky-card-name").textContent = a.call || a.reg || a.id.toUpperCase(); $("#sky-card-line").textContent = line?.[1] || "";
+      $("#sky-card-type").textContent = typeName(a.type); $("#sky-card-reg").textContent = a.reg || ""; $("#sky-card-reg").hidden = !a.reg;
+      const out = $("#sky-fr24"); out.hidden = !(a.call || a.reg); out.href = "https://www.flightradar24.com/" + (a.call ? encodeURIComponent(a.call) : "data/aircraft/" + encodeURIComponent((a.reg || "").toLowerCase()));
       photo(); more(a, (part) => { if (shown !== a) return; Object.assign(extra, part); route(a); photo(); if (part.route) onRoute(part.route); });
     }
     for (const b of box.querySelectorAll("[data-mode]")) { b.classList.toggle("on", b.dataset.mode === now); b.setAttribute("aria-pressed", String(b.dataset.mode === now)); }
-    route(a); $("#card-old").textContent = `ข้อมูลเมื่อ ${Math.round(old)} วินาทีก่อน`;
+    route(a); $("#sky-card-old").textContent = `ข้อมูลเมื่อ ${Math.round(old)} วินาทีก่อน`;
     const rows = facts(a, km);
     while (list.children.length < rows.length) { const d = document.createElement("div"); d.innerHTML = "<dt></dt><dd></dd><dd></dd>"; list.append(d); }
     [...list.children].forEach((d, i) => { d.hidden = !rows[i]; if (rows[i]) rows[i].forEach((t, k) => { d.children[k].textContent = t; }); });

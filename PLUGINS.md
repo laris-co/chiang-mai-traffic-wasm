@@ -1,0 +1,101 @@
+# Plugins
+
+The page is a map with a camera. Everything else on it is a plugin: one folder, with a page of its own in the panel, views over
+the map and things in the scene. People switch plugins on and off on the page "ปลั๊กอิน". What a plugin added is taken away when
+it is switched off, and a plugin that breaks is switched off by itself while the others go on.
+
+`traffic` and `sky` are plugins like any other. Read them for a full example, and `web/host.js` for the host.
+
+## A small one
+
+```
+docs/plugins/hello/plugin.json
+docs/plugins/hello/index.js
+```
+
+```json
+{ "api": 1, "name": "สวัสดี", "about": "ลูกบอลเหนือเมืองเก่า", "style": false }
+```
+
+```js
+import { Mesh, SphereGeometry, MeshLambertMaterial } from "three";
+export default function hello(host) {
+  host.page.innerHTML = "<h1>สวัสดี</h1>";
+  const ball = new Mesh(new SphereGeometry(200, 32, 16), new MeshLambertMaterial({ color: 0xe2452b }));
+  host.group.add(ball);
+  host.view("city");                                   // a view the map has already
+  host.step((seconds, now) => ball.position.set(0, 500 + 200 * Math.sin(now / 600), 0));
+}
+```
+
+Add `{ "id": "hello" }` to `docs/plugins/plugins.json`, reload: that is all, nothing has to be built. To keep it in this
+repository, put the folder into `plugins/` and the line into `plugins/plugins.json`; `bun run build` then makes it small and
+copies it to `docs/`.
+
+## The folder
+
+| File | |
+|---|---|
+| `plugin.json` | `api` (1), `name`, `about` (one line for the list), `icon` (lines on 24 × 24, as [Lucide](https://lucide.dev) writes them: `[["path", { "d": "…" }], …]`), `style: false` when there is no `style.css` |
+| `index.js` | `export default function (host) { … }`, may be async. What it gives back, if anything, is called when the plugin is switched off |
+| `style.css` | optional. Give your ids and classes a name of your own in front: `#sky-card` |
+| `engine.ts` | optional. AssemblyScript, built into `engine.wasm` |
+| `server.ts` | optional. What the web server answers under `plugins/<id>/`: `export default { "sky.json": (url) => new Response(…) }` |
+| anything else | pictures, models, data: copied as they are |
+
+It may import files of its own folder, `"three"` and `"three/addons/…"`. Those two come from the page (an import map says where),
+so all plugins share one three.js. Other packages from npm are built into `index.js`. It must not import files of the page or of
+another plugin: then the folder works on every page that has this host.
+
+`plugins/plugins.json` says which plugins there are, in the order of the tabs: `{ "id": "sky", "on": true, "options": { … } }`.
+`on` is the start; a visitor's own choice is remembered in the browser. `?plugins=traffic,sky` in the address counts for that visit
+only, `#sky` opens that page.
+
+## `host`
+
+**Where it is**
+
+| | |
+|---|---|
+| `id`, `options`, `api` | its own name, its options from `plugins.json`, the version of this interface |
+| `url(name)`, `file(name, as)` | the address of a file in its folder; its content (`as`: `"json"`, `"arrayBuffer"`, `"text"`) |
+| `map` | `xz(lat, lon)` → `[x, z]`, `latLon(x, z)`, `box`, `K` (the size of the map over 1,650 m), `CX`, `CZ`, `city` (roads, water, …), `strip(lines, width)` → a flat geometry along lines, `without(outlines)`: no plain houses there, gives a function that brings them back, `ground` |
+| `scene`, `camera`, `controls`, `canvas`, `stage`, `gpu` | three.js and the page; `gpu` is `"webgl"` or `"webgpu"` |
+
+Metres everywhere: x to the east, y up, z to the south, (0, 0) the middle of the old city.
+
+**What it adds** (all of it is taken away again)
+
+| | |
+|---|---|
+| `group` | its own `THREE.Group`. Everything in 3D goes in here; the host frees geometries, materials and textures |
+| `page` | its element in the panel |
+| `layer` | its element over the map, for cards and dialogs |
+| `view({ id, name, icon, … })` | a button over the map. `enter(from, …)` and `leave(to)`; `move(seconds, now)` every frame, give `true` when it moved the camera; `drag(dx, dy)`: the hand no longer moves the camera but calls this; `touch()`: a hand is on the map; `hidden: true` and `under: "id"` for a view without a button of its own. `view("city")` borrows a view of the map |
+| `bar(html, icons)` | a second row of buttons (`<div class="choice">`), set `hidden` on what it gives |
+| `label(class, x, y, z, keep)` | a name in the picture; `keep`: no gate name may cover it |
+| `painted(geometry, colour, order)` | something flat on the ground. Order: ground 0, map 1, parks 2, water 3, small roads 4, main roads 5, arrows 6, a route 7 |
+| `hint(text)`, `credit(html)`, `meter(html)` | the dark line at the lower edge; the credit line; lines behind the fps button |
+| `step(fn)` | every frame, first: `fn(seconds, now)`, at most 0.05 s. Move things here |
+| `draw(fn)` | every frame, when the camera is in its place: `fn(now)`. Put what is drawn in its place here |
+| `over(scene, camera)` | from `draw`: a second scene on top of this picture |
+| `pick(fn)` | `fn(x, y, click)`: `true` when something of its own lies under the pointer. `click` says that it was tapped |
+| `every(ms, fn)`, `later(ms, fn)`, `listen(target, type, fn)` | timers and listeners that end with the plugin |
+| `give(name, value)`, `ask(name)` | offer something to other plugins; ask for it (`undefined` when nobody offers it). `sky` gives `aircraft` |
+
+**What it does**
+
+| | |
+|---|---|
+| `go(view, …)`, `open(page)`, `at()`, `mine()` | go to a view, open a page; the view that is on; does the picture belong to this plugin now? |
+| `fly({ pos, target })` | the camera glides there |
+| `range({ far, fog, max, near })`, `range(null)` | the camera may go further out than the city needs |
+| `cover(points)` | something of its own covers the lower part of the map: the picture moves up by so many points |
+| `missing(text)`, `ready()` | it cannot work here (its page goes away, the list says why); now it can |
+| `param(name)`, `keep(name, value)`, `reload(name, value)` | the address: read, write, write and load again |
+| `remove(object)`, `fill(element, icons)`, `svg(icon)`, `lit(button, on)`, `wide()`, `alive()` | take one thing out of the scene and free it; put icons in place of `<i data-icon="…">`; an icon; mark a button; how much further away a narrow picture is taken from; is the plugin still on? |
+
+## On another page
+
+`web/host.js` knows nothing of Chiang Mai. A page with a three.js scene, an import map for `three` and the handful of elements that
+`makeHost` asks for can take the folder `docs/plugins/sky` as it is.

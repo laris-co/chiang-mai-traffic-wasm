@@ -40,7 +40,7 @@ this repository.
 
 ## Cockpit
 
-`web/cockpit.glb` was made for this project and is under the MIT licence like the code. It shows no real aircraft type.
+`plugins/sky/cockpit.glb` was made for this project and is under the MIT licence like the code. It shows no real aircraft type.
 
 ## Libraries and font
 
@@ -49,6 +49,6 @@ this repository.
 | three.js 0.188.0 | MIT, © 2010-2026 three.js authors |
 | Lucide 1.96.0 (icons) | ISC, © 2026 Lucide Icons and Contributors; some icons MIT, © 2013-present Cole Bemis |
 | IBM Plex Sans Thai (font), through Fontsource 5.3.1 | SIL Open Font License 1.1, © 2019 IBM Corp. |
-| AssemblyScript 0.28.21 (compiles `src/engine.ts`; not shipped with the page) | Apache 2.0 |
+| AssemblyScript 0.28.21 (compiles `plugins/*/engine.ts`; not shipped with the page) | Apache 2.0 |
 
 The full licence texts of what the page ships are in `docs/licenses.txt`, which `build.sh` writes.

@@ -9,10 +9,8 @@
 //   route_cost() -> seconds                  of the last route() call, -1 when it found none
 //   path_ptr(i) -> address                   the edges of vehicle i's trip, PLEN[i] of them, in driving order
 //   ptr(which) -> address                    the state arrays, numbered as in PTR below
-//   sky_put(i, fresh), sky_drop(i), sky_step(n, dt, cx, cy, cz, least, per), sky_ptr(which)   the aircraft, see sky.js
 //   rng() -> the random generator's state    (for the equality check)
 import { SEC, readWorld } from "./pack.js";
-import { MOST, IN_SIZE, ST_SIZE } from "./sky.js";
 
 export const PTR = { X: 0, Z: 1, HX: 2, HZ: 3, D: 4, NODE: 5, PI: 6, PLEN: 7, TRIP: 8, ON: 9, MAT: 10, ROUTE: 11 };
 const F64 = ["X", "Z", "HX", "HZ", "D"], U32 = ["NODE", "PI", "PLEN", "TRIP"];
@@ -33,7 +31,6 @@ export async function wasmEngine(bytes, world, seed) {
     // than in engine.js, so they are brought to the whole number that gives the same loop.
     step: (n, dt, turn, scale, maxPlans) => x.step(int(n), dt, turn, scale, int(maxPlans)),
     // sync() first: after a step or a route the old PLEN may look into memory that has moved, and would give a wrong length.
-    sky: { put: x.sky_put, drop: x.sky_drop, step: x.sky_step },
     path: (i) => { eng.sync(); return new Uint32Array(mem.buffer, x.path_ptr(i), eng.PLEN[i]); },
     memory: () => mem.buffer.byteLength,
     // The arrays look straight into the engine's memory. When that memory grows the old views go dead, so ask again after a step.
@@ -42,7 +39,6 @@ export async function wasmEngine(bytes, world, seed) {
       for (const k of F64) eng[k] = new Float64Array(b, x.ptr(PTR[k]), nv);
       for (const k of U32) eng[k] = new Uint32Array(b, x.ptr(PTR[k]), nv);
       eng.ON = new Uint8Array(b, x.ptr(PTR.ON), nv);
-      Object.assign(eng.sky, { IN: new Float64Array(b, x.sky_ptr(0), MOST * IN_SIZE), ST: new Float64Array(b, x.sky_ptr(1), MOST * ST_SIZE), POS: new Float64Array(b, x.sky_ptr(2), MOST * 3), MAT: new Float32Array(b, x.sky_ptr(3), MOST * 16), ON: new Uint8Array(b, x.sky_ptr(4), MOST) });
       eng.MAT = new Float32Array(b, x.ptr(PTR.MAT), nv * 16); eng.ROUTE = new Uint32Array(b, x.ptr(PTR.ROUTE), nn);
     },
   };

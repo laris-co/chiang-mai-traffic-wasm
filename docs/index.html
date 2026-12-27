@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>จราจรเชียงใหม่ 30,000 คัน ในเบราว์เซอร์</title>
+<title>เชียงใหม่ในเบราว์เซอร์</title>
 <meta name="description" content="รถสมมติสูงสุด 30,000 คันหาทางเองบนถนนจริงของเชียงใหม่ คำนวณด้วย WebAssembly ในเครื่องของคุณ โค้ดเปิดทั้งหมด">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="th_TH">
@@ -16,44 +16,17 @@
 <meta property="og:image:alt" content="แผนที่ 3 มิติของเชียงใหม่ มีรถสมมติวิ่งอยู่ทั่วเมือง">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f4c5c'/%3E%3Crect x='7' y='7' width='18' height='18' fill='none' stroke='%237db6c8' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='3.4' fill='%23fff'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=110979617">
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js", "three/webgpu": "./lib/three.webgpu.js", "three/tsl": "./lib/three.tsl.js", "three/addons/": "./lib/addons/" } }</script>
-<link rel="modulepreload" href="lib/three.core.js"><link rel="modulepreload" href="lib/three.module.js"><link rel="modulepreload" href="main.js">
+<link rel="modulepreload" href="lib/three.core.js"><link rel="modulepreload" href="lib/three.module.js"><link rel="modulepreload" href="main.js?v=110979617">
 </head>
 <body>
 <div id="app">
   <main id="stage">
-    <canvas id="c" role="img" aria-label="แผนที่ 3 มิติของเชียงใหม่ มีรถสมมติวิ่งบนถนนจริง"></canvas>
-    <canvas id="hud-glass" aria-hidden="true"></canvas>
-    <div id="views" role="group" aria-label="มุมมอง">
-      <button data-view="city"><i data-lucide="map"></i>ทั้งเมือง</button>
-      <button data-view="old"><i data-lucide="castle"></i>เมืองเก่า</button>
-      <button data-view="car"><i data-lucide="car"></i>ตามรถ</button>
-      <button data-view="drone"><i data-lucide="drone"></i>มุมโดรน</button>
-      <button data-view="sky" data-sky hidden><i data-lucide="radar"></i>ท้องฟ้า</button>
-    </div>
-    <div id="eyes" role="group" aria-label="ตามรถด้วย" hidden>
-      <button data-eye="sat" aria-label="ดาวเทียม"><i data-lucide="satellite"></i><span>ดาวเทียม</span></button>
-      <button data-eye="plane" aria-label="เครื่องบิน"><i data-lucide="plane"></i><span>เครื่องบิน</span></button>
-      <button data-eye="jet" aria-label="เครื่องบินรบ"><svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2 8 7 7-7-1 1 5-3-1-3 1 1-5-7 1 7-7z"/></svg><span>เครื่องบินรบ</span></button>
-      <button data-eye="drone" aria-label="โดรน"><i data-lucide="drone"></i><span>โดรน</span></button>
-      <button id="other" aria-label="เปลี่ยนคัน" title="เปลี่ยนคัน"><i data-lucide="shuffle"></i></button>
-    </div>
-    <section id="card" aria-label="เที่ยวบินที่เลือก" hidden>
-      <header><b id="card-sign" aria-hidden="true"></b><p id="card-line"></p><h2 id="card-name"></h2></header>
-      <div id="card-route" role="img" hidden><p id="card-from"><b></b><span></span></p><p class="way"><span id="card-left"></span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c0-.9-.8-1.6-1.9-1.6h-5L9.600 3H7.700l2.300 7.400H5.400L3.700 8.200H2.200l1 3.800-1 3.800h1.500l1.700-2.200H10L7.700 21h1.900l4.500-7.400h5c1.100 0 1.900-.7 1.900-1.600z"/></svg></i></p><p id="card-to"><b></b><span></span></p></div>
-      <figure id="card-photo" hidden><img alt="" referrerpolicy="no-referrer"><figcaption><a target="_blank" rel="noopener noreferrer"></a></figcaption></figure>
-      <p id="card-plane"><span id="card-type"></span> <b id="card-reg"></b></p>
-      <dl id="card-facts"></dl>
-      <div class="seg" role="group" aria-label="ดูลำนี้แบบไหน">
-        <button data-mode="map"><i data-lucide="eye"></i>ดู</button>
-        <button data-mode="track"><i data-lucide="locate-fixed"></i>ตาม</button>
-        <button data-mode="out"><i data-lucide="plane"></i>ข้างเครื่อง</button>
-        <button data-mode="in"><i data-lucide="armchair"></i>ห้องนักบิน</button>
-      </div>
-      <p id="card-foot"><span id="card-old"></span><a id="fr24" target="_blank" rel="noopener noreferrer">Flightradar24<i data-lucide="arrow-up-right"></i></a></p>
-      <button id="card-close" aria-label="ปิด" title="ปิด (Esc)"><i data-lucide="x"></i></button>
-    </section>
+    <canvas id="c" role="img" aria-label="แผนที่ 3 มิติของเชียงใหม่"></canvas>
+    <div id="layers"></div>
+    <div id="views" role="group" aria-label="มุมมอง" hidden></div>
+    <div id="bars"></div>
     <div id="hud">
       <button id="fps" aria-expanded="false" aria-controls="perf" title="ความลื่นของภาพ กดเพื่อดูรายละเอียด"><i data-lucide="gauge"></i><b id="fps-n">–</b><span>fps</span></button>
     </div>
@@ -61,97 +34,57 @@
       <dl>
         <div><dt>ภาพ</dt><dd><b id="p-fps">–</b> เฟรมต่อวินาที</dd></div>
         <div><dt>คำนวณต่อเฟรม</dt><dd><b id="p-ms">–</b> ms</dd></div>
-        <div><dt>ในนั้นเป็น engine จราจร</dt><dd><b id="p-eng">–</b> ms</dd></div>
-        <div><dt>รถบนถนน</dt><dd><b id="p-cars">–</b> คัน</dd></div>
         <div><dt>สามเหลี่ยมที่วาด</dt><dd><b id="p-tri">–</b></dd></div>
       </dl>
-      <div class="pick"><span>engine จราจร</span><div class="seg" id="p-engine" role="group" aria-label="engine จราจร"><button data-v="wasm">WASM</button><button data-v="js">JS</button></div></div>
+      <div id="perf-more"></div>
       <div class="pick" id="p-gpu-row" hidden><span>วาดภาพด้วย</span><div class="seg" id="p-gpu" role="group" aria-label="วาดภาพด้วย"><button data-v="webgl">WebGL</button><button data-v="webgpu">WebGPU</button></div></div>
       <div class="pick" id="p-cap-row" hidden><span>เฟรมสูงสุด</span><div class="seg" id="p-cap" role="group" aria-label="เฟรมสูงสุดต่อวินาที"><button>60</button><button>ตามจอ</button></div></div>
       <p id="p-note"></p>
     </div>
-    <div id="hint">แตะรถคันไหนก็ได้เพื่อตาม</div>
+    <div id="hint" hidden></div>
     <div id="houses-load">กำลังโหลดอาคาร <b id="houses-n"></b></div>
-    <div id="credit"><b>รถทั้งหมดเป็นรถสมมติ</b> · <span>แผนที่ </span>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <span>อาคาร </span><a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener">Overture Maps Foundation</a> · <span>ความสูง </span><a href="https://sites.research.google/gr/open-buildings/temporal/" target="_blank" rel="noopener">Google Open Buildings</a><span data-sky hidden> · เครื่องบิน <a href="https://www.adsb.lol/" target="_blank" rel="noopener">adsb.lol</a></span></div>
+    <div id="credit"><span>แผนที่ </span>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <span>อาคาร </span><a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener">Overture Maps Foundation</a> · <span>ความสูง </span><a href="https://sites.research.google/gr/open-buildings/temporal/" target="_blank" rel="noopener">Google Open Buildings</a></div>
     <div id="loading"><p><span id="load-text">กำลังโหลดแผนที่เมือง…</span> <b id="load-n"></b><progress id="load-bar" max="100" value="0" aria-labelledby="load-text"></progress></p></div>
   </main>
 
-  <dialog id="find" aria-label="ค้นหาเที่ยวบิน">
-    <label><i data-lucide="search"></i><input id="find-q" type="search" placeholder="TG102, แอร์เอเชีย, A320, HS-" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-label="ค้นหาเที่ยวบิน" aria-expanded="true" aria-controls="find-list"></label>
-    <ul id="find-list" role="listbox" aria-label="เครื่องบินที่บินอยู่ตอนนี้"></ul>
-    <p id="find-more" hidden><span id="find-none">ไม่มีลำนี้ในรัศมี 460 กม. ตอนนี้</span> <a id="find-out" target="_blank" rel="noopener noreferrer">Flightradar24<i data-lucide="arrow-up-right"></i></a></p>
-    <p class="keys"><kbd>↑</kbd><kbd>↓</kbd> เลือก <kbd>Enter</kbd> ดูลำนี้ <kbd>Shift</kbd><kbd>Enter</kbd> เข้าห้องนักบิน <kbd>Esc</kbd> ปิด</p>
-  </dialog>
   <aside id="panel">
-    <header>
-      <p class="eyebrow">เดโมโอเพนซอร์ส · WebAssembly</p>
-      <h1>จราจรเชียงใหม่ 30,000&nbsp;คัน ในเบราว์เซอร์</h1>
-      <p class="lead">รถทุกคันเลือกปลายทางและหาทางเองบนถนนจริงของเชียงใหม่ คำนวณในเครื่องของคุณทั้งหมด</p>
-      <p class="made-up">รถทั้งหมดเป็นรถสมมติ ไม่ใช่ปริมาณจราจรจริง</p>
-    </header>
+    <nav id="pages" aria-label="หน้า"></nav>
+    <div id="page"></div>
+  </aside>
+</div>
 
-    <section id="sky" data-sky hidden>
-      <h2>เครื่องบินจริงตอนนี้</h2>
-      <p class="note" id="sky-note"></p>
-      <button class="find" data-find><i data-lucide="search"></i>ค้นหาเที่ยวบิน<kbd data-key-k>⌘K</kbd></button>
-      <ul id="sky-list">
-        <li hidden><button><b></b><i></i><span></span></button></li>
-        <li hidden><button><b></b><i></i><span></span></button></li>
-        <li hidden><button><b></b><i></i><span></span></button></li>
-        <li hidden><button><b></b><i></i><span></span></button></li>
-        <li hidden><button><b></b><i></i><span></span></button></li>
-        <li hidden><button><b></b><i></i><span></span></button></li>
-        <li hidden><button><b></b><i></i><span></span></button></li>
-        <li hidden><button><b></b><i></i><span></span></button></li>
-      </ul>
-      <p class="note">จาก <span id="sky-from"><a href="https://www.adsb.lol/" target="_blank" rel="noopener">adsb.lol</a></span> · ระหว่างรายงานสองครั้ง engine คำนวณตำแหน่งต่อให้ วาดใหญ่กว่าจริง ห้ามใช้เดินอากาศ</p>
-    </section>
-
-    <section>
-      <h2>จำนวนรถ</h2>
-      <div class="seg two" id="fleet" role="group" aria-label="จำนวนรถ">
-        <button data-level="0">น้อย<b></b></button>
-        <button data-level="1">กลาง<b></b></button>
-        <button data-level="2">มาก<b></b></button>
-      </div>
-      <p class="note" id="fleet-note"></p>
-    </section>
-
-    <section>
-      <h2>ความเร็วของเวลา</h2>
-      <div class="seg" id="speed" role="group" aria-label="ความเร็วของเวลา">
-        <button data-speed="1">1 เท่า</button>
-        <button data-speed="3">3 เท่า</button>
-        <button data-speed="8">8 เท่า</button>
-      </div>
-    </section>
-
-    <section>
-      <h2>ข้างในมีอะไร</h2>
+<template id="about">
+  <div id="page-map">
+    <header><h1>เชียงใหม่ 3 มิติ</h1><p class="lead">ถนน แม่น้ำ คูเมือง และตัวอาคารจริงของเชียงใหม่ หมุน เอียง และซูมได้</p></header>
+  </div>
+  <div id="page-about">
+    <header><p class="eyebrow">เดโมโอเพนซอร์ส · WebAssembly</p><h1>อะไรจริง อะไรสมมติ</h1></header>
+    <dl class="real">
+      <dt>จริง</dt><dd>ถนน ทางเดียว แม่น้ำ คูเมือง และประตูเมือง จาก OpenStreetMap ตัวอาคาร <span id="n-houses">–</span> หลัง จาก Overture Maps สีทองคือวัดและศาสนสถาน</dd>
+      <dt>จริง</dt><dd>เครื่องบินที่ส่งสัญญาณ ADS-B อยู่ตอนนี้ ตำแหน่ง ความสูง และความเร็ว</dd>
+      <dt>ประมาณ</dt><dd>ความสูงอาคาร ส่วนใหญ่ประเมินจากภาพดาวเทียมปี 2023 โดย Google Open Buildings</dd>
+      <dt>สมมติ</dt><dd>รถทุกคัน เส้นทาง และความเร็ว รถวาดใหญ่กว่าจริง ไม่มีไฟแดง และรถไม่หลบกัน</dd>
+    </dl>
+    <section><h2>ข้างในมีอะไร</h2>
       <ul>
-        <li>engine จราจรเป็น WebAssembly ขนาด 8 KB หาเส้นทางและขยับรถทุกคันในทุกเฟรม</li>
-        <li>มีโปรแกรมเดียวกันเป็น JavaScript อีกชุด ให้ผลตรงกันทุกบิต กดปุ่ม fps มุมขวาบนเพื่อสลับและเทียบเวลา</li>
+        <li>engine เป็น WebAssembly ขนาดไม่กี่ KB ขยับรถและเครื่องบินทุกลำในทุกเฟรม</li>
+        <li>มีโปรแกรมเดียวกันเป็น JavaScript อีกชุด ให้ผลตรงกันทุกบิต</li>
         <li>วาดด้วย three.js เลือก WebGL หรือ WebGPU ได้</li>
+        <li>รถ ท้องฟ้า และของอื่น ๆ เป็นปลั๊กอิน เปิดปิดได้ในหน้า <a href="#plugins">ปลั๊กอิน</a></li>
       </ul>
     </section>
-
-    <section>
-      <h2>อะไรจริง อะไรสมมติ</h2>
-      <dl class="real">
-        <dt>จริง</dt><dd>ถนน ทางเดียว แม่น้ำ คูเมือง และประตูเมือง จาก OpenStreetMap ตัวอาคาร <span id="n-houses">–</span> หลัง จาก Overture Maps สีทองคือวัดและศาสนสถาน</dd>
-        <dt data-sky hidden>จริง</dt><dd data-sky hidden>เครื่องบินที่ส่งสัญญาณ ADS-B อยู่ตอนนี้ ตำแหน่ง ความสูง และความเร็ว ลำที่ไม่มีสถานีรับจะไม่เห็น</dd>
-        <dt>ประมาณ</dt><dd>ความสูงอาคาร ส่วนใหญ่ประเมินจากภาพดาวเทียมปี 2023 โดย Google Open Buildings</dd>
-        <dt>สมมติ</dt><dd>รถทุกคัน เส้นทาง และความเร็ว รถวาดใหญ่กว่าจริง ไม่มีไฟแดง และรถไม่หลบกัน</dd>
-      </dl>
-    </section>
-
     <footer>
       <a href="https://github.com/laris-co/chiang-mai-traffic-wasm" target="_blank" rel="noopener"><i data-lucide="code-xml"></i>โค้ดทั้งหมดบน GitHub</a>
       <a href="https://phonebooth-project.github.io/roads-to-phonebooth/" target="_blank" rel="noopener"><i data-lucide="arrow-up-right"></i>อีกเมืองหนึ่ง: นางเลิ้ง กรุงเทพฯ</a>
       <p>โค้ดใช้สัญญา MIT ข้อมูลแผนที่ใช้สัญญา <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a> · <a href="licenses.txt">ที่มาและสัญญาอนุญาตทั้งหมด</a></p>
     </footer>
-  </aside>
-</div>
-<script type="module" src="main.js"></script>
+  </div>
+  <div id="page-plugins">
+    <header><h1>ปลั๊กอิน</h1><p class="lead">แต่ละอย่างบนแผนที่เป็นปลั๊กอินหนึ่งตัว มีหน้าของตัวเอง ปิดตัวที่ไม่ใช้ได้ เบราว์เซอร์นี้จะจำไว้</p></header>
+    <div id="plugins"></div>
+    <p class="note">ทำเพิ่มเองได้: หนึ่งโฟลเดอร์คือหนึ่งปลั๊กอิน ดูวิธีใน <a href="https://github.com/laris-co/chiang-mai-traffic-wasm/blob/main/PLUGINS.md" target="_blank" rel="noopener">PLUGINS.md</a></p>
+  </div>
+</template>
+<script type="module" src="main.js?v=110979617"></script>
 </body>
 </html>

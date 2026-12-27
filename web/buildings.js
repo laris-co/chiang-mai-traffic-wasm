@@ -33,15 +33,19 @@ function tone(h, out) {
 // split = false: the corners of a building are shared by its walls and its roof, and the graphics card finds the flat sides
 // itself (flatShading), which takes the least memory. split = true: every side has corners and a direction of its own. WebGPU
 // needs that: there three.js reads the slope between neighbouring points wrongly along the edges, which shows as dark dots.
-export function makeBuildings(data, scene, { cx = 0, cz = 0, split = false } = {}) {
+// covered(x, z): something better stands there, a building with its middle at that place is left out. redo(outlines) makes the
+// squares under those outlines again, after the answer of covered() has changed.
+export function makeBuildings(data, scene, { cx = 0, cz = 0, split = false, covered = null } = {}) {
   const { n, start, xz, height, flag } = data, squares = new Map(), paint = new Color();
   for (let i = 0; i < n; i++) {
     const x = Math.floor(xz[start[i] * 2] / SQUARE), z = Math.floor(xz[start[i] * 2 + 1] / SQUARE), key = x * 4096 + z;
-    let s = squares.get(key); if (!s) squares.set(key, (s = { d: Math.hypot((x + 0.5) * SQUARE - cx, (z + 0.5) * SQUARE - cz), list: [] }));
+    let s = squares.get(key); if (!s) squares.set(key, (s = { x, z, d: Math.hypot((x + 0.5) * SQUARE - cx, (z + 0.5) * SQUARE - cz), list: [], mesh: null }));
     s.list.push(i);
   }
   const todo = [...squares.values()].sort((a, b) => b.d - a.d), material = new MeshLambertMaterial({ vertexColors: true, flatShading: !split });
-  function square(list) {
+  const middle = (i) => { let x = 0, z = 0; const n = start[i + 1] - start[i]; for (let k = start[i]; k < start[i + 1]; k++) { x += xz[k * 2]; z += xz[k * 2 + 1]; } return [x / n, z / n]; };
+  function square(s) {
+    const list = covered ? s.list.filter((i) => !covered(...middle(i))) : s.list; if (!list.length) return;
     let corners = 0; for (const i of list) corners += start[i + 1] - start[i];
     const most = corners * (split ? 5 : 2), pos = new Float32Array(most * 3), col = new Uint8Array(most * 4), nor = split ? new Int8Array(most * 4) : null, idx = new (most > 65535 ? Uint32Array : Uint16Array)(corners * 9);
     let v = 0, o = 0, r = 0, g = 0, b = 0;   // points and index numbers written so far; the colour of the building at hand
@@ -86,10 +90,16 @@ export function makeBuildings(data, scene, { cx = 0, cz = 0, split = false } = {
     geometry.setAttribute("position", new BufferAttribute(pos, 3)); geometry.setAttribute("color", new BufferAttribute(col, 4, true));
     if (nor) geometry.setAttribute("normal", new BufferAttribute(nor, 4, true));
     geometry.setIndex(new BufferAttribute(idx.subarray(0, o), 1));
-    scene.add(new Mesh(geometry, material));
+    s.mesh = new Mesh(geometry, material); scene.add(s.mesh);
   }
   return {
     squares: todo.length, n,
-    more(ms) { const t0 = performance.now(); while (todo.length && performance.now() - t0 < ms) square(todo.pop().list); return todo.length; },
+    more(ms) { const t0 = performance.now(); while (todo.length && performance.now() - t0 < ms) square(todo.pop()); return todo.length; },
+    redo(outlines) {
+      for (const p of outlines) {
+        const xs = p.map((c) => c[0]), zs = p.map((c) => c[1]), [x0, x1, z0, z1] = [Math.min(...xs) - 200, Math.max(...xs), Math.min(...zs) - 200, Math.max(...zs) + 200].map((v) => Math.floor(v / SQUARE));   // a building belongs to the square of its first corner
+        for (let x = x0; x <= x1 + 1; x++) for (let z = z0; z <= z1; z++) { const s = squares.get(x * 4096 + z); if (!s || todo.includes(s)) continue; if (s.mesh) { scene.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh = null; } todo.push(s); }
+      }
+    },
   };
 }

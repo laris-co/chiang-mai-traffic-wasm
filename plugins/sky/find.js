@@ -20,15 +20,15 @@ export function fits(a, typed) {
   return best;
 }
 
-export function makeFinder({ $, sky, take }) {   // take(aircraft, inside): fly with it, inside = in its cockpit
-  const box = $("#find"), input = $("#find-q"), list = $("#find-list"), more = $("#find-more");
-  let shown = [], chosen = 0, clock = 0;
+export function makeFinder({ $, sky, take, host, buttons }) {   // take(aircraft, inside): fly with it, inside = in its cockpit
+  const box = $("#sky-find"), input = $("#sky-find-q"), list = $("#sky-find-list"), more = $("#sky-find-more");
+  let shown = [], chosen = 0, clock = null;
   const pick = (i, inside) => { const a = shown[i]; if (!a) return; close(); take(a, inside); };
   function fill() {
     const q = input.value, keep = shown[chosen]?.id, all = [...sky.planes.values()].map((a) => [a, fits(a, q), sky.km(a)]).filter((r) => r[1]).sort((p, r) => r[1] - p[1] || p[2] - r[2]);
     shown = all.slice(0, 40).map((r) => r[0]); chosen = Math.max(0, shown.findIndex((a) => a.id === keep));
     while (list.children.length < shown.length) {
-      const li = document.createElement("li"), i = list.children.length; li.id = "find-" + i; li.setAttribute("role", "option"); li.innerHTML = "<b></b><i></i><span></span>";
+      const li = document.createElement("li"), i = list.children.length; li.id = "sky-find-" + i; li.setAttribute("role", "option"); li.innerHTML = "<b></b><i></i><span></span>";
       li.onclick = (e) => pick(i, e.shiftKey); li.onpointermove = () => { if (chosen !== i) { chosen = i; mark(); } }; list.append(li);
     }
     [...list.children].forEach((li, i) => {
@@ -36,14 +36,14 @@ export function makeFinder({ $, sky, take }) {   // take(aircraft, inside): fly 
       li.children[0].textContent = a.call || a.reg || a.id.toUpperCase(); li.children[1].textContent = `${Math.round(sky.km(a))} กม.`; li.children[2].textContent = [line?.[1], a.reg, sky.facts(a)].filter(Boolean).join(" · ");
     });
     const word = plain(/[\u0e00-\u0e7f]/.test(q) ? otherKeys(q) : q), flight = /^[A-Z0-9]{2,3}\d{1,4}[A-Z]{0,2}$/.test(word);   // looks like a flight number: it may be flying somewhere else
-    more.hidden = !(q.trim() && (flight || !shown.length)); $("#find-none").hidden = shown.length > 0; $("#find-out").hidden = !flight;
-    if (flight) { $("#find-out").href = "https://www.flightradar24.com/" + encodeURIComponent(word); $("#find-out").firstChild.textContent = `หา ${word} ใน Flightradar24`; }
+    more.hidden = !(q.trim() && (flight || !shown.length)); $("#sky-find-none").hidden = shown.length > 0; $("#sky-find-out").hidden = !flight;
+    if (flight) { $("#sky-find-out").href = "https://www.flightradar24.com/" + encodeURIComponent(word); $("#sky-find-out").firstChild.textContent = `หา ${word} ใน Flightradar24`; }
     mark();
   }
-  function mark() { [...list.children].forEach((li, i) => li.setAttribute("aria-selected", String(i === chosen))); input.setAttribute("aria-activedescendant", shown.length ? "find-" + chosen : ""); }
-  function open() { if (box.open || !sky.live) return; input.value = ""; shown = []; chosen = 0; box.showModal(); fill(); list.scrollTop = 0; input.focus(); clock = setInterval(fill, 1000); }
+  function mark() { [...list.children].forEach((li, i) => li.setAttribute("aria-selected", String(i === chosen))); input.setAttribute("aria-activedescendant", shown.length ? "sky-find-" + chosen : ""); }
+  function open() { if (box.open || !sky.live) return; input.value = ""; shown = []; chosen = 0; box.showModal(); fill(); list.scrollTop = 0; input.focus(); clock = host.every(1000, fill); }
   function close() { box.close(); }
-  box.addEventListener("close", () => clearInterval(clock));
+  box.addEventListener("close", () => clock?.());
   box.addEventListener("click", (e) => { if (e.target === box) close(); });   // outside the box
   input.addEventListener("input", () => { shown = []; chosen = 0; fill(); list.scrollTop = 0; });
   input.addEventListener("keydown", (e) => {
@@ -51,10 +51,9 @@ export function makeFinder({ $, sky, take }) {   // take(aircraft, inside): fly 
     if (e.key === "Escape") { e.preventDefault(); return close(); }   // a search field would only empty itself
     const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
     if (step && shown.length) { e.preventDefault(); chosen = (chosen + step + shown.length) % shown.length; mark(); list.children[chosen].scrollIntoView({ block: "nearest" }); }
-    if (e.key === "Enter") { e.preventDefault(); if (shown.length) pick(chosen, e.shiftKey); else if (!$("#find-out").hidden) $("#find-out").click(); }
+    if (e.key === "Enter") { e.preventDefault(); if (shown.length) pick(chosen, e.shiftKey); else if (!$("#sky-find-out").hidden) $("#sky-find-out").click(); }
   });
-  addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (e.code === "KeyK" || e.key.toLowerCase() === "k") && sky.live) { e.preventDefault(); if (box.open) close(); else open(); } });   // by the key's place: with a Thai layout its letter is another one
-  for (const b of document.querySelectorAll("[data-find]")) b.onclick = open;
-  if (!/Mac|iPhone|iPad/.test(navigator.platform)) for (const k of document.querySelectorAll("[data-key-k]")) k.textContent = "Ctrl K";
+  host.listen(window, "keydown", (e) => { if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (e.code === "KeyK" || e.key.toLowerCase() === "k") && sky.live) { e.preventDefault(); if (box.open) close(); else open(); } });   // by the key's place: with a Thai layout its letter is another one
+  for (const b of buttons) { b.onclick = open; if (!/Mac|iPhone|iPad/.test(navigator.platform)) b.querySelector("[data-key-k]").textContent = "Ctrl K"; }
   return { open, close, fill, get shown() { return shown; } };
 }
