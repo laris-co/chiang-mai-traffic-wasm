@@ -53,6 +53,7 @@ footer p { font-size: 14px; color: var(--grey); }
 #views button, #eyes button { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; font-weight: 600; font-size: 15px; white-space: nowrap; }
 #views button:hover, #eyes button:hover { background: var(--pale); }
 #views button.on, #eyes button.on { background: var(--ink); color: #fff; }
+#eyes.aboard [data-eye] { display: none; }   /* in the drone view the camera is what follows: only "another vehicle" is left to choose */
 #hud { top: 14px; right: 14px; }
 #fps { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: rgba(255,255,255,.94); box-shadow: var(--shade); font-weight: 700; font-variant-numeric: tabular-nums; }
 #fps span { font-weight: 400; font-size: 13px; }
@@ -104,4 +105,5 @@ footer p { font-size: 14px; color: var(--grey); }
   #panel { border-right: 0; border-top: 1px solid var(--rule); }
   #perf { left: 10px; width: auto; }
 }
-@media (max-width: 480px) { #views svg.lucide, #fps svg.lucide { display: none; } #views button, #fps { padding: 0 11px; } }
+@media (max-width: 480px) { #views svg.lucide, #fps svg.lucide { display: none; } #views button, #fps { padding: 0 9px; } #views button { font-size: 14px; } }
+@media (max-width: 400px) { #fps span { display: none; } }
