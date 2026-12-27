@@ -39,14 +39,14 @@ export function makeFinder({ $, sky, take, host, buttons }) {   // take(aircraft
       li.children[0].textContent = a.call || a.reg || a.id.toUpperCase(); li.children[1].textContent = `${Math.round(sky.km(a))} กม.`; li.children[2].textContent = [places(a), line?.[1], a.reg, sky.facts(a)].filter(Boolean).join(" · ");
     });
     const word = plain(/[\u0e00-\u0e7f]/.test(q) ? otherKeys(q) : q), flight = /^[A-Z0-9]{2,3}\d{1,4}[A-Z]{0,2}$/.test(word);   // looks like a flight number: it may be flying somewhere else
-    more.hidden = !(q.trim() && (flight || !shown.length)); $("#sky-find-none").hidden = shown.length > 0; $("#sky-find-out").hidden = !flight;
+    more.hidden = !((sky.late && !shown.length) || (q.trim() && (flight || !shown.length))); $("#sky-find-none").hidden = shown.length > 0; $("#sky-find-none").textContent = sky.late ? "ยังไม่ได้ข้อมูลล่าสุด จึงบอกไม่ได้ว่าลำนี้อยู่ที่ไหน" : "ไม่มีลำนี้ในรัศมี 460 กม. ตอนนี้"; $("#sky-find-out").hidden = !flight;
     if (flight) { $("#sky-find-out").href = "https://www.flightradar24.com/" + encodeURIComponent(word); $("#sky-find-out").firstChild.textContent = `หา ${word} ใน Flightradar24`; }
     mark();
   }
   function mark() { [...list.children].forEach((li, i) => li.setAttribute("aria-selected", String(i === chosen))); input.setAttribute("aria-activedescendant", shown.length ? "sky-find-" + chosen : ""); }
-  function open() { if (box.open || !sky.live) return; input.value = ""; shown = []; chosen = 0; box.showModal(); fill(); list.scrollTop = 0; input.focus(); clock = host.every(1000, fill); }
+  function open() { if (box.open) return; input.value = ""; shown = []; chosen = 0; box.showModal(); fill(); list.scrollTop = 0; input.focus(); clock = host.every(1000, fill); }
   function close() { box.close(); }
-  box.addEventListener("close", () => clock?.());
+  $("#sky-find-x").onclick = close; box.addEventListener("close", () => clock?.());
   box.addEventListener("click", (e) => { if (e.target === box) close(); });   // outside the box
   input.addEventListener("input", () => { shown = []; chosen = 0; fill(); list.scrollTop = 0; });
   input.addEventListener("keydown", (e) => {
@@ -56,7 +56,7 @@ export function makeFinder({ $, sky, take, host, buttons }) {   // take(aircraft
     if (step && shown.length) { e.preventDefault(); chosen = (chosen + step + shown.length) % shown.length; mark(); list.children[chosen].scrollIntoView({ block: "nearest" }); }
     if (e.key === "Enter") { e.preventDefault(); if (shown.length) pick(chosen, e.shiftKey); else if (!$("#sky-find-out").hidden) $("#sky-find-out").click(); }
   });
-  host.listen(window, "keydown", (e) => { if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (e.code === "KeyK" || e.key.toLowerCase() === "k") && sky.live) { e.preventDefault(); if (box.open) close(); else open(); } });   // by the key's place: with a Thai layout its letter is another one
+  host.listen(window, "keydown", (e) => { if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (e.code === "KeyK" || e.key.toLowerCase() === "k")) { e.preventDefault(); if (box.open) close(); else open(); } });   // by the key's place: with a Thai layout its letter is another one
   for (const b of buttons) { b.onclick = open; if (!/Mac|iPhone|iPad/.test(navigator.platform)) b.querySelector("[data-key-k]").textContent = "Ctrl K"; }
   return { open, close, fill, get shown() { return shown; } };
 }

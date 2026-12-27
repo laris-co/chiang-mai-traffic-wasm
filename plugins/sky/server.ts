@@ -41,13 +41,13 @@ async function ask(s: Source) {
     const said = Number(d.now) * (d.now < 1e11 ? 1000 : 1), now = Math.abs(Date.now() - said) < 20000 ? said : Date.now();   // when the source took this picture of the sky (a receiver says it in seconds). Counted from when the answer arrives, every age was up to 0.4 s wrong: 90 m for an airliner
     s.at = Date.now(); s.why = ""; qnh = qnhOf(list.map((p: Plane) => ({ baro: p.alt_baro, qnh: p.nav_qnh, x: xOf(p.lon), z: zOf(p.lat) }))) ?? qnh;
     for (const p of list as Plane[]) {
-      if (!Number.isFinite(p.lat) || !Number.isFinite(p.lon) || String(p.hex).startsWith("~")) continue;
+      if (!Number.isFinite(p.lat) || !Number.isFinite(p.lon) || String(p.hex).startsWith("~") || (p.alt_baro == null && !Number.isFinite(p.alt_geom))) continue;   // one that sends no height cannot be drawn
       const id = String(p.hex), made = now - (p.seen_pos ?? 0) * 1000, had = known.get(id); if (had && had.made >= made) continue;
       known.set(id, { made, raw: p, from: s.name, plane: {
         id, call: String(p.flight ?? "").trim(), type: String(p.t ?? had?.plane.type ?? ""), lat: p.lat, lon: p.lon,
         ground: p.alt_baro === "ground", ft: p.alt_baro === "ground" ? 0 : (p.alt_baro ?? p.alt_geom ?? null),   // feet over the sea
         ias: p.ias, tas: p.tas, mach: p.mach, wd: p.wd, ws: p.ws, oat: p.oat, sel: p.nav_altitude_mcp, qnh: p.nav_qnh, squawk: p.squawk, reg: p.r ?? had?.plane.reg,   // what it says of itself, when it does
-        m: metres(p), gft: p.alt_geom, kt: p.gs ?? null, track: p.track ?? p.true_heading ?? p.mag_heading ?? null, head: p.true_heading, kind: p.category, fpm: p.baro_rate ?? p.geom_rate ?? 0,
+        m: metres(p), gft: p.alt_geom, kt: p.gs ?? null, track: p.track ?? p.true_heading ?? p.mag_heading ?? null, head: p.true_heading, kind: p.category, fpm: p.baro_rate ?? p.geom_rate ?? null,
         turn: p.track_rate ?? (Number.isFinite(p.roll) && p.gs > 80 ? (Math.tan((p.roll * Math.PI) / 180) * 9.81 * 180) / Math.PI / (p.gs * 0.514444) : 0),   // a bank says how fast it turns
       } });
     }
@@ -74,7 +74,7 @@ async function sky(fast: boolean, bare: boolean) {   // age: seconds since a pos
   const jobs = sources.filter((s) => Date.now() >= due(s, fast)).map((s) => (s.asking ??= ask(s).finally(() => { s.asking = undefined; })));
   if (jobs.length) await Promise.race([Promise.all(jobs), new Promise((ok) => setTimeout(ok, known.size ? 2500 : 10000))]);   // a slow source does not hold up what the others have
   const now = Date.now(), head = { "content-type": "application/json", "cache-control": "no-store" };
-  for (const [id, k] of known) if (now - k.made > 90000) known.delete(id);
+  const heard = Math.max(...sources.map((s) => s.at)); for (const [id, k] of known) if (heard - k.made > 90000 || now - k.made > 600000) known.delete(id);   // missing in the answers for 90 s: gone. While the sources are silent the last ones stay, ten minutes at most
   if (bare) return new Response(JSON.stringify({ ac: [...known.values()].map((k) => ({ ...k.raw, seen_pos: (now - k.made) / 1000 })) }), { headers: head });   // as the sources sent it: another server of this page can live on it (SKY_URL)
   const last = Math.max(...sources.map((s) => s.at)), here = [...known.values()], calls = new Set(here.map((k) => k.plane.call).filter(Boolean));
   for (const call of routes.keys()) if (!calls.has(call)) routes.delete(call);

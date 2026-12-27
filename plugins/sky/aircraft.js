@@ -1,7 +1,7 @@
 // The aircraft on the map: takes the reports, hands them to the engine (engine.js, the same in engine.wasm), draws what the
 // engine writes, and keeps the camera with the one that was picked. The engine flies an aircraft on between two reports.
 import * as THREE from "three";
-import { MOST, IN_SIZE } from "./engine.js";
+import { MOST, IN_SIZE, ST_SIZE } from "./engine.js";
 import { oneShape } from "./plane.js";
 import { drawRegion } from "./region.js";
 import { lengthOf, USUAL } from "./types.js";
@@ -12,6 +12,7 @@ const RINGS = [50, 100, 200, 400]; // kilometres
 const commas = (n) => Math.round(n).toLocaleString("en-US");
 
 // onList(planes, seconds since the last answer): for the page. home: where "far away" is counted from
+const CALM = matchMedia("(prefers-reduced-motion: reduce)");
 export function makeAircraft({ host, engine, onList, onGone }) {
   const { scene, camera, controls, label, painted, map } = host, xy = (lat, lon) => map.xz(lat, lon), put3 = (o) => { host.group.add(o); return o; };
   const shape = oneShape(); shape.computeBoundingBox(); const LONG = shape.boundingBox.max.z - shape.boundingBox.min.z, FOOT = -shape.boundingBox.min.y;   // how long the shape is, and how far its wheels are under its origin
@@ -47,16 +48,16 @@ export function makeAircraft({ host, engine, onList, onGone }) {
     }
     const made = now() - p.age * 1000, gap = fresh ? 0 : (made - a.made) / 1000, landed = !fresh && p.ground && !a.ground;
     if (!fresh && made <= a.made + 200) return;   // the same report again: the engine has flown on from it already
-    if (p.ft == null) p.ft = a.ft ?? 0; if (p.track == null) p.track = a.track ?? 0; if (p.kt == null) p.kt = a.kt ?? null;   // not every report has everything
+    p.course = p.track; if (p.ft == null) p.ft = a.ft ?? 0; if (p.track == null) p.track = a.track ?? 0; if (p.kt == null) p.kt = a.kt ?? null;   // not every report has everything
     const t = ((p.ground ? p.head ?? p.track : p.track) * Math.PI) / 180, hx = Math.sin(t), hz = -Math.cos(t), s = S(), [x, z] = xy(p.lat, p.lon);
     let v = (p.kt ?? 0) * 0.514444, push = 0;
     if (!fresh && p.ground && a.ground && (x - a.x) * hx + (z - a.z) * hz < -2) v = -v;   // it came tail first: it is being pushed back
     if (gap > 0.8 && gap < 40 && v > 0) push = landed && v > 20 ? -1.6 : (v - a.v) / gap;   // just landed: it brakes, as those we measured (1.3 to 1.9 m/s2)
     Object.assign(a, p, { made, x, z, v });
-    s.IN.set([x, p.m, z, hx, hz, v, p.ground ? 0 : p.fpm * 0.00508, p.ground ? 0 : (p.turn * Math.PI) / 180, p.age, push, due, p.ground ? 1 : 0, lengthOf(p.type, p.kind) / LONG, FOOT], a.slot * IN_SIZE);
+    s.IN.set([x, p.m, z, hx, hz, v, p.ground || p.age > 100 ? 0 : (p.fpm ?? 0) * 0.00508, p.ground || p.age > 100 ? 0 : (p.turn * Math.PI) / 180, p.age, push, due, p.ground ? 1 : 0, lengthOf(p.type, p.kind) / LONG, FOOT], a.slot * IN_SIZE);
     s.put(a.slot, fresh ? 1 : 0);
   }
-  function forget(a) { S().drop(a.slot); slots[a.slot] = null; planes.delete(a.id); host.remove(a.tag); if (lead === a) { lead = null; onGone(); } }
+  function forget(a) { S().drop(a.slot); slots[a.slot] = null; planes.delete(a.id); host.remove(a.tag); if (lead === a) { lead = null; onGone(a); } }
 
   const V = new THREE.Vector3(), P = (a, out) => out.fromArray(S().POS, a.slot * 3);
   const km = (a) => Math.hypot(S().POS[a.slot * 3], S().POS[a.slot * 3 + 2]) / 1000;
@@ -83,18 +84,21 @@ export function makeAircraft({ host, engine, onList, onGone }) {
   // First everything flies on: before the camera moves. In real time: an aircraft does not fly 3 times as fast when the traffic does
   function step() {
     const t = now(), dt = last ? Math.min((t - last) / 1000, 5) : 0; last = t;
-    for (const a of planes.values()) if (t - a.made > 100000) forget(a);        // not heard of for 100 s
+    for (const a of planes.values()) if (t - a.made > 100000) S().ST[a.slot * ST_SIZE + 6] = S().ST[a.slot * ST_SIZE + 7] = 0;   // the source is silent: straight on and level, never into the ground
     while (top && !slots[top - 1]) top--;
     const e0 = performance.now(); const far = camera.position.distanceTo(controls.target);
     S().step(top, dt, camera.position.x, camera.position.y, camera.position.z, 1, (USUAL / LONG) * (0.0002 + 0.00065 * Math.max(0, Math.min((far - 8000) / 18000, 1))));   // as big as they are, an A320 up to 5 km away; further off a sign that is big enough to be seen, for all the same
      ms += (performance.now() - e0 - ms) * 0.05;
   }
+  // After every answer: who was missing in it for 100 s is gone. While the source is silent (heard stands still) they fly on, ten minutes at most.
+  // So nobody loses his seat because the tab was hidden or the source had a pause
+  function sift(heard) { const t = now(); for (const a of planes.values()) if (heard - a.made > 100000 || t - a.made > 600000) forget(a); }
   // Then what is drawn. how: "sky" the names of all show, "seat" from inside the picked one, "" only the aircraft
   function draw(how) {
     const t = now(), s = S(), far = camera.position.distanceTo(controls.target), inside = how === "seat", w = host.stage.clientWidth, h = host.stage.clientHeight;
     mesh.count = top; mesh.visible = top > 0; if (top) { mesh.instanceMatrix.array.set(s.MAT.subarray(0, top * 16)); if (inside && lead) mesh.instanceMatrix.array.fill(0, lead.slot * 16, lead.slot * 16 + 16); mesh.instanceMatrix.needsUpdate = true; }
-    const up = !inside && far > 26000, land = host.ask("ground");   // land: the real ground, when that plugin is on
-    wide.visible = up || Boolean(lead && how); map.ground.visible = !wide.visible;   // from far up a dark ground, as on a radar screen: white aircraft show on it
+    const up = !inside && far > 4200 * map.K, land = host.ask("ground");   // land: the real ground, when that plugin is on
+    wide.visible = up || Boolean(how); map.ground.visible = !wide.visible;   // from far up a dark ground, as on a radar screen: white aircraft show on it
     if (up !== high) { high = up; disc.material.color.set(up ? DARK : LAND); scene.background.set(up ? 0x0d252d : SKY); rings.visible = up; for (const l of [poles, tails]) l.material.color.set(up ? 0x7cc4ff : BLUE); }
     net.visible = !up && !land;   // where there is a real ground, one sees how fast one flies without lines
     poles.visible = tails.visible = Boolean(how) && !inside;
@@ -114,7 +118,7 @@ export function makeAircraft({ host, engine, onList, onGone }) {
   const was = new THREE.Vector3(), off = new THREE.Vector3(), to = new THREE.Vector3(), from = new THREE.Vector3(); let of = null, beside = false;
   // From how far: one that stands or rolls is looked at with its taxiway, one that is low with the city under it, one far up with its neighbours
   const reach = (a) => (a.ground ? [500, 1100] : a.m < 3000 ? [4000, 9000 + a.m * 5] : [16000, 60000]);
-  const back = (a) => { const [least, most] = reach(a); off.copy(from); if (off.y < off.length() * 0.45) off.y = off.length() * 0.6; return off.setLength(Math.max(least, Math.min(most, from.length()))); };
+  const back = (a) => { if (Math.hypot(from.x, from.z) < from.length() * 0.1) from.set(0, 37000, 30000); const [least, most] = reach(a); off.copy(from); if (off.y < off.length() * 0.45) off.y = off.length() * 0.6; return off.setLength(Math.max(least, Math.min(most, from.length()))); };
   function near(a) { from.subVectors(camera.position, controls.target); P(a, V); return { pos: V.clone().add(back(a)), target: V.clone() }; }
   function join(close) { beside = close; from.subVectors(camera.position, controls.target); of = null; glide = 1; }
   function follow(real) {
@@ -123,7 +127,7 @@ export function makeAircraft({ host, engine, onList, onGone }) {
     if (of === lead) { c.add(to.subVectors(V, was)); controls.target.add(to); }
     of = lead; was.copy(V); if (!glide) return true;
     if (beside) { const i = lead.slot * 16, M = S().MAT, l = Math.hypot(M[i + 8], M[i + 10]) || 1, L = Math.max(14, lengthOf(lead.type, lead.kind)); off.set((-M[i + 8] / l) * L * 4.2 + (M[i + 10] / l) * L * 1.4, L * 1.4, (-M[i + 10] / l) * L * 4.2 - (M[i + 8] / l) * L * 1.4); } else back(lead);   // behind its left wing, as far as it is long
-    const k = 1 - Math.exp(-real / 0.45); controls.target.lerp(V, k); c.lerp(to.copy(V).add(off), k);
+    const k = CALM.matches ? 1 : 1 - Math.exp(-real / 0.45); controls.target.lerp(V, k); c.lerp(to.copy(V).add(off), k);
     if (c.distanceTo(to) < off.length() * 0.012) glide = 0;
     return true;
   }
@@ -142,6 +146,7 @@ export function makeAircraft({ host, engine, onList, onGone }) {
     }
     way.geometry.setDrawRange(0, n); g.needsUpdate = true;
   }
+  function named(px, py) { for (const a of planes.values()) { const e = a.tag.element, r = a.tag.visible && !e.classList.contains("hid") && e.getBoundingClientRect(); if (r && px >= r.left && px <= r.right && py >= r.top && py <= r.bottom) return a; } return null; }   // whose name is under the pointer
   function pick(px, py, rect, reach) {   // the aircraft under the pointer, or null
     let best = null, bd = reach * reach;
     for (const a of planes.values()) { P(a, V).project(camera); if (V.z > 1) continue; const dx = ((V.x + 1) / 2) * rect.width + rect.left - px, dy = ((1 - V.y) / 2) * rect.height + rect.top - py, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = a; } }
@@ -149,7 +154,7 @@ export function makeAircraft({ host, engine, onList, onGone }) {
   }
   function end() { scene.background.set(SKY); map.ground.visible = true; }
   return {
-    planes, report, step, draw, near, join, follow, pick, km, facts, end, stay() { glide = 0; }, choose(a) { lead = a; of = null; }, leave() { lead = null; of = null; },
+    planes, report, step, draw, near, join, follow, pick, named, sift, km, facts, end, stay() { glide = 0; }, choose(a) { lead = a; of = null; }, leave() { lead = null; of = null; },
     flight: () => ({ a: lead, planes, kmHome: km(lead), old: (now() - lead.made) / 1000, engineMs: ms }), get lead() { return lead; }, get high() { return high; }, get ms() { return ms; },
   };
 }

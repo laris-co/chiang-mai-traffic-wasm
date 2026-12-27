@@ -27,6 +27,7 @@ svg.lucide { width: 18px; height: 18px; flex: none; }
 .partner img { flex: none; border-radius: 14px; background: #fff; } .partner p { flex: 1; min-width: 180px; color: var(--grey); font-size: 14px; line-height: 1.5; } .partner b { display: block; font-size: 16px; color: var(--ink); }
 .partner a { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; font-size: 14px; font-weight: 600; color: var(--main); } .partner nav { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0 16px; padding-left: 86px; } .partner a svg.lucide { width: 16px; height: 16px; }
 #version { flex: none; padding: 5px 24px 6px; border-top: 1px solid var(--rule); font-size: 12px; line-height: 1.5; color: var(--grey); font-variant-numeric: tabular-nums; }
+#first:has(~ .page:not([hidden])) { display: none; }   /* words that are there at once, until the first page of a plugin comes */
 .page { display: flex; flex-direction: column; gap: 24px; padding: 24px 24px 36px; }
 .plug { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid var(--rule); cursor: pointer; } .plug:last-child { border-bottom: 1px solid var(--rule); }
 .plug > svg { width: 24px; height: 24px; color: var(--main); } .plug b { display: block; } .plug small { display: block; font-size: 14px; line-height: 1.5; color: var(--grey); } .plug em { display: block; margin-top: 4px; font-size: 13px; font-style: normal; line-height: 1.5; color: #7a5200; } .plug em.bad { color: #8A2B12; }
@@ -89,7 +90,7 @@ footer p { font-size: 14px; color: var(--grey); }
 #loading { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: #DCEBF2; font-weight: 600; color: var(--grey); }
 #loading p { margin: 0; text-align: center; font-variant-numeric: tabular-nums; }
 #load-bar { display: block; width: 220px; height: 8px; margin: 12px auto 0; accent-color: #1F4E5A; }
-#loading.err { color: #8A2B12; padding: 24px; text-align: center; }
+#loading.err { color: #8A2B12; padding: 24px; text-align: center; align-content: center; gap: 14px; } #loading button { min-height: 44px; padding: 0 20px; border: 1.5px solid currentColor; border-radius: 12px; background: #fff; font-weight: 600; }
 
 /* names inside the 3D picture */
 .l-gate { font-size: 13px; font-weight: 600; color: var(--ink); background: rgba(255,255,255,.9); padding: 1px 9px; border-radius: 7px; white-space: nowrap; }

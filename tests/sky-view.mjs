@@ -1,22 +1,23 @@
 // What the live sky shows from where, without a browser: three.js with nothing drawn, and a host that only takes notes.
 //   bun tests/sky-view.mjs     (part of `bun run check`)
 import { Group, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, Scene, Color, Vector2, Vector3 } from "three";
-import { jsSky } from "../plugins/sky/engine.js";
-import { makeAircraft } from "../plugins/sky/aircraft.js";
+globalThis.matchMedia = () => ({ matches: false });
+const { jsSky, ST_SIZE } = await import("../plugins/sky/engine.js"), { makeAircraft } = await import("../plugins/sky/aircraft.js");
 
 let bad = 0; const check = (ok, text) => { if (!ok) bad++; console.log((ok ? "PASS  " : "FAIL  ") + text); };
 const element = () => ({ innerHTML: "", textContent: "", offsetWidth: 0, offsetHeight: 0, children: [{}, {}], classList: { toggle() {} }, append() {} });
 const scene = new Scene(); scene.background = new Color(0xdcebf2);
 const camera = new PerspectiveCamera(40, 1.6, 10, 3e6), ground = new Object3D(), group = new Group(), engine = jsSky(); scene.add(group);
+const gone = [];
 let land = null;   // the real ground of another plugin, when there is one
 const host = {
   scene, camera, controls: { target: new Vector3() }, group, stage: { clientWidth: 1440, clientHeight: 900 },
-  map: { ground, xz: (lat, lon) => [(lon - 98.9859) * 105390, (18.7883 - lat) * 110640], latLon: (x, z) => [18.7883 - z / 110640, 98.9859 + x / 105390] },
+  map: { ground, K: 2, xz: (lat, lon) => [(lon - 98.9859) * 105390, (18.7883 - lat) * 110640], latLon: (x, z) => [18.7883 - z / 110640, 98.9859 + x / 105390] },
   label(cls, x, y, z) { const o = new Object3D(); o.position.set(x, y, z); o.element = element(); o.center = new Vector2(0.5, 0.5); group.add(o); return o; },
   painted(g, colour, order) { const m = new Mesh(g, new MeshBasicMaterial({ color: colour })); m.renderOrder = order - 10; group.add(m); return m; },
   ask: (name) => (name === "ground" ? land : undefined), file: () => new Promise(() => {}), alive: () => true, remove: (o) => o.removeFromParent(),
 };
-const air = makeAircraft({ host, engine, onGone() {} }), far = group.children.find((o) => o.isGroup);   // far: rings, borders and the ground around the city
+const air = makeAircraft({ host, engine, onGone: (a) => gone.push(a.id) }), far = group.children.find((o) => o.isGroup);   // far: rings, borders and the ground around the city
 const report = (id, type, lat, lon) => air.report({ id, call: id, type, lat, lon, ground: false, ft: 33000, m: 9800, kt: 440, track: 90, fpm: 0, turn: 0, age: 1 }, 15);
 report("small", "C172", 18.9, 98.9); report("usual", "A320", 18.7, 99.1); report("heavy", "B744", 18.8, 99.0);
 const from = (...at) => { camera.position.set(...at); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); air.step(); };
@@ -42,4 +43,10 @@ air.leave(); await new Promise((ok) => setTimeout(ok, 220)); air.draw("sky"); ch
 const heavy = air.planes.get("heavy").slot, at = new Vector3().fromArray(engine.POS, heavy * 3); from(at.x + 300, at.y + 80, at.z);
 const drawn = Math.hypot(engine.MAT[heavy * 16], engine.MAT[heavy * 16 + 1], engine.MAT[heavy * 16 + 2]);
 check(Math.abs(drawn - engine.IN[heavy * 14 + 12]) < 1e-3, "close by a 747 has its real length");
+// who is gone: only who was missing while the source answered; a silent source takes nobody away for ten minutes
+const real = performance.now.bind(performance); let later = 0; performance.now = () => real() + later; const heard = performance.now();
+later = 300000; air.step(); air.sift(heard); check(air.planes.size === 3 && !gone.length, "five minutes without an answer: everybody still flies");
+const low = air.planes.get("usual").slot; check(engine.ST[low * ST_SIZE + 6] === 0 && engine.ST[low * ST_SIZE + 7] === 0, "and straight on, level");
+air.choose(air.planes.get("usual")); report("heavy", "B744", 18.8, 99.0); air.sift(performance.now()); check(air.planes.size === 1 && air.planes.has("heavy") && gone.join() === "usual" && !air.lead, "an answer without them: they are gone, and the page hears that the picked one was among them");
+later = 1000000; air.sift(heard); check(air.planes.size === 0, "after ten silent minutes nobody is shown any more");
 console.log(bad ? `${bad} FAILED` : "THE VIEW OF THE SKY: ALL PASSED"); process.exit(bad ? 1 : 0);

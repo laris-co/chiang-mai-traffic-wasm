@@ -28,7 +28,10 @@ const keep = (key, value) => { const q = new URLSearchParams(location.search); i
 const reload = (key, value) => { const q = new URLSearchParams(location.search); if (value) q.set(key, value); else q.delete(key); location.search = q.toString(); };
 
 // ---------- the files
-const giveUp = (text) => { $("#loading").classList.add("err"); $("#loading").textContent = text; };
+const giveUp = (text, again) => {   // the page of words is still worth reading then
+  $("#loading").classList.add("err"); $("#loading").textContent = text; if (again) { const b = document.createElement("button"); b.textContent = "ลองอีกครั้ง"; b.onclick = () => location.reload(); $("#loading").append(b); }
+  const about = $("#page-about") || $("#about")?.content.querySelector("#page-about"); if (about) { about.classList.add("page"); about.hidden = false; $("#page").replaceChildren(about); }
+};
 // The two map files are nearly all of the download, so the page counts them while they come in. A server that packs them
 // says only how long the packed file is, while the browser hands out unpacked bytes: BYTES holds the unpacked sizes (build.sh).
 async function counted(name, show) {
@@ -46,14 +49,14 @@ let city;
 try {
   city = JSON.parse(await (await counted("city.json", (n) => { $("#load-n").textContent = n + "%"; $("#load-bar").value = n; })).text());
 } catch (e) {
-  giveUp("โหลดแผนที่ไม่ได้: " + e.message);
+  giveUp("โหลดแผนที่ไม่ได้: " + e.message, true);
   throw e;
 }
 // The buildings are three quarters of the download and only something to look at. They are asked for when the streets are in,
 // so that the two do not share a slow line, and everything runs without them until they come (see frame()).
 let houses = null, town = null;
 counted("buildings.bin", (n) => { $("#houses-n").textContent = n + "%"; }).then((b) => b.arrayBuffer()).then(readBuildings)
-  .then((h) => { houses = h; }, (e) => { errors.push(e.message); $("#houses-load").classList.add("err"); $("#houses-load").textContent = "โหลดอาคารไม่ได้ แต่ส่วนอื่นยังใช้ได้"; });
+  .then((h) => { houses = h; }, (e) => { errors.push(e.message); $("#houses-load").classList.add("err"); $("#houses-load").textContent = "โหลดอาคารไม่ได้ แต่ส่วนอื่นยังใช้ได้"; setTimeout(() => $("#houses-load")?.remove(), 8000); });
 $("#load-text").textContent = "กำลังสร้างเมือง…"; $("#load-n").textContent = "";
 await new Promise((go) => setTimeout(go, 30));   // let the browser show that: building the city keeps it busy
 
@@ -71,7 +74,8 @@ scene.fog = new THREE.Fog(SKY, 3200 * K, 9000 * K);
 const camera = new THREE.PerspectiveCamera(40, 1, 10, 14000 * K);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
-controls.maxPolarAngle = Math.PI * 0.47;
+controls.maxPolarAngle = Math.PI * 0.47; controls.screenSpacePanning = false;   // two fingers move over the ground, never under it
+
 controls.minDistance = 40; controls.maxDistance = 4000 * K;
 scene.add(new THREE.HemisphereLight(0xffffff, 0xb9c6ba, 1.25));
 const sun = new THREE.DirectionalLight(0xfff3dc, 1.7);
@@ -143,6 +147,7 @@ const VIEWS = {
   city: () => ({ pos: new THREE.Vector3(CX + 420 * wide() * K, 1450 * wide() * K, CZ + 1550 * wide() * K), target: new THREE.Vector3(CX, 0, CZ + 40 * K) }),
   old: () => ({ pos: new THREE.Vector3(620 * wide(), 1350 * wide(), 2050 * wide()), target: new THREE.Vector3(0, 0, 60) }),
 };
+const CALM = matchMedia("(prefers-reduced-motion: reduce)");   // for those the camera is there at once
 let flight = null;   // { pos, target }: the camera is on its way there; a hand on the map ends that
 // How far the picture reaches. A plugin may ask for more than the city needs; what it asked for stays until the camera is back
 let asked = null, reached = "";
@@ -169,7 +174,7 @@ const map = {
 const bare = new Set(), covered = (x, z) => { for (const list of bare) for (const p of list) { let s = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > z !== p[j][1] > z && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) s = !s; if (s) return true; } return false; };
 const second = [];   // pictures to be drawn on top of this frame's
 const host = makeHost({
-  world: { scene, camera, controls, canvas, stage, gpu, map, painted, fly: (to) => { flight = to; }, range: (r) => { asked = r; }, cover: (points) => { cover = points; }, over: (s, c) => second.push([s, c]), param: (k) => QS.get(k), keep, reload, wide },
+  world: { scene, camera, controls, canvas, stage, gpu, map, painted, fly: (to) => { flight = to; }, range: (r) => { asked = r; }, cover: (points) => { cover = points; }, over: (s, c, by) => second.push([s, c, by]), param: (k) => new URLSearchParams(location.search).get(k), keep, reload, wide },
   at: { pages: $("#pages"), page: $("#page"), views: $("#views"), bars: $("#bars"), layers: $("#layers"), hint: $("#hint"), credit: $("#credit"), meter: $("#perf-more"), facts: $("#facts") },
   folder: new URL("plugins/", document.baseURI), store: location.pathname + " plugins", title: "เชียงใหม่ในเบราว์เซอร์", version: STAMP, icons: { puzzle: Puzzle }, onError: (e) => errors.push(String(e?.message || e)),
 });
@@ -184,10 +189,10 @@ $("#version").textContent = "v" + CALVER;   // always in sight: which build is t
 // ---------- the pointer: a tap goes to the plugins, a drag to the camera or, where the view wants it, to the view
 let hoverAt = null, downAt = null, lastAt = null, dragging = false;   // a hover is looked up once a frame at most: a mouse reports far more often than that
 const hover = (e) => { if (e.pointerType === "touch") return; if (!hoverAt) requestAnimationFrame(() => { const [x, y] = hoverAt; hoverAt = null; if (!dragging) canvas.style.cursor = host.tap(x, y, false) ? "pointer" : "grab"; }); hoverAt = [e.clientX, e.clientY]; };
-canvas.addEventListener("pointerdown", (e) => { flight = null; host.touch(); downAt = lastAt = [e.clientX, e.clientY]; dragging = true; });
-canvas.addEventListener("pointerup", (e) => { dragging = false; if (!downAt) return; const still = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 7; downAt = null; if (still) host.tap(e.clientX, e.clientY, true); hover(e); });
+canvas.addEventListener("pointerdown", (e) => { canvas.setPointerCapture(e.pointerId); flight = null; host.touch(); if (!e.isPrimary) { downAt = null; return; } downAt = lastAt = [e.clientX, e.clientY]; dragging = true; });
+canvas.addEventListener("pointerup", (e) => { if (!e.isPrimary) return; dragging = false; if (!downAt) return; const still = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 7; downAt = null; if (still) host.tap(e.clientX, e.clientY, true); hover(e); });
 canvas.addEventListener("pointercancel", () => { dragging = false; downAt = null; });
-canvas.addEventListener("pointermove", (e) => { if (!dragging) return hover(e); canvas.style.cursor = "grabbing"; host.drag(e.clientX - lastAt[0], e.clientY - lastAt[1]); lastAt = [e.clientX, e.clientY]; });
+canvas.addEventListener("pointermove", (e) => { if (!e.isPrimary) return; if (!dragging) return hover(e); canvas.style.cursor = "grabbing"; host.drag(e.clientX - lastAt[0], e.clientY - lastAt[1]); lastAt = [e.clientX, e.clientY]; });
 canvas.addEventListener("wheel", () => { flight = null; host.touch(); }, { passive: true });
 
 // ---------- the meter: frames a second on the map; a click opens the details and the switches
@@ -226,7 +231,7 @@ function frame(now) {
   const f0 = performance.now(), real = Math.min((now - last) / 1000, 0.05); last = now;
   host.step(real, now);                          // first everything moves
   if (!host.move(real, now) && flight) {         // then the camera: by the view that is on, or on its way to a place
-    const k = 1 - Math.exp(-real / 0.23);        // by time, not by frame: the same glide at 60 and at 120 frames a second
+    const k = CALM.matches ? 1 : 1 - Math.exp(-real / 0.23);   // by time, not by frame: the same glide at 60 and at 120 frames a second
     camera.position.lerp(flight.pos, k); controls.target.lerp(flight.target, k);
     if (camera.position.distanceTo(flight.pos) < flight.pos.distanceTo(flight.target) * 0.002 + 1) flight = null;
   }
@@ -239,7 +244,7 @@ function frame(now) {
   host.draw(now);                                // then what is drawn is put in its place, for this camera
   if (town) { if (town.more(5) === 0 && !frame.done) frame.done = now; }   // square by square, from the old city outwards
   else if (houses) { town = makeBuildings(houses, scene, { split: gpu === "webgpu", covered }); $("#n-houses").textContent = houses.n.toLocaleString("en-US"); $("#houses-load").remove(); }
-  draw(scene, camera); for (const [s, c] of second.splice(0)) over(s, c);
+  host.drawn(() => draw(scene, camera)); for (const [s, c, by] of second.splice(0)) host.drawn(() => over(s, c), by);
   labels.render(scene, camera); tidy(now, asked?.max ? camera.position.length() : far);
   cost += (performance.now() - f0 - cost) * 0.05;
   if (!fpsAt) fpsAt = now;
@@ -251,13 +256,14 @@ function frame(now) {
 function tick(now) {
   if (tickAt) hzGap = Math.min(hzGap * 1.002, Math.max(now - tickAt, 4));
   tickAt = now;
+  requestAnimationFrame(tick);   // first: an error in one frame does not end the picture
   if (!capOn || now - drawnAt >= 750 / CAP || now < drawnAt) { drawnAt = now; frame(now); }
-  requestAnimationFrame(tick);
 }
 window.demo = {   // for checks from the console
   host, gpu, gpuWhy, renderer, scene, camera, controls, errors, map, K, setCap, frame, plugin: (id) => host.get(id),
   get houses() { return houses; }, get town() { return town; }, get fps() { return fps; }, get cost() { return cost; }, get hz() { return screenHz(); },
 };
-await host.load().then(host.startAll, (e) => errors.push("plugins: " + e.message));
-$("#loading").remove();
+await host.load().catch((e) => errors.push("plugins: " + e.message));
+$("#loading").remove();   // the map is there; what moves on it comes as it comes
 requestAnimationFrame(tick);
+await host.startAll();

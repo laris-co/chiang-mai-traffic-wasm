@@ -67,7 +67,7 @@ export function makeCockpit({ engine, hud, file, alive }) {
     x.restore(); x.fillStyle = "#ffd23f"; x.fillRect(176, 171, 52, 6); x.fillRect(284, 171, 52, 6); x.fillRect(252, 170, 8, 8);
     text(x, a.kt == null ? "–" : String(Math.round(a.kt)), 100, 184, 36, "#fff", "right"); text(x, "นอต", 100, 212, 18, "#8fc3d2", "right");
     text(x, a.ground ? "พื้น" : Math.round(a.ft).toLocaleString("en-US"), 506, 184, 32, "#fff", "right"); text(x, a.ground ? "" : "ฟุต", 506, 212, 18, "#8fc3d2", "right");
-    text(x, `${a.fpm > 0 ? "+" : ""}${Math.round(a.ground ? 0 : a.fpm)}`, 506, 316, 22, "#7be0a3", "right"); text(x, String(deg).padStart(3, "0") + "°", 256, 372, 34, "#fff", "center"); done("screen_pfd");
+    if (a.fpm != null) text(x, `${a.fpm > 0 ? "+" : ""}${Math.round(a.ground ? 0 : a.fpm)}`, 506, 316, 22, "#7be0a3", "right"); text(x, String(deg).padStart(3, "0") + "°", 256, 372, 34, "#fff", "center"); done("screen_pfd");
     x = clear("screen_nav");   // the other aircraft, straight ahead is up
     const s = 150 / 80000, c = Math.cos(head), sn = Math.sin(head), rel = (px, pz) => { const e = px - POS[i], n = -(pz - POS[i + 2]); return [256 + (e * c - n * sn) * s, 250 - (e * sn + n * c) * s]; };
     x.strokeStyle = "#2f6272"; x.lineWidth = 2; for (const r of [75, 150, 225]) { x.beginPath(); x.arc(256, 250, r, 0, 7); x.stroke(); }
