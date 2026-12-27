@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { MOST, IN_SIZE } from "./engine.js";
 import { oneShape } from "./plane.js";
 import { drawRegion } from "./region.js";
-import { lengthOf } from "./types.js";
+import { lengthOf, USUAL } from "./types.js";
 
 const BLUE = 0x2b7de9, LAND = 0xb3c6a4, DARK = 0x14343f;
 const RINGS = [50, 100, 200, 400]; // kilometres
@@ -82,14 +82,15 @@ export function makeAircraft({ host, engine, onList, onGone }) {
     for (const a of planes.values()) if (t - a.made > 100000) forget(a);        // not heard of for 100 s
     while (top && !slots[top - 1]) top--;
     const e0 = performance.now(); const far = camera.position.distanceTo(controls.target);
-    S().step(top, dt, camera.position.x, camera.position.y, camera.position.z, 1, 0.0002 + 0.00065 * Math.max(0, Math.min((far - 8000) / 18000, 1)));   // as big as they are, up to 5 km away; from far up they stay big enough to be seen
+    S().step(top, dt, camera.position.x, camera.position.y, camera.position.z, 1, (USUAL / LONG) * (0.0002 + 0.00065 * Math.max(0, Math.min((far - 8000) / 18000, 1))));   // as big as they are, an A320 up to 5 km away; further off a sign that is big enough to be seen, for all the same
      ms += (performance.now() - e0 - ms) * 0.05;
   }
   // Then what is drawn. how: "sky" the names of all show, "seat" from inside the picked one, "" only the aircraft
   function draw(how) {
     const t = now(), s = S(), far = camera.position.distanceTo(controls.target), inside = how === "seat", w = host.stage.clientWidth, h = host.stage.clientHeight;
     mesh.count = top; mesh.visible = top > 0; if (top) { mesh.instanceMatrix.array.set(s.MAT.subarray(0, top * 16)); if (inside && lead) mesh.instanceMatrix.array.fill(0, lead.slot * 16, lead.slot * 16 + 16); mesh.instanceMatrix.needsUpdate = true; }
-    const up = !inside && far > 26000, land = host.ask("ground");   // land: the real ground, when that plugin is on wide.visible = up || Boolean(lead && how); map.ground.visible = !wide.visible;   // from far up a dark ground, as on a radar screen: white aircraft show on it
+    const up = !inside && far > 26000, land = host.ask("ground");   // land: the real ground, when that plugin is on
+    wide.visible = up || Boolean(lead && how); map.ground.visible = !wide.visible;   // from far up a dark ground, as on a radar screen: white aircraft show on it
     if (up !== high) { high = up; disc.material.color.set(up ? DARK : LAND); scene.background.set(up ? 0x0d252d : SKY); rings.visible = up; for (const l of [poles, tails]) l.material.color.set(up ? 0x7cc4ff : BLUE); }
     net.visible = !up && !land;   // where there is a real ground, one sees how fast one flies without lines
     poles.visible = tails.visible = Boolean(how) && !inside;

@@ -95,7 +95,8 @@ export function jsSky() {
   }
   function drop(i) { if (i >= 0 && i < MOST) ON[i] = 0; }
   // Move the first n aircraft by dt seconds and write their matrices. (cx, cy, cz) is the camera. An aircraft is drawn `least`
-  // times its real size (1: as big as it is), and when it is far `per` times for every metre, or it would be less than a point.
+  // times its real size (1: as big as it is), and when it is far at least `per` times the
+  // shape's own size for every metre, the same for all: or it would be less than a point, and a 747 twice the sign an A320 is.
   // Whatever its size, it stands on its wheels: they are in the reported place, the shape's origin over them. Gives how many there are.
   function step(n, dt, cx, cy, cz, least, per) {
     if (n > MOST) n = MOST;
@@ -128,7 +129,7 @@ export function jsSky() {
       const lean = ST[s + 11] + (want - ST[s + 11]) * soft; ST[s + 11] = lean;
       let nose = air ? ST[s + 6] / (v > 40 ? v : 40) : 0; if (nose > PITCH) nose = PITCH; if (nose < -PITCH) nose = -PITCH;
       const c = GO[g + 7] + (nose - GO[g + 7]) * soft; GO[g + 7] = c;
-      const dx = cx - X, dy = cy - Y, dz = cz - Z, far = Math.sqrt(dx * dx + dy * dy + dz * dz) * per, k = IN[a + 12] * (far > least ? far : least);
+      const dx = cx - X, dy = cy - Y, dz = cz - Z, far = Math.sqrt(dx * dx + dy * dy + dz * dz) * per, real = IN[a + 12] * least, k = far > real ? far : real;
       const w = Math.sqrt(1 + c * c), fx = gx / w, fy = c / w, fz = gz / w;                    // forward
       const ux = -fy * gx, uy = fz * gz + fx * gx, uz = -fy * gz;                              // up = forward x left, left = (gz, 0, -gx)
       const b = Math.sqrt(1 + lean * lean);

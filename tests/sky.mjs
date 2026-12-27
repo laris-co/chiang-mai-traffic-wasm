@@ -58,7 +58,7 @@ for (const [kind, s] of [["js", js], ["wasm", wa]]) {
   put({ y: 20, v: 70, up: -4 }, 1); run(120); say(near(-P[2], 5 * 70 + (70 * 70) / (2 * BRAKE), 3) && s.ST[5] === 0 && near(M[9], 0, 1e-6), `it comes down and nothing more is heard: it rolls out and stands level after ${Math.round(-P[2])} m`);
   // its size and its wheels
   for (const [type, long, foot] of [["ATR 72", 27.17, 2], ["Boeing 777-300ER", 73.86, 2.5]]) for (const far of [60, 3000, 60000]) {
-    const size = long / 21.25, k = size * Math.max(1, far * 0.00025); put({ ground: 1, size, foot, hx: 0.6, hz: 0.8 }, 1); run(1, null, [0, far, 0], 0.00025);
+    const size = long / 21.25, k = Math.max(size, far * 0.00025); put({ ground: 1, size, foot, hx: 0.6, hz: 0.8 }, 1); run(1, null, [0, far, 0], 0.00025);
     const nose = mark(0, 0, 21.25 / 2), tail = mark(0, 0, -21.25 / 2), wheel = mark(0, -foot, 0), l = Math.hypot(...nose.map((q, n) => q - tail[n]));
     say(near(l / (k * 21.25), 1, 1e-4) && Math.hypot(...wheel) < 1e-4 * k, `${type}, camera ${far} m away: ${l.toFixed(1)} m long, its wheels on the ground at its place`);
   }

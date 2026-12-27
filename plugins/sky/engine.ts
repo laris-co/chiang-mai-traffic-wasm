@@ -112,7 +112,7 @@ export function sky_step(n: i32, dt: f64, cx: f64, cy: f64, cz: f64, least: f64,
     const lean = load<f64>(s, 88) + (want - load<f64>(s, 88)) * soft; store<f64>(s, lean, 88);
     let nose = air ? load<f64>(s, 48) / (v > 40 ? v : 40) : 0; if (nose > PITCH) nose = PITCH; if (nose < -PITCH) nose = -PITCH;
     const c = load<f64>(g, 56) + (nose - load<f64>(g, 56)) * soft; store<f64>(g, c, 56);
-    const dx = cx - X, dy = cy - Y, dz = cz - Z, far = sqrt<f64>(dx * dx + dy * dy + dz * dz) * per, k = load<f64>(a, 96) * (far > least ? far : least);
+    const dx = cx - X, dy = cy - Y, dz = cz - Z, far = sqrt<f64>(dx * dx + dy * dy + dz * dz) * per, real = load<f64>(a, 96) * least, k = far > real ? far : real;
     const w = sqrt<f64>(1 + c * c), fx = gx / w, fy = c / w, fz = gz / w;
     const ux = -fy * gx, uy = fz * gz + fx * gx, uz = -fy * gz;
     const b = sqrt<f64>(1 + lean * lean);
