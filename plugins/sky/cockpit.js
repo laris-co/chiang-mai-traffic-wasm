@@ -49,8 +49,9 @@ export function makeCockpit({ engine, hud, file, alive }) {
       draw2d[n].t?.dispose(); draw2d[n].t = t; const m = part(n); if (m) { m.material?.dispose(); m.material = new THREE.MeshBasicMaterial({ map: t }); }
     }
   }
+  let whole = false;   // the real cockpit is there, or will not come
   use(mockUp(), true);
-  Promise.all([import("three/addons/loaders/GLTFLoader.js"), file()]).then(([{ GLTFLoader }, b]) => new GLTFLoader().parseAsync(b, "")).then((g) => { if (!alive()) return; use(g.scene, false); panel = makePanel(g.scene); }, (e) => console.warn("cockpit.glb: " + (e.message || e)));
+  Promise.all([import("three/addons/loaders/GLTFLoader.js"), file()]).then(([{ GLTFLoader }, b]) => new GLTFLoader().parseAsync(b, "")).then((g) => { if (!alive()) return; use(g.scene, false); panel = makePanel(g.scene); whole = true; }, (e) => { whole = true; console.warn("cockpit.glb: " + (e.message || e)); });
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), LOOK = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, "YXZ"), BACK = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
   let yaw = 0, pitch = 0, at = -1e9;
   const text = (x, s, px, py, size, color = "#e8f1f3", align = "left") => { x.font = `600 ${size}px "IBM Plex Sans Thai", sans-serif`; x.fillStyle = color; x.textAlign = align; x.fillText(s, px, py); };
@@ -97,5 +98,5 @@ export function makeCockpit({ engine, hud, file, alive }) {
     const second = Math.floor(Date.now() / 1000); if (panel && second !== shownAt) { shownAt = second; panel.show(flight.a, head * RAD); }   // once a second, when the second changes
     if (now - at > 200) { at = now; screens(flight, lean, climb, head); }
   }
-  return { scene, eye, place, show, look(dx, dy) { yaw = Math.max(-2.4, Math.min(2.4, yaw + dx)); pitch = Math.max(-1, Math.min(0.9, pitch + dy)); }, ahead() { yaw = 0; pitch = -0.1; at = -1e9; }, get yaw() { return yaw; }, get hull() { return hull; } };
+  return { scene, eye, place, show, look(dx, dy) { yaw = Math.max(-2.4, Math.min(2.4, yaw + dx)); pitch = Math.max(-1, Math.min(0.9, pitch + dy)); }, ahead() { yaw = 0; pitch = -0.1; at = -1e9; }, get whole() { return whole; }, get yaw() { return yaw; }, get hull() { return hull; } };
 }

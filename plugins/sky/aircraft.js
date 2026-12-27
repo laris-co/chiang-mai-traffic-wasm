@@ -12,7 +12,6 @@ const RINGS = [50, 100, 200, 400]; // kilometres
 const commas = (n) => Math.round(n).toLocaleString("en-US");
 
 // onList(planes, seconds since the last answer): for the page. home: where "far away" is counted from
-const CALM = matchMedia("(prefers-reduced-motion: reduce)");
 export function makeAircraft({ host, engine, onList, onGone }) {
   const { scene, camera, controls, label, painted, map } = host, xy = (lat, lon) => map.xz(lat, lon), put3 = (o) => { host.group.add(o); return o; };
   const shape = oneShape(); shape.computeBoundingBox(); const LONG = shape.boundingBox.max.z - shape.boundingBox.min.z, FOOT = -shape.boundingBox.min.y;   // how long the shape is, and how far its wheels are under its origin
@@ -58,7 +57,7 @@ export function makeAircraft({ host, engine, onList, onGone }) {
     // How high the ground lies under it. The engine counts every height from there: on all airports the wheels stand on the ground, and nobody flies
     // inside a hill or sinks into the lowlands. When the real ground comes after the aircraft, those that stand are put on it at once
     const foot = host.ask("ground")?.heightAt(x, z) ?? 0, i = a.slot * 3 + 1, rolls = !fresh && p.ground && !landed; if (rolls && Math.abs(foot - a.foot) > 5) a.tail = []; a.foot = foot;
-    s.IN.set([x, p.ground ? 0 : Math.max(0, p.m - foot), z, hx, hz, v, p.ground || p.age > 100 ? 0 : (p.fpm ?? 0) * 0.00508, p.ground || p.age > 100 ? 0 : (p.turn * Math.PI) / 180, p.age, push, due, p.ground ? 1 : 0, lengthOf(p.type, p.kind) / LONG, FOOT], a.slot * IN_SIZE);
+    s.IN.set([x, p.ground ? 0 : Math.max(0, p.m - foot), z, hx, hz, v, p.ground || p.age > 100 ? 0 : (p.fpm ?? 0) * 0.00508, p.ground || p.age > 100 ? 0 : ((p.turn ?? 0) * Math.PI) / 180, p.age, push, due, p.ground ? 1 : 0, lengthOf(p.type, p.kind) / LONG, FOOT], a.slot * IN_SIZE);
     s.POS[i] = rolls ? 0 : s.POS[i] - foot; s.put(a.slot, fresh || stood ? 1 : 0); s.POS[i] += foot;   // the stand was a guess: it does not slide from there, it is where it says
   }
   function forget(a) { S().drop(a.slot); slots[a.slot] = null; planes.delete(a.id); host.remove(a.tag); if (lead === a) { lead = null; onGone(a); } }
@@ -146,7 +145,7 @@ export function makeAircraft({ host, engine, onList, onGone }) {
     if (of === lead) { c.add(to.subVectors(V, was)); controls.target.add(to); }
     of = lead; was.copy(V); if (!glide) return true;
     if (way0 === "map") wideOf(lead); else if (way0 === "out") { const i = lead.slot * 16, M = S().MAT, l = Math.hypot(M[i + 8], M[i + 10]) || 1, L = Math.max(14, lengthOf(lead.type, lead.kind)); off.set((-M[i + 8] / l) * L * 4.2 + (M[i + 10] / l) * L * 1.4, L * 1.4, (-M[i + 10] / l) * L * 4.2 - (M[i + 8] / l) * L * 1.4); } else back(lead);   // behind its left wing, as far as it is long
-    const k = CALM.matches ? 1 : 1 - Math.exp(-real / 0.45); controls.target.lerp(V, k); c.lerp(to.copy(V).add(off), k);
+    const k = host.calm() ? 1 : 1 - Math.exp(-real / 0.45); controls.target.lerp(V, k); c.lerp(to.copy(V).add(off), k);
     if (c.distanceTo(to) < off.length() * 0.012) glide = 0;
     return true;
   }
@@ -166,9 +165,9 @@ export function makeAircraft({ host, engine, onList, onGone }) {
     way.geometry.setDrawRange(0, n); g.needsUpdate = true;
   }
   function named(px, py) { for (const a of planes.values()) { const e = a.tag.element, r = a.tag.visible && !e.classList.contains("hid") && e.getBoundingClientRect(); if (r && px >= r.left && px <= r.right && py >= r.top && py <= r.bottom) return a; } return null; }   // whose name is under the pointer
-  function pick(px, py, rect, reach) {   // the aircraft under the pointer, or null
-    let best = null, bd = reach * reach;
-    for (const a of planes.values()) { P(a, V).project(camera); if (V.z > 1) continue; const dx = ((V.x + 1) / 2) * rect.width + rect.left - px, dy = ((1 - V.y) / 2) * rect.height + rect.top - py, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = a; } }
+  function pick(px, py, rect, reach) {   // the aircraft under the pointer, or null: within `reach` points of its middle, or of its whole length when one is close to it
+    let best = null, bd = 1; const near = rect.height / 2 / Math.tan((camera.fov * Math.PI) / 360);
+    for (const a of planes.values()) { const r = Math.max(reach, (lengthOf(a.type, a.kind) * 0.5 * near) / P(a, V).distanceTo(camera.position)); V.project(camera); if (V.z > 1) continue; const dx = ((V.x + 1) / 2) * rect.width + rect.left - px, dy = ((1 - V.y) / 2) * rect.height + rect.top - py, d = (dx * dx + dy * dy) / (r * r); if (d < bd) { bd = d; best = a; } }
     return best;
   }
   function end() { scene.background.set(SKY); map.ground.visible = true; }

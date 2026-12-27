@@ -78,10 +78,10 @@ export default function solar(host) {
   // from Chiang Mai
   host.view({ id: HOME, name: "จากเชียงใหม่", icon: Telescope, move: (dt) => eye.move(dt), drag: (dx, dy) => { if (fingers.size < 2) eye.drag(dx, dy); }, touch() {},
     enter(from, n = null) {
-      eye.enter(String(from).startsWith("solar") && from !== HOME); host.range({ far: 1.2e6, max: 1.2e6, fog: [12000, 160000] }); chosen = n; hint();
+      const inside = String(from).startsWith("solar"); eye.enter(inside && from !== HOME); host.range({ far: 1.2e6, max: 1.2e6, fog: [12000, 160000] }); chosen = n; hint();
       bring().then(() => {
         if (!sky || !atHome()) return; const fresh = !here; here ??= makeHere({ host, eye, sky, stars, names: words, box: sight, onPick: (n) => pick(n) }); here.show(true); here.choose(chosen); put3();
-        if (chosen !== null) aim(chosen); else if (fresh) eye.face(...here.first()); paint(true); hint();
+        if (chosen !== null) aim(chosen); else if (fresh || !inside) { const [az, alt] = here.first(); eye.face(az, Math.min(alt, 20)); } paint(true); hint();   // not too high: the roofs and the mountains stay in sight at the lower edge
       });
     },
     leave() { here?.show(false); sight.hidden = true; chosen = null; eye.leave(); host.range(null); } });
@@ -139,7 +139,7 @@ export default function solar(host) {
     const on = atHome() && here, w = on ? (Math.atan(Math.tan((eye.fov * Math.PI) / 360) * (stage.clientWidth / stage.clientHeight)) * 180) / Math.PI : 0, p = (a) => `${(140 * Math.sin((a * Math.PI) / 180)).toFixed(0)} ${(-140 * Math.cos((a * Math.PI) / 180)).toFixed(0)}`, d = on ? `M0 0L${p(eye.yaw - w)}A140 140 0 ${w > 90 ? 1 : 0} 1 ${p(eye.yaw + w)}Z` : "M0 0"; if (d !== coned) cone.setAttribute("d", (coned = d));
   }
   let last = 0; host.draw((time) => { if (!page.hidden) wedge(); if (atHome()) return here?.draw(stage.clientWidth, stage.clientHeight); if (!mine() || !space) return; const dt = Math.min(0.05, (time - last) / 1000 || 0); last = time; space.draw(host.stage.clientWidth, host.stage.clientHeight, dt, chosen); host.over(space.scene, space.eye); });
-  host.fact("จริง", "ดวงอาทิตย์ ดวงจันทร์ ดาวเคราะห์ และดาวฤกษ์ อยู่บนฟ้าตรงที่อยู่จริง ต่างจากของ NASA/JPL ไม่เกิน 0.01°");
+  host.fact("จริง", "ที่อยู่ของดวงอาทิตย์ ดวงจันทร์ และดาว");
   paintSpeed(); paint(true);
   Object.defineProperties(host.expose, Object.getOwnPropertyDescriptors({ get sky() { return sky; }, get space() { return space; }, get here() { return here; }, eye, get t() { return t; }, set t(v) { show(v); }, run, now, pick, get chosen() { return chosen; }, get rise() { return rise; } }));
   return () => space?.end();

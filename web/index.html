@@ -21,7 +21,7 @@
 <link rel="modulepreload" href="lib/three.core.js"><link rel="modulepreload" href="lib/three.module.js"><link rel="modulepreload" href="main.js">
 </head>
 <body>
-<div id="app">
+<div id="app" data-panel="">
   <main id="stage">
     <canvas id="c" role="img" aria-label="แผนที่ 3 มิติของเชียงใหม่"></canvas>
     <div id="layers"></div>
@@ -45,10 +45,12 @@
     <div id="credit"><span>แผนที่ </span>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <span>อาคาร </span><a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener">Overture Maps Foundation</a> · <span>ความสูง </span><a href="https://sites.research.google/gr/open-buildings/temporal/" target="_blank" rel="noopener">Google Open Buildings</a></div>
     <div id="loading"></div>
     <div id="load" class="sway" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="กำลังขนเมืองเชียงใหม่มา"><b>กำลังขนเมืองเชียงใหม่มา</b><small></small></div>
+    <div id="jumped" role="status" hidden><p>เครื่องนี้ตั้ง “ลดการเคลื่อนไหว” ไว้ กล้องเลยไปถึงทันที</p><button data-moves="glide">ให้กล้องค่อย ๆ เคลื่อน</button><button class="no" aria-label="ปิด">✕</button></div>
   </main>
 
   <aside id="panel">
     <nav id="pages" aria-label="หน้า"></nav>
+    <button id="fold" aria-controls="page" aria-expanded="true"><i data-lucide="chevron-down"></i><span></span></button>
     <div id="page"><div id="first" class="page"><header><h1>เชียงใหม่ในเบราว์เซอร์</h1><p class="lead">แผนที่สามมิติของเมือง รถสมมติบนถนนจริง และเครื่องบินจริงบนฟ้า</p><p class="made-up">รถทั้งหมดเป็นรถสมมติ</p></header></div></div>
     <p id="version" title="รุ่นของหน้านี้"></p>
   </aside>
@@ -61,8 +63,8 @@
   <div id="page-about" hidden>
     <header><p class="eyebrow">เดโมโอเพนซอร์ส · WebAssembly</p><h1>อะไรจริง อะไรสมมติ</h1></header>
     <dl class="real" id="facts">
-      <div><dt>จริง</dt><dd>ถนน ทางเดียว แม่น้ำ คูเมือง และประตูเมือง จาก OpenStreetMap ตัวอาคาร <span id="n-houses">–</span> หลัง จาก Overture Maps สีทองคือวัดและศาสนสถาน</dd></div>
-      <div><dt>ประมาณ</dt><dd>ความสูงอาคาร ส่วนใหญ่ประเมินจากภาพดาวเทียมปี 2023 โดย Google Open Buildings</dd></div>
+      <div data-kind="จริง"><dt>จริง</dt><dd><span>ถนนและแม่น้ำ (OpenStreetMap)</span><span>อาคาร <i id="n-houses">–</i> หลัง สีทองคือวัด (Overture Maps)</span></dd></div>
+      <div data-kind="ประมาณ"><dt>ประมาณ</dt><dd><span>ความสูงอาคาร (Google 2023)</span></dd></div>
     </dl>
     <section><h2>บังคับภาพ</h2>
       <dl class="keys">
@@ -74,6 +76,7 @@
         <div><dt>นิ้วเดียว · สองนิ้ว</dt><dd>เลื่อน · หมุนและซูม</dd></div>
       </dl>
       <p class="note">ตอนตามรถหรือเครื่องบิน ลากคือหมุนรอบสิ่งที่ตาม</p>
+      <h3>กล้อง</h3><div class="seg" role="group" aria-label="กล้อง"><button data-moves="glide">ค่อย ๆ เคลื่อน</button><button data-moves="jump">ไปถึงเลย</button></div>
     </section>
     <section><h2>ข้างในมีอะไร</h2>
       <ul>
@@ -85,9 +88,9 @@
     </section>
     <section class="partner"><h2>ร่วมทำกับ</h2>
       <ul>
+        <li><img src="partners/ar-ra-01.png" alt="" width="72" height="72" loading="lazy"><p><b>AR-RA 01</b>บริษัท อาร์-รา 01 จำกัด<br>ARthur visions &amp; oRAcle intelligence</p><nav><a href="https://github.com/ARRA-01" target="_blank" rel="noopener">GitHub<i data-lucide="arrow-up-right"></i></a></nav></li>
         <li><img src="partners/laris-labs.png" alt="" width="72" height="72" loading="lazy"><p><b>Laris Labs</b>บริษัท ลริศ แลบส์ จำกัด<br>งานเซนเซอร์ภาคสนาม แผนที่ ดาวเทียม และ AI จากเชียงใหม่</p><nav><a href="https://laris.co/" target="_blank" rel="noopener">laris.co<i data-lucide="arrow-up-right"></i></a></nav></li>
         <li><img src="partners/cat-lab.png" alt="" width="72" height="72" loading="lazy"><p><b>Cat Lab</b>Cat Lab Brewing<br>ทำเบียร์ในประเทศไทย และแฮ็กอุปกรณ์ทำเบียร์ของตัวเอง</p><nav><a href="https://catlab.space/" target="_blank" rel="noopener">catlab.space<i data-lucide="arrow-up-right"></i></a></nav></li>
-        <li><img src="partners/ar-ra-01.png" alt="" width="72" height="72" loading="lazy"><p><b>AR-RA 01</b>บริษัท อาร์-รา 01 จำกัด<br>ARthur visions &amp; oRAcle intelligence</p><nav><a href="https://github.com/ARRA-01" target="_blank" rel="noopener">GitHub<i data-lucide="arrow-up-right"></i></a></nav></li>
         <li><img src="partners/phone-booth.png" alt="" width="72" height="72" loading="lazy"><p><b>Phone Booth Cider Bar</b>Brown Matcha House<br>ซอยลูกหลวง 7 นางเลิ้ง กรุงเทพฯ</p><nav><a href="https://www.google.com/maps/search/?api=1&amp;query=13.75883%2C100.51503" target="_blank" rel="noopener">Google Maps<i data-lucide="map-pin"></i></a><a href="https://phonebooth-project.github.io/roads-to-phonebooth/" target="_blank" rel="noopener">เดินไปหาร้าน<i data-lucide="footprints"></i></a><a href="https://github.com/PhoneBooth-project/roads-to-phonebooth" target="_blank" rel="noopener">GitHub<i data-lucide="arrow-up-right"></i></a></nav></li>
       </ul>
     </section>
@@ -97,7 +100,7 @@
     </footer>
   </div>
   <div id="page-plugins" hidden>
-    <header><h1>ปลั๊กอิน</h1><p class="lead">แต่ละอย่างบนแผนที่เป็นปลั๊กอินหนึ่งตัว มีหน้าของตัวเอง ปิดตัวที่ไม่ใช้ได้ เบราว์เซอร์นี้จะจำไว้</p></header>
+    <header><h1>ปลั๊กอิน</h1><p class="lead">แต่ละอย่างบนแผนที่เป็นปลั๊กอินหนึ่งตัว ปิดตัวที่ไม่ใช้ได้ หรือเอาออกจากเมนูให้เหลือแค่ชั้นบนแผนที่ เบราว์เซอร์นี้จะจำไว้</p></header>
     <div id="plugins"></div>
     <p class="note">ทำเพิ่มเองได้: หนึ่งโฟลเดอร์คือหนึ่งปลั๊กอิน ดูวิธีใน <a href="https://github.com/laris-co/chiang-mai-traffic-wasm/blob/main/PLUGINS.md" target="_blank" rel="noopener">PLUGINS.md</a></p>
   </div>

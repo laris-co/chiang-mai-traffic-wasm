@@ -10,16 +10,17 @@ import * as THREE from "three";
 import { MapControls } from "three/addons/controls/MapControls.js";
 import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { createIcons, Map as MapIcon, Castle, Gauge, CodeXml, ArrowUpRight, Info, Puzzle, MapPin, Footprints } from "lucide";
+import { createIcons, Map as MapIcon, Castle, ChevronDown, Gauge, CodeXml, ArrowUpRight, Info, Puzzle, MapPin, Footprints } from "lucide";
 import { makeRenderer } from "./gpu.js";
 import { readBuildings, makeBuildings } from "./buildings.js";
 import { arrow, arrows } from "./arrows.js";
 import { makeHost } from "./host.js";
 import { makeLoading } from "./loading.js";
+import { makePanel } from "./panel.js";
 
 const $ = (s) => document.querySelector(s), clamp = THREE.MathUtils.clamp;
 $("#page").append(document.importNode($("#about").content, true));
-createIcons({ icons: { Gauge, CodeXml, ArrowUpRight, MapPin, Footprints } });
+createIcons({ icons: { ChevronDown, Gauge, CodeXml, ArrowUpRight, MapPin, Footprints } });
 const errors = [];
 addEventListener("error", (e) => errors.push(e.message));
 addEventListener("unhandledrejection", (e) => errors.push(String(e.reason)));
@@ -27,6 +28,35 @@ const QS = new URLSearchParams(location.search);
 // A choice that needs no reload is written into the address, so a reload, a shared link and the other switches keep it
 const keep = (key, value) => { const q = new URLSearchParams(location.search); if (value !== "") q.set(key, value); else q.delete(key); const t = q.toString().replace(/%2C/g, ","); history.replaceState(null, "", location.pathname + (t ? "?" + t : "") + location.hash); };
 const reload = (key, value) => { const q = new URLSearchParams(location.search); if (value) q.set(key, value); else q.delete(key); location.search = q.toString(); };
+
+// ---------- the panel: it can be folded away, by its button, by a tap on the tab that is open, and by pulling the row of tabs down
+const upright = matchMedia("(max-width: 620px), (max-aspect-ratio: 1/1)"), PANEL = location.pathname + " panel by hand";   // the same line as in style.css: there the panel lies below the map
+let read = 0;   // how far down one had read when it was folded
+const showPanel = (is) => {
+  const page = $("#page"), b = $("#fold"), shut = is === "fold", word = shut ? "เปิดรายละเอียด" : "พับรายละเอียด"; if (shut) read = page.scrollTop; $("#app").dataset.panel = is; if (!shut) page.scrollTop = read;
+  b.setAttribute("aria-expanded", String(!shut)); b.setAttribute("aria-label", word); b.title = word; b.querySelector("span").textContent = shut ? "รายละเอียด" : "พับ";
+};
+const panel = makePanel({ below: () => upright.matches, show: showPanel, keep: (is) => { try { sessionStorage.setItem(PANEL, is); } catch { /* a private window */ } }, was: (() => { try { return sessionStorage.getItem(PANEL) || ""; } catch { return ""; } })() }); showPanel(panel.is); upright.addEventListener?.("change", () => panel.moved());
+{
+  let from = null, pulled = false; const row = $("#pages"), b = $("#fold"), all = { capture: true };
+  addEventListener("pointerdown", () => panel.touch(), all); addEventListener("keydown", () => panel.touch(), all);
+  for (const e of [row, b]) e.addEventListener("pointerdown", (d) => { from = [d.clientX, d.clientY]; pulled = false; });
+  addEventListener("pointerup", (u) => { if (!from) return; const x = u.clientX - from[0], y = u.clientY - from[1]; from = null; if (upright.matches && Math.abs(y) > 28 && Math.abs(y) > Math.abs(x)) { pulled = true; panel.pull(y > 0); } }); addEventListener("pointercancel", () => { from = null; });
+  addEventListener("click", (c) => { if (pulled) { pulled = false; if (row.contains(c.target) || b.contains(c.target)) { c.stopPropagation(); return; } } if (b.contains(c.target)) return panel.toggle(); const t = row.contains(c.target) && c.target.closest("button"); if (t && !(t.hasAttribute("aria-current") && t.hasAttribute("aria-pressed"))) panel.tab(t.hasAttribute("aria-current"), t.hasAttribute("data-reads")); }, all);   // before the page is changed: is it the tab that is open already?
+}
+
+// ---------- how the camera moves: it glides, or it is there at once for those whose computer asks for less motion. Everybody can choose, on the page "ข้อมูล"
+const LESS = matchMedia("(prefers-reduced-motion: reduce)"), MOVES = location.pathname + " camera"; let moves = (() => { try { return localStorage.getItem(MOVES) || ""; } catch { return ""; } })();
+const CALM = { get matches() { return moves ? moves === "jump" : LESS.matches; } };
+function howItMoves(to) {   // to: "glide" or "jump", a person's choice; without it only the buttons are painted
+  if (to) { moves = to; $("#jumped").hidden = true; try { localStorage.setItem(MOVES, to); } catch { /* a private window */ } }
+  for (const b of document.querySelectorAll("[data-moves]")) { const on = b.dataset.moves === (CALM.matches ? "jump" : "glide"); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
+}
+for (const b of document.querySelectorAll("[data-moves]")) b.onclick = () => howItMoves(b.dataset.moves); LESS.addEventListener?.("change", () => howItMoves()); howItMoves();
+let toldJump = false; function jumped() {   // the first time the camera is somewhere else at once, and nobody has chosen that here: say why, and offer the other way
+  if (toldJump || moves || !LESS.matches) return; toldJump = true; $("#jumped").hidden = false; setTimeout(() => { $("#jumped").hidden = true; }, 15000);
+}
+$("#jumped .no").onclick = () => howItMoves("jump");
 
 // ---------- the files
 const loading = makeLoading($("#load"));
@@ -121,7 +151,16 @@ if (city.trees.length) {
 // ---------- the names on the map: the old city from far, its five gates from near
 const named = (cls, text, x, y, z) => { const el = document.createElement("div"); el.className = cls; el.textContent = text; const o = new CSS2DObject(el); o.position.set(x, y, z); scene.add(o); return o; };
 const oldCity = named("l-old", "เมืองเก่า", 0, 60, 0);
-const gates = city.gates.map((g) => named("l-gate", g.n, g.at[0] * 0.92, 20, g.at[1] * 0.92));
+const gates = city.gates.map((g) => Object.assign(named("l-gate", g.n, g.at[0] * 0.92, 20, g.at[1] * 0.92), { at: g.at, side: Math.abs(g.at[0]) > Math.abs(g.at[1]) ? (g.at[0] > 0 ? "ตะวันออก" : "ตะวันตก") : g.at[1] > 0 ? "ใต้" : "เหนือ" }));
+// A tap on a name goes there: to the gate from the side one is on, and the name says on which side of the old city it stands
+const nameAt = (x, y) => (host.still ? null : [...gates, oldCity].find((o) => { if (!o.visible || o.element.classList.contains("hid")) return false; const r = o.element.getBoundingClientRect(); return r.width && x >= r.left - 6 && x <= r.right + 6 && y >= r.top - 8 && y <= r.bottom + 8; }) || null);
+function visit(o) {
+  host.rest(); for (const g of gates) g.element.querySelector("small")?.remove(); if (o === oldCity) { flight = VIEWS.old(); return; }
+  o.element.append(Object.assign(document.createElement("small"), { textContent: "ประตูเมืองด้าน" + o.side }));
+  const target = new THREE.Vector3(o.at[0], 0, o.at[1]), off = camera.position.clone().sub(controls.target).setY(0); if (off.length() < 1) off.copy(target); flight = { target, pos: off.setLength(430 * wide()).setY(270 * wide()).add(target) };
+}
+let hot = null;   // the name under the mouse
+const tap = (x, y, click) => { const o = nameAt(x, y), now = click ? null : o; if (now !== hot) { hot?.element.classList.remove("hot"); now?.element.classList.add("hot"); hot = now; } if (!o) return host.tap(x, y, click); if (click) visit(o); return true; };
 const P3 = new THREE.Vector3();
 let tidyAt = -1e9;
 function tidy(now, far) {   // the gate names never cover each other, nor a label that a plugin wants to keep
@@ -137,6 +176,9 @@ function tidy(now, far) {   // the gate names never cover each other, nor a labe
     if (mine) o.element.classList.toggle("hid", hit);
     if (!hit) kept.push({ x, y, w, h });
   }
+  // and no name looks out from under a box that stands over the map
+  const boxes = [...stage.querySelectorAll("#views, #bars .choice, #fps, #perf, #hint, #load b, #jumped, #credit, .layer > :is(section, div[role])")].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect());
+  for (const e of labels.domElement.children) { if (e.style.display === "none") continue; const r = e.getBoundingClientRect(); e.classList.toggle("under", boxes.some((b) => r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top)); }
 }
 
 // ---------- where the camera is
@@ -145,7 +187,6 @@ const VIEWS = {
   city: () => ({ pos: new THREE.Vector3(CX + 420 * wide() * K, 1450 * wide() * K, CZ + 1550 * wide() * K), target: new THREE.Vector3(CX, 0, CZ + 40 * K) }),
   old: () => ({ pos: new THREE.Vector3(620 * wide(), 1350 * wide(), 2050 * wide()), target: new THREE.Vector3(0, 0, 60) }),
 };
-const CALM = matchMedia("(prefers-reduced-motion: reduce)");   // for those the camera is there at once
 let flight = null;   // { pos, target }: the camera is on its way there; a hand on the map ends that
 // How far the picture reaches. A plugin may ask for more than the city needs; what it asked for stays until the camera is back
 let asked = null, reached = "";
@@ -182,7 +223,7 @@ const bare = new Set(), covered = (x, z, outline) => {   // a house in the shape
 };
 const second = [];   // pictures to be drawn on top of this frame's
 const host = makeHost({
-  world: { scene, camera, controls, canvas, stage, gpu, map, painted, fly: (to) => { flight = to; }, range: (r) => { asked = r; }, grip, cover: (points) => { cover = points; stage.style.setProperty("--cover", Math.max(0, points) + "px"); }, loading, over: (s, c, by) => second.push([s, c, by]), param: (k) => new URLSearchParams(location.search).get(k), keep, reload, wide },
+  world: { scene, camera, controls, canvas, stage, gpu, map, painted, fly: (to) => { flight = to; }, calm: () => { if (CALM.matches) jumped(); return CALM.matches; }, range: (r) => { asked = r; }, grip, cover: (points) => { cover = points; stage.style.setProperty("--over", points > 0 ? 2 * points + 8 + "px" : "0px"); }, loading, panel, over: (s, c, by) => second.push([s, c, by]), param: (k) => new URLSearchParams(location.search).get(k), keep, reload, wide },
   at: { pages: $("#pages"), page: $("#page"), views: $("#views"), bars: $("#bars"), layers: $("#layers"), hint: $("#hint"), credit: $("#credit"), meter: $("#perf-more"), facts: $("#facts") },
   folder: new URL("plugins/", document.baseURI), store: location.pathname + " plugins", title: "เชียงใหม่ในเบราว์เซอร์", version: STAMP, icons: { puzzle: Puzzle }, onError: (e) => errors.push(String(e?.message || e)),
 });
@@ -196,9 +237,9 @@ $("#version").textContent = "v" + CALVER;   // always in sight: which build is t
 
 // ---------- the pointer: a tap goes to the plugins, a drag to the camera or, where the view wants it, to the view
 let hoverAt = null, downAt = null, lastAt = null, dragging = false;   // a hover is looked up once a frame at most: a mouse reports far more often than that
-const hover = (e) => { if (e.pointerType === "touch") return; if (!hoverAt) requestAnimationFrame(() => { const [x, y] = hoverAt; hoverAt = null; if (!dragging) canvas.style.cursor = host.tap(x, y, false) ? "pointer" : "grab"; }); hoverAt = [e.clientX, e.clientY]; };
+const hover = (e) => { if (e.pointerType === "touch") return; if (!hoverAt) requestAnimationFrame(() => { const [x, y] = hoverAt; hoverAt = null; if (!dragging) canvas.style.cursor = tap(x, y, false) ? "pointer" : "grab"; }); hoverAt = [e.clientX, e.clientY]; };
 canvas.addEventListener("pointerdown", (e) => { canvas.setPointerCapture(e.pointerId); flight = null; host.touch(); if (!e.isPrimary) { downAt = null; return; } lastAt = [e.clientX, e.clientY]; downAt = e.button ? null : lastAt; dragging = true; });
-canvas.addEventListener("pointerup", (e) => { if (!e.isPrimary) return; dragging = false; if (!downAt) return; const still = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 7; downAt = null; if (still) host.tap(e.clientX, e.clientY, true); hover(e); });
+canvas.addEventListener("pointerup", (e) => { if (!e.isPrimary) return; dragging = false; if (!downAt) return; const still = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 7; downAt = null; if (still) tap(e.clientX, e.clientY, true); hover(e); });
 canvas.addEventListener("pointercancel", () => { dragging = false; downAt = null; });
 canvas.addEventListener("pointermove", (e) => { if (!e.isPrimary) return; if (!dragging) return hover(e); canvas.style.cursor = "grabbing"; host.drag(e.clientX - lastAt[0], e.clientY - lastAt[1]); lastAt = [e.clientX, e.clientY]; });
 canvas.addEventListener("wheel", () => { flight = null; host.touch(); }, { passive: true });
@@ -259,6 +300,7 @@ function frame(now) {
   const f0 = performance.now(), real = Math.min((now - last) / 1000, 0.05); last = now;
   host.step(real, now);                          // first everything moves
   if (!host.move(real, now) && flight) {         // then the camera: by the view that is on, or on its way to a place
+    if (CALM.matches && camera.position.distanceTo(flight.pos) > 200) jumped();
     const k = CALM.matches ? 1 : 1 - Math.exp(-real / 0.23);   // by time, not by frame: the same glide at 60 and at 120 frames a second
     camera.position.lerp(flight.pos, k); controls.target.lerp(flight.target, k);
     if (camera.position.distanceTo(flight.pos) < flight.pos.distanceTo(flight.target) * 0.002 + 1) flight = null;

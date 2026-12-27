@@ -40,14 +40,6 @@ from OpenStreetMap, © OpenStreetMap contributors, ODbL 1.0, state of 27 Decembe
 which have scheduled flights come from OurAirports (public domain); names and heights were compared with Wikidata (CC0).
 `tools/make-region.py` is the full description of it.
 
-## The hours of the traffic: TomTom
-
-`plugins/traffic/hours.json` holds figures of the [TomTom Traffic Index](https://www.tomtom.com/traffic-index/city/chiang-mai/) 2025 for Chiang Mai, © TomTom
-International BV: how much longer a trip takes at each hour of the week, and on 3 November 2025. TomTom allows the use of its index for
-non-commercial purposes with a clear reference to TomTom International BV as the main source; anything commercial needs a written agreement
-with TomTom. **This file is not under the MIT licence.** Whoever uses the page commercially leaves it out: the number of vehicles is then
-chosen by hand, and everything else works. How many vehicles that makes is our own estimate, not TomTom's.
-
 ## The airport
 
 `plugins/airport/airport.json` is a database derived from OpenStreetMap, © OpenStreetMap contributors, ODbL 1.0 (taxiways, aprons, building
@@ -55,6 +47,26 @@ outlines, state of 27 December 2026), with building heights from Google Open Bui
 thresholds, the stands, widths, lights and radio aids are facts from the AIP of Thailand, VTCC AD 2, 24 December 2026. **Not for
 navigation.** What the buildings look like was modelled after photographs; heights of the terminal were measured in "Chiang Mai International
 Airport 2025.jpg", Wikimedia Commons, CC BY-SA 4.0. No picture is in this repository.
+
+## The temples: CC BY 4.0
+
+The models in `plugins/temples/`, all files that end in `.glb`, and their copies in `docs/`, were made from four scans on Sketchfab. Each of them is under the
+[Creative Commons Attribution 4.0 International licence](https://creativecommons.org/licenses/by/4.0/). **These files are not under the MIT licence.**
+
+| Temple | Title of the scan | Author | Source |
+|---|---|---|---|
+| Viharn Lai Kham, Wat Phra Singh | วิหารลายคำ วัดพระสิงห์วรมหาวิหาร | VR Siam | https://sketchfab.com/3d-models/5200de0c33dd44ccaa211c143e13c054 |
+| The great chedi, Wat Chedi Luang | วัดเจดีย์หลวงวรวิหาร | SphereView360 Thailand | https://sketchfab.com/3d-models/6b597957a11842bebfe8ef7239689b7f |
+| The elephant chedi, Wat Chiang Man | เจดีย์ช้างค้ำ วัดเชียงมั่น จังหวัดเชียงใหม่ | VR Siam | https://sketchfab.com/3d-models/e89e25a77d4547d4a66a6c0ac2b52325 |
+| Wat Phra That Doi Suthep | Sutep Temple ,Chiangmai Thailand | SphereView360 Thailand | https://sketchfab.com/3d-models/sutep-temple-chiangmai-thailand-67909b569d7f4c3e8efbb34744b8f3aa |
+
+What was changed: every scan has far fewer triangles and a smaller picture, the ground around it was cut away, and it was given its size, turned to the north and put in
+its place on the map. There are two versions of each, one for a look from close by and one from afar. `tools/make-temples.py` is the full description of it. If you pass
+these files on, changed or not, keep the title, the author, the link to the source and the link to the licence, and say what was changed. Neither author made, checked or
+endorses this project.
+
+How large each temple is, where it stands and which way it faces was measured on aerial pictures (only looked at, none is in this repository), in OpenStreetMap, and in
+figure 9 of "Rajakudakan Wat Chotikaram: From Ruins to The Reconstruction of The Grand Stupa", Suvannabhumi 13(2), 2021, https://doi.org/10.22801/svn.2021.13.2.167.
 
 ## The ground: Copernicus
 

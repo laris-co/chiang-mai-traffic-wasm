@@ -17,11 +17,20 @@ svg.lucide { width: 18px; height: 18px; flex: none; }
 
 #app { display: grid; grid-template-columns: 380px minmax(0, 1fr); grid-template-areas: "panel stage"; height: 100dvh; }
 #stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #DCEBF2; }
-#panel { grid-area: panel; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--rule); background: #fff; }
+#panel { grid-area: panel; position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--rule); background: #fff; }
+/* the panel can be folded away. Beside the map its button is a small tab on its edge, below the map it is the last one in the row of tabs */
+#fold { position: absolute; z-index: 3; top: 50%; left: 100%; width: 44px; height: 88px; margin-top: -44px; padding: 0; display: grid; place-items: center start; border: 0; background: none; color: var(--grey); } #fold span { display: none; }
+#fold::before { content: ""; position: absolute; inset: 12px 20px 12px 0; border-radius: 0 10px 10px 0; background: #fff; box-shadow: var(--shade); clip-path: inset(-12px -24px -12px 0); } #fold svg { position: relative; left: 3px; transform: rotate(90deg); } #fold:hover { color: var(--ink); }
+#app[data-panel="fold"] { grid-template-columns: 0 minmax(0, 1fr); } #app[data-panel="full"] { grid-template-columns: min(760px, 62vw) minmax(0, 1fr); }
+#app[data-panel="fold"] #panel { border: 0; } #app[data-panel="fold"] #panel > :not(#fold) { visibility: hidden; overflow: hidden; } #app[data-panel="fold"] #fold svg { transform: rotate(-90deg); }
 /* the pages: a row of buttons, below it the page that is open */
 #pages { flex: none; display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 4px; padding: 12px 12px 10px; border-bottom: 1px solid var(--rule); }
 #pages button { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 60px; padding: 6px 2px; border: 0; border-radius: 12px; background: none; font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--grey); }
-#pages button svg { width: 22px; height: 22px; } #pages button:hover { background: var(--pale); } #pages button[aria-current="page"] { background: var(--main); color: #fff; }
+#pages button svg { width: 22px; height: 22px; }
+/* a tab that is a switch: a small one in its corner says whether its layer is on the map */
+#pages button[aria-pressed] { position: relative; } #pages button[aria-pressed]::before, #pages button[aria-pressed]::after { content: ""; position: absolute; border-radius: 99px; } #pages button[aria-pressed]::before { top: 7px; right: 5px; width: 20px; height: 12px; background: #9fb0b5; } #pages button[aria-pressed]::after { top: 9px; right: 15px; width: 8px; height: 8px; background: #fff; }
+#pages button[aria-pressed="true"]::before { background: #e8a13a; } #pages button[aria-pressed="true"]::after { right: 7px; }
+ #pages button:hover { background: var(--pale); } #pages button[aria-current="page"] { background: var(--main); color: #fff; }
 #page { flex: 1; min-height: 0; overflow-y: auto; }
 .page .partner ul { list-style: none; padding: 0; } .page .partner li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 14px 0; border-top: 1px solid var(--rule); } .page .partner li + li { margin: 0; } .page .partner li:last-child { padding-bottom: 0; }
 .partner img { flex: none; border-radius: 14px; background: #fff; } .partner p { flex: 1; min-width: 180px; color: var(--grey); font-size: 14px; line-height: 1.5; } .partner b { display: block; font-size: 16px; color: var(--ink); }
@@ -30,15 +39,18 @@ svg.lucide { width: 18px; height: 18px; flex: none; }
 #first:has(~ .page:not([hidden])) { display: none; }   /* words that are there at once, until the first page of a plugin comes */
 .page { display: flex; flex-direction: column; gap: 24px; padding: 24px 24px 36px; }
 .keys { margin: 0; } .keys div { display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; border-top: 1px solid var(--rule); font-size: 15px; line-height: 1.5; } .keys dt { color: var(--ink); font-weight: 600; } .keys dd { margin: 0; text-align: right; flex: none; } .keys kbd { display: inline-block; min-width: 24px; margin-right: 3px; padding: 0 5px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 6px; background: #fff; font: 600 13px/1.6 inherit; font-family: inherit; text-align: center; }
-.plug { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid var(--rule); cursor: pointer; } .plug:last-child { border-bottom: 1px solid var(--rule); }
-.plug > svg { width: 24px; height: 24px; color: var(--main); } .plug b { display: block; } .plug small { display: block; font-size: 14px; line-height: 1.5; color: var(--grey); } .plug em { display: block; margin-top: 4px; font-size: 13px; font-style: normal; line-height: 1.5; color: #7a5200; } .plug em.bad { color: #8A2B12; }
-.plug input { appearance: none; position: relative; flex: none; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: #9fb0b5; cursor: pointer; transition: background .15s; } .plug input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s; } .plug input:checked { background: var(--main); } .plug input:checked::after { transform: translateX(18px); }
+.plug { padding: 14px 0; border-top: 1px solid var(--rule); } .plug label { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 14px; cursor: pointer; }
+.plug .tab { justify-content: start; grid-template-columns: 24px 1fr; gap: 10px; min-height: 44px; margin: 4px 0 -8px 38px; font-size: 14px; color: var(--grey); } .plug .tab input { width: 20px; height: 20px; margin: 0; accent-color: var(--main); cursor: pointer; }
+ .plug:last-child { border-bottom: 1px solid var(--rule); }
+.plug svg { width: 24px; height: 24px; color: var(--main); } .plug b { display: block; } .plug small { display: block; font-size: 14px; line-height: 1.5; color: var(--grey); } .plug em { display: block; margin-top: 4px; font-size: 13px; font-style: normal; line-height: 1.5; color: #7a5200; } .plug em.bad { color: #8A2B12; }
+.plug input[role="switch"] { appearance: none; position: relative; flex: none; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: #9fb0b5; cursor: pointer; transition: background .15s; } .plug input[role="switch"]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s; } .plug input[role="switch"]:checked { background: var(--main); } .plug input[role="switch"]:checked::after { transform: translateX(18px); }
 #c { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 .labels { position: absolute !important; inset: 0; pointer-events: none; z-index: 1; }
 #layers { position: absolute; inset: 0; z-index: 2; pointer-events: none; } .layer { position: absolute; inset: 0; } .layer > * { pointer-events: auto; }   /* what a plugin lays over the map */
 .bars { display: grid; gap: 6px; justify-items: start; }
 
 h1 { font-size: 28px; line-height: 1.3; margin: 2px 0 8px; font-weight: 700; text-wrap: balance; }
+.page h3 { margin: 14px 0 6px; font-size: 14px; font-weight: 600; }
 h2 { font-size: 16px; line-height: 1.5; margin: 0 0 8px; font-weight: 700; color: var(--main); }
 p { margin: 0; }
 .eyebrow { font-size: 14px; font-weight: 600; color: var(--main); }
@@ -47,9 +59,9 @@ p { margin: 0; }
 .note { font-size: 15px; color: var(--grey); margin-top: 8px; font-variant-numeric: tabular-nums; }
 .page ul { margin: 0; padding-left: 20px; color: var(--grey); font-size: 15px; }
 .page li + li { margin-top: 4px; }
-.real { margin: 0; display: grid; gap: 6px; font-size: 15px; } .real > div { display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 8px; }
+.real { margin: 0; display: grid; gap: 8px; font-size: 14px; line-height: 1.55; } .real > div { display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 8px; }
 .real dt { font-weight: 700; }
-.real dd { margin: 0; color: var(--grey); }
+.real dd { margin: 0; color: var(--grey); } .real dd span + span::before { content: " · "; } .real i { font-style: normal; }
 footer { display: grid; gap: 10px; border-top: 1px solid var(--rule); padding-top: 18px; font-size: 15px; }
 footer > a { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1.5px solid var(--ink); border-radius: 12px; font-weight: 600; text-decoration: none; }
 footer > a:hover { background: var(--pale); }
@@ -71,10 +83,10 @@ footer p { font-size: 14px; color: var(--grey); }
 #views button:hover, #bars .choice button:hover { background: var(--pale); }
 #views button.on, #bars .choice button.on { background: var(--ink); color: #fff; }
 #hud { top: 14px; right: 14px; }
-#fps { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: rgba(255,255,255,.94); box-shadow: var(--shade); font-weight: 700; font-variant-numeric: tabular-nums; }
+#fps { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: rgba(255,255,255,.94); box-shadow: var(--shade); font-weight: 700; font-variant-numeric: tabular-nums; }
 #fps span { font-weight: 400; font-size: 13px; }
 #fps[aria-expanded="true"] { background: var(--ink); color: #fff; }
-#perf { position: absolute; z-index: 3; top: 68px; right: 14px; width: 310px; display: grid; gap: 10px; background: #fff; border-radius: 14px; padding: 14px 16px 12px; box-shadow: 0 6px 24px rgba(20,32,31,.2); font-size: 14px; }
+#perf { position: absolute; z-index: 3; top: 68px; right: 14px; width: 310px; max-width: calc(100% - 20px); max-height: calc(100% - 78px); overflow-y: auto; display: grid; gap: 10px; background: #fff; border-radius: 14px; padding: 14px 16px 12px; box-shadow: 0 6px 24px rgba(20,32,31,.2); font-size: 14px; }
 #perf dl { margin: 0; display: grid; gap: 2px; }
 #perf dl div { display: flex; justify-content: space-between; gap: 12px; }
 #perf dt { color: var(--grey); }
@@ -84,42 +96,52 @@ footer p { font-size: 14px; color: var(--grey); }
 #perf .seg button:disabled { opacity: .5; cursor: default; }
 #perf-more { display: grid; gap: 10px; } #perf-more:empty { display: none; } #perf .more { display: grid; gap: 10px; }
 #perf p { font-size: 13px; line-height: 1.5; color: var(--grey); }
-#hint { left: 50%; bottom: calc(var(--low, 36px) + 8px); transform: translateX(-50%); font-weight: 600; font-size: 15px; background: var(--ink); color: #fff; padding: 6px 16px; border-radius: 18px; width: max-content; max-width: calc(100% - 20px); text-align: center; line-height: 1.5; pointer-events: none; }
-/* What is on its way (loading.js): light runs through the pill from the left. --load: how far; --cover: how much of the map a card takes */
+/* From below: the credit (--low: as high as it is), the card of a plugin (--over: what host.cover() was told), the hint, and over that a pill. --side: beside the map the button of the panel stands at the left edge, nothing may lie on it */
+#stage { --slot: 58px; --side: 30px; --pill: calc(var(--low, 36px) + var(--slot) + var(--over, 0px)); } #stage:has(#hint[hidden]) { --slot: 14px; }
+#hint { left: 50%; bottom: calc(var(--low, 36px) + 8px + var(--over, 0px)); transform: translateX(-50%); font-weight: 600; font-size: 15px; background: var(--ink); color: #fff; padding: 6px 16px; border-radius: 18px; width: max-content; max-width: calc(100% - 2 * var(--side)); text-align: center; line-height: 1.5; pointer-events: none; }
+/* What is on its way (loading.js): light runs through the pill from the left. --load: how far */
 @property --load { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
-#load { position: absolute; z-index: 5; left: 50%; bottom: calc(var(--low, 36px) + 58px + 2 * var(--cover, 0px)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); pointer-events: none; text-align: center; font-variant-numeric: tabular-nums; } #load[hidden] { display: none; }
+#load { position: absolute; z-index: 5; left: 50%; bottom: min(var(--pill), calc(100% - 152px)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 2 * var(--side)); pointer-events: none; text-align: center; font-variant-numeric: tabular-nums; } #load[hidden] { display: none; }
 #load b { display: block; min-width: 250px; padding: 8px 26px; border: 1px solid #ffdf98; border-radius: 99px; background: linear-gradient(90deg, #d9722b, #b9521f var(--load), rgba(36,24,30,.95) calc(var(--load) + 16px)); box-shadow: 0 0 0 3px rgba(85,34,32,.66), 0 0 0 4px rgba(255,214,141,.88), 0 6px 22px rgba(43,7,28,.45); color: #fff7e6; font-size: 16px; line-height: 1.5; text-shadow: 0 1px 3px #3c150b; white-space: nowrap; transition: --load .25s linear; }
 #load small { display: inline-block; margin-top: 10px; padding: 1px 12px; border-radius: 99px; background: rgba(18,14,31,.72); color: #fff0d4; font-size: 13px; line-height: 1.6; } #load small:empty { visibility: hidden; }
 #load.sway b { animation: sway 1.8s ease-in-out infinite alternate; } @keyframes sway { from { --load: 6%; } to { --load: 90%; } }
 #loading:not(.err) + #load { bottom: calc(50% - 40px); }   /* before there is a map: in the middle */
 @media (prefers-reduced-motion: reduce) { #load b { transition: none; } #load.sway b { animation: none; } }
+#load:not([hidden]) ~ #jumped { display: none; }   /* one pill at a time */
+#jumped { position: absolute; z-index: 5; left: 50%; bottom: min(var(--pill), calc(100% - 186px)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 2 * var(--side)); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; padding: 8px 8px 8px 16px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 15px; line-height: 1.45; box-shadow: var(--shade); } #jumped p { margin: 0; } #jumped button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: #fff; color: var(--ink); font-weight: 700; } #jumped .no { width: 44px; padding: 0; background: rgba(255,255,255,.14); color: #fff; }
 #credit { right: 10px; bottom: 8px; max-width: calc(100% - 20px); font-size: 12px; line-height: 1.5; color: #35433F; background: rgba(255,255,255,.88); padding: 3px 10px; border-radius: 8px; }
 #loading { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: #DCEBF2; font-weight: 600; color: var(--grey); }
 #loading.err { color: #8A2B12; padding: 24px; text-align: center; align-content: center; gap: 14px; } #loading button { min-height: 44px; padding: 0 20px; border: 1.5px solid currentColor; border-radius: 12px; background: #fff; font-weight: 600; }
 
 /* names inside the 3D picture */
-.l-gate { font-size: 13px; font-weight: 600; color: var(--ink); background: rgba(255,255,255,.9); padding: 1px 9px; border-radius: 7px; white-space: nowrap; }
+.l-gate.hot, .l-old.hot { outline: 2px solid var(--blue); } .l-gate small { display: block; font-size: 12px; font-weight: 400; line-height: 1.4; color: var(--grey); }
+.l-gate { text-align: center; font-size: 13px; font-weight: 600; color: var(--ink); background: rgba(255,255,255,.9); padding: 1px 9px; border-radius: 7px; white-space: nowrap; }
 .l-old { font-size: 14px; font-weight: 700; color: #fff; background: var(--main); padding: 2px 12px; border-radius: 99px; white-space: nowrap; }
-.hid { visibility: hidden; }
+.hid, .under { visibility: hidden; }
 
 @media (max-width: 1000px), (max-aspect-ratio: 1/1) {   /* a tablet, or a phone on its side: the same page with a narrower panel */
-  #app { grid-template-columns: 300px minmax(0, 1fr); }
+  #app:is([data-panel="open"], [data-panel=""]) { grid-template-columns: 300px minmax(0, 1fr); }   /* "": before the script has said how it is */
   #pages { padding: 8px 8px 7px; } .page { padding: 18px 16px 32px; gap: 20px; } #version { padding: 4px 16px 5px; }
   h1 { font-size: 24px; }
   #views, #bars { left: 10px; }
   #views { top: 10px; }
-  #bars { top: 68px; }
   #views button, #bars .choice button { min-height: 44px; }
   #hud { top: 12px; right: 10px; }
   #perf { top: 66px; right: 10px; }
   #credit > span:not(.by) { display: none; }   /* two lines at most; what the plugins credit always shows */
   #credit { left: 10px; right: 10px; bottom: 6px; max-width: none; }
 }
-@media (max-width: 620px), (max-aspect-ratio: 1/1) {   /* a phone held upright: the map above, the panel below it */
-  #app { grid-template-columns: minmax(0, 1fr); grid-template-rows: 60dvh minmax(0, 1fr); grid-template-areas: "stage" "panel"; }
+@media (min-width: 621px) and (max-width: 1000px) and (min-aspect-ratio: 1/1) { #pages { grid-template-columns: repeat(var(--n, 5), auto); gap: 4px 0; } #pages button { padding-inline: 0; font-size: 12px; white-space: nowrap; } }   /* nine tabs or more in a narrow panel: each column as wide as its own name */
+@media (max-width: 620px), (max-aspect-ratio: 1/1) {   /* a phone held upright: the map above, the panel below it. It begins folded, only the row of tabs; open it is as high as its words, and never more than two fifths */
+  #app[data-panel] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "stage" "panel"; } #panel { max-height: 40dvh; } #stage { --side: 10px; }
+  #app[data-panel="full"] { grid-template-rows: max(150px, 22dvh) minmax(0, 1fr); } #app[data-panel="full"] #panel { max-height: none; } #app[data-panel="full"] :is(#views, #bars, #hud, #hint, #layers) { visibility: hidden; }   /* only a strip of the map is left: no room for what lies over it */
+  #app[data-panel] #panel > #pages { visibility: visible; overflow-x: auto; } #app:is([data-panel="fold"], [data-panel=""]) #pages { border-bottom: 0; } #app:is([data-panel="fold"], [data-panel=""]) :is(#page, #version) { flex: none; height: 0; padding-block: 0; border: 0; overflow: hidden; visibility: hidden; }
+  #app:is([data-panel="fold"], [data-panel=""]) #fold { width: 84px; color: var(--main); }
+  #fold { inset: 1px 0 auto auto; width: 66px; height: 74px; margin: 0; place-items: center; align-content: center; gap: 3px; font-size: 13px; font-weight: 600; line-height: 1.3; background: #fff; box-shadow: -10px 0 12px -4px #fff; } #fold::before { content: none; } #fold span { display: block; } #fold svg { left: 0; width: 22px; height: 22px; transform: none; } #app[data-panel="fold"] #fold svg { transform: rotate(180deg); }
   #panel { border-right: 0; border-top: 1px solid var(--rule); }
-  #pages { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(66px, auto); overflow-x: auto; scrollbar-width: none; } #pages button { white-space: nowrap; }   /* one row that can be pushed aside */
+  #pages { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(66px, auto); overflow-x: auto; scrollbar-width: none; min-height: 76px; padding-right: 92px; touch-action: pan-x; } #pages button { white-space: nowrap; }   /* one row that can be pushed aside */
   #perf { left: 10px; width: auto; }
 }
-@media (max-width: 480px) { #views { max-width: calc(100% - 72px); } #views svg.lucide, #fps svg.lucide { display: none; } #views button, #fps { padding: 0 9px; } #views button { font-size: 14px; } }
-@media (max-width: 400px) { #fps span { display: none; } }
+@media (max-width: 480px) { #views { max-width: calc(100% - 102px); } #views svg.lucide, #fps svg.lucide { display: none; } #views button, #fps { padding: 0 9px; } #views button { font-size: 14px; } }
+@media (max-width: 350px) { #load { bottom: min(var(--pill), calc(100% - 118px)); } #load small { display: none; } #app[data-panel="open"] #jumped { display: none; } }   /* the smallest phones, with the panel open: what is left of the map has no room for more */
+@media (max-width: 400px) { #fps span { display: none; } #views { max-width: calc(100% - 72px); } }

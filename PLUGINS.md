@@ -4,7 +4,8 @@ The page is a map with a camera. Everything else on it is a plugin: one folder, 
 the map and things in the scene. People switch plugins on and off on the page "ปลั๊กอิน". What a plugin added is taken away when
 it is switched off, and a plugin that breaks is switched off by itself while the others go on.
 
-`traffic`, `sky`, `airport`, `satellite` and `solar` are plugins like any other. Read them for full examples, and `web/host.js` for the host.
+`traffic`, `sky`, `airport`, `temples`, `drone-zones`, `satellite`, `sun` and `solar` are plugins like any other. Begin with `plugins/lanterns/`: about a hundred lines
+with a page, a view and thousands of moving things in one draw call. Read the others for full examples, and `web/host.js` for the host.
 
 ## A small one
 
@@ -36,7 +37,7 @@ copies it to `docs/`.
 
 | File | |
 |---|---|
-| `plugin.json` | `api` (1), `name`, `about` (one line for the list), `icon` (lines on 24 × 24, as [Lucide](https://lucide.dev) writes them: `[["path", { "d": "…" }], …]`), `style: false` when there is no `style.css` |
+| `plugin.json` | `api` (1), `name`, `about` (one line for the list), `icon` (lines on 24 × 24, as [Lucide](https://lucide.dev) writes them: `[["path", { "d": "…" }], …]`), `style: false` when there is no `style.css`, `menu: false` for a plugin that is only a layer on the map: it gets no tab |
 | `index.js` | `export default function (host) { … }`, may be async. What it gives back, if anything, is called when the plugin is switched off |
 | `style.css` | optional. Give your ids and classes a name of your own in front: `#sky-card` |
 | `engine.ts` | optional. AssemblyScript, built into `engine.wasm`. An engine from elsewhere can come as a finished file, see [below](#an-engine-from-elsewhere) |
@@ -47,8 +48,9 @@ It may import files of its own folder, `"three"` and `"three/addons/…"`. Those
 so all plugins share one three.js. Other packages from npm are built into `index.js`. It must not import files of the page or of
 another plugin: then the folder works on every page that has this host.
 
-`plugins/plugins.json` says which plugins there are, in the order of the tabs: `{ "id": "sky", "on": true, "options": { … } }`.
-`on` is the start; a visitor's own choice is remembered in the browser. `?plugins=traffic,sky` in the address counts for that visit
+`plugins/plugins.json` says which plugins there are, in the order of the tabs: `{ "id": "sky", "on": true, "menu": true, "options": { … } }`. `menu` is only needed to overrule the plugin's own `plugin.json`.
+`on` is the start; a visitor's own choice is remembered in the browser. A visitor may also take a plugin out of the menu and keep it on the map.
+`?plugins=traffic,sky` in the address counts for that visit
 only, `#sky` opens that page.
 
 ## `host`
@@ -76,7 +78,7 @@ Metres everywhere: x to the east, y up, z to the south, (0, 0) the middle of the
 | `bar(html, icons)` | a second row of buttons (`<div class="choice">`), set `hidden` on what it gives |
 | `label(class, x, y, z, keep)` | a name in the picture; `keep`: no gate name may cover it |
 | `painted(geometry, colour, order)` | something flat on the ground. Order: ground 0, map 1, parks 2, water 3, small roads 4, main roads 5, arrows 6, a route 7 |
-| `hint(text)`, `credit(html)`, `meter(html)`, `fact(kind, html)` | the dark line at the lower edge; the credit line; lines behind the fps button; a line on the page "ข้อมูล" that says what is real, estimated or made up |
+| `hint(text)`, `credit(html)`, `meter(html)`, `fact(kind, html)` | the dark line at the lower edge; the credit line; lines behind the fps button; a few words on the page "ข้อมูล" that say what is `จริง` (real), `ประมาณ` (estimated), `ค้นมา` (looked up) or `สมมติ` (made up); all of one kind stand in one row |
 | `step(fn)` | every frame, first: `fn(seconds, now)`, at most 0.05 s. Move things here |
 | `draw(fn)` | every frame, when the camera is in its place: `fn(now)`. Put what is drawn in its place here |
 | `over(scene, camera)` | from `draw`: a second scene on top of this picture |
@@ -92,7 +94,11 @@ Metres everywhere: x to the east, y up, z to the south, (0, 0) the middle of the
 | `fly({ pos, target })` | the camera glides there |
 | `range({ far, fog, max, near, haze, sun })`, `range(null)` | the camera may go further out than the city needs; `haze` is the colour in which the distance disappears, `sun` where the light comes from: `[x, y, z, strength]` |
 | `time(ms)`, `now()` | the view that is on shows this moment (`null`: the present); the moment that is shown. What goes by the clock, like the number of vehicles, uses `now()` |
-| `cover(points)` | something of its own covers the lower part of the map: the picture moves up by so many points |
+| `toggle(change)` | its tab is a switch as well, with a small one in its corner. The first tap opens the page and calls `change(true)`: put your layer on the map. Each further tap on the open tab switches it off or on. The layer stays while the visitor looks at other pages. Gives a function that switches it from inside: `const flip = host.toggle(change); flip(true)` |
+| `menu(show)` | `false`: from now on this plugin is only a layer on the map, without a tab; `true`: it has one. Without `show` it says how it is. What the visitor has chosen in the list counts more. A view of such a plugin still works, by a tap on the map or by `go` |
+| `calm()` | `true`: this visitor wants the camera to be there at once, without a glide (their computer asks for less motion, or they have chosen it on the page "ข้อมูล") |
+| `cover(points)` | something of its own, twice as many points high, covers the lower part of the map: the picture moves up by so many points, and the hint and the pills stand above it. `0` when it is gone |
+| `panel(want)` | without `want`: `{ is, side }`, the panel is `"open"`, `"fold"` (folded away) or `"full"` (most of the page), and lies `"left"` of the map or `"below"` it on an upright screen. Beside the map it begins open; below it, where it would take the map's place, it begins folded, and a tap on a tab shows its place on the map without opening it (a page without any view opens it). With one of the three words it asks for that and gives `true` or `false`. Only while its own page or view is on, and what the person has done by hand stays until they touch something else |
 | `missing(text)`, `ready()` | it cannot work here (its page goes away, the list says why); now it can |
 | `param(name)`, `keep(name, value)`, `reload(name, value)` | the address: read, write, write and load again |
 | `remove(object)`, `fill(element, icons)`, `svg(icon)`, `lit(button, on)`, `wide()`, `alive()` | take one thing out of the scene and free it; put icons in place of `<i data-icon="…">`; an icon; mark a button; how much further away a narrow picture is taken from; is the plugin still on? |
@@ -118,6 +124,11 @@ What makes that a fair thing to ask of a visitor (`plugins/solar/engine.js` is a
 - **It is checked from outside.** A test compares its answers with a source anybody can ask.
 - **A lock, if you want one.** `sky.box` is the program under AES-256-GCM (`box.js`). A page that opens it for everybody carries the key, so this
   keeps the file from being read at a glance, not from somebody who wants to. Where only some may use it, lock it with words and ask for them.
+
+## Check it
+
+`bun run check` looks at the folder of every plugin. `bun tests/layout.mjs` opens every page, view and card in Google Chrome on 14 screens, with scroll bars that take
+room as they do on a computer with a mouse, and names what is cut, broken in two lines or on top of something else.
 
 ## On another page
 
