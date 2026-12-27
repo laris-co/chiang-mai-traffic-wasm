@@ -62,8 +62,9 @@ for (const [kind, s] of [["js", js], ["wasm", wa]]) {
     const nose = mark(0, 0, 21.25 / 2), tail = mark(0, 0, -21.25 / 2), wheel = mark(0, -foot, 0), l = Math.hypot(...nose.map((q, n) => q - tail[n]));
     say(near(l / (k * 21.25), 1, 1e-4) && Math.hypot(...wheel) < 1e-4 * k, `${type}, camera ${far} m away: ${l.toFixed(1)} m long, its wheels on the ground at its place`);
   }
-  put({ y: 500, v: 100, size: 2 }, 1); run(1, null, [0, 500, 3900], 0.00025); const real = Math.hypot(M[8], M[9], M[10]); run(1, null, [0, 500, 7800], 0.00025);
-  say(near(real, 2, 1e-5) && near(Math.hypot(M[8], M[9], M[10]), 4, 0.05), "real size up to 4 km away, at 8 km twice as big");
+  put({ y: 500, v: 100, size: 2 }, 1); run(1, null, [0, 500, 3900], 0.00025); const real = Math.hypot(M[8], M[9], M[10]); run(1, null, [0, 500, 15800], 0.00025); const sign = Math.hypot(M[8], M[9], M[10]);
+  put({ y: 500, v: 100, size: 1 }, 1); run(1, null, [0, 500, 15900], 0.00025);
+  say(near(real, 2, 1e-5) && near(sign, 4, 0.05) && near(Math.hypot(M[8], M[9], M[10]), 4, 0.05), "near by its real size; 16 km away a sign that is as big for a long aircraft as for a short one");
   // on the ground
   put({ ground: 1, z: 100, v: 8, wait: 5 }, 1); run(5); put({ ground: 1, z: 20, v: 8, wait: 5, age: 0.3 }, 0); const from = P[2]; run(5);
   say(from > 20 && near(P[2], 20, 0.2), "taxiing: it rolls to the reported place and is there when the next report is due"); run(60);
