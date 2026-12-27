@@ -16,9 +16,9 @@
 <meta property="og:image:alt" content="แผนที่ 3 มิติของเชียงใหม่ มีรถสมมติวิ่งอยู่ทั่วเมือง">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f4c5c'/%3E%3Crect x='7' y='7' width='18' height='18' fill='none' stroke='%237db6c8' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='3.4' fill='%23fff'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=1926624727">
+<link rel="stylesheet" href="style.css?v=2653126826">
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js", "three/webgpu": "./lib/three.webgpu.js", "three/tsl": "./lib/three.tsl.js", "three/addons/": "./lib/addons/" } }</script>
-<link rel="modulepreload" href="lib/three.core.js"><link rel="modulepreload" href="lib/three.module.js"><link rel="modulepreload" href="main.js?v=1926624727">
+<link rel="modulepreload" href="lib/three.core.js"><link rel="modulepreload" href="lib/three.module.js"><link rel="modulepreload" href="main.js?v=2653126826">
 </head>
 <body>
 <div id="app">
@@ -64,6 +64,17 @@
       <div><dt>จริง</dt><dd>ถนน ทางเดียว แม่น้ำ คูเมือง และประตูเมือง จาก OpenStreetMap ตัวอาคาร <span id="n-houses">–</span> หลัง จาก Overture Maps สีทองคือวัดและศาสนสถาน</dd></div>
       <div><dt>ประมาณ</dt><dd>ความสูงอาคาร ส่วนใหญ่ประเมินจากภาพดาวเทียมปี 2023 โดย Google Open Buildings</dd></div>
     </dl>
+    <section><h2>บังคับภาพ</h2>
+      <dl class="keys">
+        <div><dt>ลาก</dt><dd>เลื่อนแผนที่</dd></div>
+        <div><dt>คลิกขวาลาก หรือ Ctrl (⌘) ลาก</dt><dd>หมุนและเอียง</dd></div>
+        <div><dt>ล้อเมาส์</dt><dd>ซูมไปตรงที่ชี้</dd></div>
+        <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> หรือลูกศร</dt><dd>เลื่อน</dd></div>
+        <div><dt><kbd>Q</kbd><kbd>E</kbd> · <kbd>R</kbd><kbd>F</kbd></dt><dd>หมุน · เอียง</dd></div>
+        <div><dt>นิ้วเดียว · สองนิ้ว</dt><dd>เลื่อน · หมุนและซูม</dd></div>
+      </dl>
+      <p class="note">ตอนตามรถหรือเครื่องบิน ลากคือหมุนรอบสิ่งที่ตาม</p>
+    </section>
     <section><h2>ข้างในมีอะไร</h2>
       <ul>
         <li>engine เป็น WebAssembly ขนาดไม่กี่ KB ขยับรถและเครื่องบินทุกลำในทุกเฟรม</li>
@@ -91,6 +102,6 @@
     <p class="note">ทำเพิ่มเองได้: หนึ่งโฟลเดอร์คือหนึ่งปลั๊กอิน ดูวิธีใน <a href="https://github.com/laris-co/chiang-mai-traffic-wasm/blob/main/PLUGINS.md" target="_blank" rel="noopener">PLUGINS.md</a></p>
   </div>
 </template>
-<script type="module" src="main.js?v=1926624727"></script>
+<script type="module" src="main.js?v=2653126826"></script>
 </body>
 </html>
