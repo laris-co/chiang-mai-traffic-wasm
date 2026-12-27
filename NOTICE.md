@@ -57,9 +57,9 @@ this repository.
 
 `plugins/sky/cockpit.glb` was made for this project and is under the MIT licence like the code. It shows no real aircraft type.
 
-## Phone Booth
+## Names and logos
 
-The Phone Booth name and logo (`web/phone-booth-logo.png`) belong to Phone Booth. The MIT licence does not cover them.
+The names and logos in `web/partners/` belong to Laris Labs, Cat Lab, AR-RA 01 and Phone Booth. The MIT licence does not cover them.
 
 ## Libraries and font
 

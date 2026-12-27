@@ -10,7 +10,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { createIcons, Map as MapIcon, Castle, Gauge, CodeXml, ArrowUpRight, Info, Puzzle, MapPin, FolderGit2, Footprints } from "lucide";
+import { createIcons, Map as MapIcon, Castle, Gauge, CodeXml, ArrowUpRight, Info, Puzzle, MapPin, Footprints } from "lucide";
 import { makeRenderer } from "./gpu.js";
 import { readBuildings, makeBuildings } from "./buildings.js";
 import { arrow, arrows } from "./arrows.js";
@@ -18,7 +18,7 @@ import { makeHost } from "./host.js";
 
 const $ = (s) => document.querySelector(s), clamp = THREE.MathUtils.clamp;
 $("#page").append(document.importNode($("#about").content, true));
-createIcons({ icons: { Gauge, CodeXml, ArrowUpRight, MapPin, FolderGit2, Footprints } });
+createIcons({ icons: { Gauge, CodeXml, ArrowUpRight, MapPin, Footprints } });
 const errors = [];
 addEventListener("error", (e) => errors.push(e.message));
 addEventListener("unhandledrejection", (e) => errors.push(String(e.reason)));

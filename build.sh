@@ -2,7 +2,7 @@
 # Builds the page into docs/, the folder GitHub Pages serves (run by `bun run build`). Everything in it is a plain file.
 set -e
 cd "$(dirname "$0")"
-mkdir -p docs/fonts docs/lib docs/plugins
+mkdir -p docs/fonts docs/lib docs/plugins docs/partners
 # three.js goes in as files of its own, and the import map in index.html says where "three" is. Everything on the page then
 # uses the same three.js, also a plugin that was not built together with it.
 T=node_modules/three
@@ -19,7 +19,8 @@ BYTES="{\"city.json\":$(($(wc -c < web/city.json))),\"buildings.bin\":$(($(wc -c
 # fixed, so a rebuild writes over the old ones.
 bun build web/main.js --external three --define BYTES="$BYTES" --define CALVER="\"$CALVER\"" --define STAMP="\"$STAMP\"" --outdir docs --minify --splitting --chunk-naming 'chunk-[name].[ext]'
 sed "s/\"main.js\"/\"main.js?v=$STAMP\"/g; s/\"style.css\"/\"style.css?v=$STAMP\"/g" web/index.html > docs/index.html
-cp web/style.css web/city.json web/buildings.bin web/og.jpg web/phone-booth-logo.png docs/
+cp web/style.css web/city.json web/buildings.bin web/og.jpg docs/
+cp web/partners/* docs/partners/
 # Every plugin becomes a folder that works by itself: index.js with all it needs but three.js, its engine as WebAssembly when
 # there is an engine.ts (AssemblyScript; no imports, no runtime), and its other files as they are. server.ts stays out: that is
 # for tools/serve.ts.
