@@ -34,29 +34,30 @@ const QS = new URLSearchParams(location.search);
 const file = async (name, as) => { const r = await fetch(name); if (!r.ok) throw new Error(name + " " + r.status); return r[as](); };
 const giveUp = (text) => { $("#loading").classList.add("err"); $("#loading").textContent = text; };
 // The two map files are nearly all of the download, so the page counts them while they come in. A server that packs them
-// says only how long the packed file is, while the browser hands out unpacked bytes: BYTES holds the unpacked sizes
-// (build.sh). SHARE is each file's part of the download, packed: buildings.bin is the one to wait for.
-const SHARE = { "city.json": 23, "buildings.bin": 77 }, came = {};
-async function counted(name) {
+// says only how long the packed file is, while the browser hands out unpacked bytes: BYTES holds the unpacked sizes (build.sh).
+async function counted(name, show) {
   const r = await fetch(name); if (!r.ok) throw new Error(name + " " + r.status);
   const parts = [], reader = r.body.getReader(); let got = 0;
   for (;;) {
     const { done, value } = await reader.read(); if (done) break;
-    parts.push(value); got += value.length; came[name] = Math.min(got / BYTES[name], 1);
-    const n = Math.floor(Object.keys(came).reduce((sum, k) => sum + came[k] * SHARE[k], 0) + 1e-6);
-    $("#load-n").textContent = n + "%"; $("#load-bar").value = n;
+    parts.push(value); got += value.length; show(Math.floor(Math.min(got / BYTES[name], 1) * 100));
   }
   return new Blob(parts);
 }
 const wasmAsked = QS.get("engine") !== "js";
 const wasmFile = wasmAsked && typeof WebAssembly === "object" ? file("engine.wasm", "arrayBuffer").catch(() => null) : null;   // asked for early, used when the fleet is ready
-let city, houses;
+let city;
 try {
-  [city, houses] = await Promise.all([counted("city.json").then((b) => b.text()).then(JSON.parse), counted("buildings.bin").then((b) => b.arrayBuffer()).then(readBuildings)]);
+  city = JSON.parse(await (await counted("city.json", (n) => { $("#load-n").textContent = n + "%"; $("#load-bar").value = n; })).text());
 } catch (e) {
   giveUp("โหลดแผนที่ไม่ได้: " + e.message);
   throw e;
 }
+// The buildings are three quarters of the download and only something to look at. They are asked for when the streets are in,
+// so that the two do not share a slow line, and the traffic runs without them until they come (see frame()).
+let houses = null, town = null;
+counted("buildings.bin", (n) => { $("#houses-n").textContent = n + "%"; }).then((b) => b.arrayBuffer()).then(readBuildings)
+  .then((h) => { houses = h; }, (e) => { errors.push(e.message); $("#houses-load").classList.add("err"); $("#houses-load").textContent = "โหลดอาคารไม่ได้ แต่ถนนและรถยังใช้ได้"; });
 $("#load-text").textContent = "กำลังสร้างเมือง…"; $("#load-n").textContent = "";
 await new Promise((go) => setTimeout(go, 30));   // let the browser show that: building the city keeps it busy
 
@@ -121,7 +122,6 @@ if (city.trees.length) {
   const t = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(5, 0), new THREE.MeshLambertMaterial({ color: 0x74a66c }), city.trees.length), m = new THREE.Matrix4();
   city.trees.forEach((p, i) => t.setMatrixAt(i, m.makeTranslation(p[0], 6, p[1]))); scene.add(t);
 }
-const town = makeBuildings(houses, scene, { split: gpu === "webgpu" });   // drawn square by square in the first frames, from the old city outwards
 
 // ---------- the names on the map: the old city from far, its five gates from near
 function label(cls, x, y, z) { const el = document.createElement("div"); el.className = cls; const o = new CSS2DObject(el); o.position.set(x, y, z); return o; }
@@ -287,7 +287,6 @@ function paint() {
 for (const b of document.querySelectorAll("#speed button")) b.onclick = () => { state.speed = +b.dataset.speed; paint(); };
 for (const b of document.querySelectorAll("#fleet button")) { b.querySelector("b").textContent = commas(LEVELS[+b.dataset.level]); b.onclick = () => setCars(LEVELS[+b.dataset.level]); }
 for (const b of document.querySelectorAll("#eyes [data-eye]")) b.onclick = () => { state.eye = b.dataset.eye; keepInAddress("eye", state.eye); paint(); };
-$("#n-houses").textContent = commas(houses.n);
 
 // ---------- the meter: frames a second on the map; a click opens the details and the switches
 const fpsEl = $("#fps"), perfEl = $("#perf");
@@ -374,7 +373,8 @@ function frame(now) {
   }
   eyes.update(seen ? state.eye : null, lead, real, T, carScale, camera, far);
   putVehicles();
-  if (town.more(now < 1 ? 0 : 5) === 0 && !frame.done) frame.done = now;
+  if (town) { if (town.more(5) === 0 && !frame.done) frame.done = now; }   // square by square, from the old city outwards
+  else if (houses) { town = makeBuildings(houses, scene, { split: gpu === "webgpu" }); $("#n-houses").textContent = commas(houses.n); $("#houses-load").remove(); }
   draw(scene, camera); labels.render(scene, camera); tidy(now, far);
   cost += (performance.now() - f0 - cost) * 0.05;
   if (!fpsAt) fpsAt = now;
@@ -393,6 +393,6 @@ paint();
 $("#loading").remove();
 requestAnimationFrame(tick);
 window.demo = {   // for checks from the console
-  W, engine, engineWhy, gpu, gpuWhy, renderer, scene, camera, controls, state, eyes, houses, town, errors, lists, K, LEVELS, rideWith, look, setCars, pickAt, setCap, frame,
-  get lead() { return lead; }, get count() { return count; }, get onRoad() { return onRoad; }, get fps() { return fps; }, get cost() { return cost; }, get engineMs() { return engineMs; }, get hz() { return screenHz(); }, get carScale() { return carScale; },
+  W, engine, engineWhy, gpu, gpuWhy, renderer, scene, camera, controls, state, eyes, errors, lists, K, LEVELS, rideWith, look, setCars, pickAt, setCap, frame,
+  get houses() { return houses; }, get town() { return town; }, get lead() { return lead; }, get count() { return count; }, get onRoad() { return onRoad; }, get fps() { return fps; }, get cost() { return cost; }, get engineMs() { return engineMs; }, get hz() { return screenHz(); }, get carScale() { return carScale; },
 };
