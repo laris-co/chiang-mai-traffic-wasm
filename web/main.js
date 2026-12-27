@@ -7,7 +7,7 @@
 //                  ?fps=60        at most this many frames a second (10 to 240)
 // The plugins read more from it (?cars=30000, ?engine=js, ?eye=sat of the traffic).
 import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { MapControls } from "three/addons/controls/MapControls.js";
 import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { createIcons, Map as MapIcon, Castle, Gauge, CodeXml, ArrowUpRight, Info, Puzzle, MapPin, Footprints } from "lucide";
@@ -72,7 +72,11 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(SKY);
 scene.fog = new THREE.Fog(SKY, 3200 * K, 9000 * K);
 const camera = new THREE.PerspectiveCamera(40, 1, 10, 14000 * K);
-const controls = new OrbitControls(camera, canvas);
+const controls = new MapControls(camera, canvas);
+// As maps and city games have it: the left button takes the ground and moves it, the right or the middle one turns and tilts, so does the left one
+// with Ctrl, Shift or the command key, and the wheel goes to where the pointer is. One finger moves, two turn and zoom. While a view goes along
+// with something there is nothing to move: then the left button and one finger turn as well
+const grip = (along) => { const { PAN, ROTATE } = THREE.MOUSE, T = THREE.TOUCH; controls.mouseButtons = { LEFT: along ? ROTATE : PAN, MIDDLE: ROTATE, RIGHT: ROTATE }; controls.touches = { ONE: along ? T.ROTATE : T.PAN, TWO: T.DOLLY_ROTATE }; controls.enablePan = !along; controls.zoomToCursor = !along; }; grip(false);
 controls.enableDamping = true;
 controls.maxPolarAngle = Math.PI * 0.47; controls.screenSpacePanning = false;   // two fingers move over the ground, never under it
 
@@ -154,7 +158,7 @@ let asked = null, reached = "";
 function reach(far) {
   if (!asked?.max && far > 4100 * K && reached !== "") { /* still far out: keep what there was */ return; }
   const r = asked || {}, now = JSON.stringify(r); if (now === reached) return; reached = asked ? now : "";
-  camera.far = r.far || 14000 * K; camera.updateProjectionMatrix(); scene.fog.near = r.fog?.[0] || 3200 * K; scene.fog.far = r.fog?.[1] || 9000 * K; controls.maxDistance = r.max || 4000 * K;
+  camera.far = r.far || 14000 * K; camera.updateProjectionMatrix(); scene.fog.near = r.fog?.[0] || 3200 * K; scene.fog.far = r.fog?.[1] || 9000 * K; scene.fog.color.set(r.haze ?? SKY); scene.background.set(r.haze ?? SKY); controls.maxDistance = r.max || 4000 * K; controls.maxTargetRadius = r.max ? 480000 : 40000;
 }
 // Something in front of the map covers its lower part (a card, say). The picture moves up by half of that, and what the camera
 // looks at stays in the middle of what is free. lift: by how many points
@@ -181,7 +185,7 @@ const bare = new Set(), covered = (x, z, outline) => {   // a house in the shape
 };
 const second = [];   // pictures to be drawn on top of this frame's
 const host = makeHost({
-  world: { scene, camera, controls, canvas, stage, gpu, map, painted, fly: (to) => { flight = to; }, range: (r) => { asked = r; }, cover: (points) => { cover = points; }, over: (s, c, by) => second.push([s, c, by]), param: (k) => new URLSearchParams(location.search).get(k), keep, reload, wide },
+  world: { scene, camera, controls, canvas, stage, gpu, map, painted, fly: (to) => { flight = to; }, range: (r) => { asked = r; }, grip, cover: (points) => { cover = points; }, over: (s, c, by) => second.push([s, c, by]), param: (k) => new URLSearchParams(location.search).get(k), keep, reload, wide },
   at: { pages: $("#pages"), page: $("#page"), views: $("#views"), bars: $("#bars"), layers: $("#layers"), hint: $("#hint"), credit: $("#credit"), meter: $("#perf-more"), facts: $("#facts") },
   folder: new URL("plugins/", document.baseURI), store: location.pathname + " plugins", title: "เชียงใหม่ในเบราว์เซอร์", version: STAMP, icons: { puzzle: Puzzle }, onError: (e) => errors.push(String(e?.message || e)),
 });
@@ -196,11 +200,31 @@ $("#version").textContent = "v" + CALVER;   // always in sight: which build is t
 // ---------- the pointer: a tap goes to the plugins, a drag to the camera or, where the view wants it, to the view
 let hoverAt = null, downAt = null, lastAt = null, dragging = false;   // a hover is looked up once a frame at most: a mouse reports far more often than that
 const hover = (e) => { if (e.pointerType === "touch") return; if (!hoverAt) requestAnimationFrame(() => { const [x, y] = hoverAt; hoverAt = null; if (!dragging) canvas.style.cursor = host.tap(x, y, false) ? "pointer" : "grab"; }); hoverAt = [e.clientX, e.clientY]; };
-canvas.addEventListener("pointerdown", (e) => { canvas.setPointerCapture(e.pointerId); flight = null; host.touch(); if (!e.isPrimary) { downAt = null; return; } downAt = lastAt = [e.clientX, e.clientY]; dragging = true; });
+canvas.addEventListener("pointerdown", (e) => { canvas.setPointerCapture(e.pointerId); flight = null; host.touch(); if (!e.isPrimary) { downAt = null; return; } lastAt = [e.clientX, e.clientY]; downAt = e.button ? null : lastAt; dragging = true; });
 canvas.addEventListener("pointerup", (e) => { if (!e.isPrimary) return; dragging = false; if (!downAt) return; const still = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 7; downAt = null; if (still) host.tap(e.clientX, e.clientY, true); hover(e); });
 canvas.addEventListener("pointercancel", () => { dragging = false; downAt = null; });
 canvas.addEventListener("pointermove", (e) => { if (!e.isPrimary) return; if (!dragging) return hover(e); canvas.style.cursor = "grabbing"; host.drag(e.clientX - lastAt[0], e.clientY - lastAt[1]); lastAt = [e.clientX, e.clientY]; });
 canvas.addEventListener("wheel", () => { flight = null; host.touch(); }, { passive: true });
+
+// The keys, as in games: W A S D or the arrows move over the map, Q and E turn it, R and F tilt it, + and - go nearer and further. By their place on
+// the keyboard, so they work with the Thai layout too. [to the right, back, turn, tilt, away]
+const KEYS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0], KeyQ: [0, 0, 1], KeyE: [0, 0, -1], KeyR: [0, 0, 0, -1], KeyF: [0, 0, 0, 1], Equal: [0, 0, 0, 0, -1], NumpadAdd: [0, 0, 0, 0, -1], Minus: [0, 0, 0, 0, 1], NumpadSubtract: [0, 0, 0, 0, 1] };
+const held = new Set(), round = new THREE.Spherical(), off = new THREE.Vector3(), busy = (e) => e && (e.closest("input:not([type=checkbox]), textarea, select, dialog") || e.isContentEditable);
+addEventListener("keydown", (e) => { if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || !KEYS[e.code] || busy(document.activeElement) || (e.code.startsWith("Arrow") && document.activeElement.closest("#panel"))) return; if (!held.size) host.touch(); held.add(e.code); flight = null; e.preventDefault(); });
+addEventListener("keyup", (e) => held.delete(e.code)); addEventListener("blur", () => held.clear());
+function byKeys(real) {
+  if (!held.size) return; const [x, z, turn, tilt, away] = [0, 1, 2, 3, 4].map((i) => [...held].reduce((s, k) => s + (KEYS[k][i] || 0), 0));
+  if (host.still) return host.drag((-x + turn) * 620 * real, (-z - tilt) * 620 * real);
+  off.subVectors(camera.position, controls.target); round.setFromVector3(off); const l = Math.hypot(off.x, off.z) || 1, v = round.radius * 0.85 * real, along = !controls.enablePan;
+  if (!along) { const mx = ((off.z * x + off.x * z) / l) * v, mz = ((-off.x * x + off.z * z) / l) * v; for (const p of [camera.position, controls.target]) { p.x += mx; p.z += mz; } }
+  round.theta += (turn + (along ? x : 0)) * 1.3 * real; round.phi = clamp(round.phi + (tilt + (along ? z : 0)) * 0.8 * real, 0.05, controls.maxPolarAngle); round.radius = clamp(round.radius * Math.exp(away * 1.4 * real), controls.minDistance, controls.maxDistance); camera.position.setFromSpherical(round).add(controls.target);
+}
+// Over the mountains the point one looks at lies on the ground, and the camera stays above it
+function overGround(real) {
+  const land = host.asked("ground"); if (!land || flight || host.still) return;
+  if (controls.enablePan) { const d = (land.heightAt(controls.target.x, controls.target.z) - controls.target.y) * (1 - Math.exp(-real / 0.25)); controls.target.y += d; camera.position.y += d; }
+  const foot = land.heightAt(camera.position.x, camera.position.z); if (foot) camera.position.y = Math.max(camera.position.y, foot + 120);   // in the city the ground is 0, and the drone may fly low
+}
 
 // ---------- the meter: frames a second on the map; a click opens the details and the switches
 const lit = (b, on) => { b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); };
@@ -233,6 +257,7 @@ function resize() {
   renderer.setSize(w, h, false); labels.setSize(w, h); camera.aspect = w / h; if (lift) camera.setViewOffset(w, h, 0, lift, w, h); camera.updateProjectionMatrix();
 }
 new ResizeObserver(resize).observe(stage); resize();
+new ResizeObserver(() => stage.style.setProperty("--low", $("#credit").offsetHeight + 8 + "px")).observe($("#credit"));   // the credit line has one, two or three rows: what stands above it goes by that
 { const o = VIEWS.city(); camera.position.copy(o.pos); controls.target.copy(o.target); }
 function frame(now) {
   const f0 = performance.now(), real = Math.min((now - last) / 1000, 0.05); last = now;
@@ -243,6 +268,7 @@ function frame(now) {
     if (camera.position.distanceTo(flight.pos) < flight.pos.distanceTo(flight.target) * 0.002 + 1) flight = null;
   }
   reach(camera.position.distanceTo(controls.target)); makeRoom(real);
+  byKeys(real); overGround(real);
   controls.dampingFactor = 1 - Math.pow(0.95, real * 60);   // the drag's after-glide, also by time
   if (!host.still) controls.update();
   const far = host.still ? 300 : camera.position.distanceTo(controls.target);

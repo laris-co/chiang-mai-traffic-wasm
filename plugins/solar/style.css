@@ -1,8 +1,8 @@
 /* The solar system: its clock, its chart of the sky, its list, and the names in the picture. Colours and buttons come from the page. */
 .solar-now { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; font-variant-numeric: tabular-nums; } .solar-now b { font-size: 24px; line-height: 1.3; } .solar-now span { font-size: 17px; color: var(--grey); }
-.solar-time .seg button { font-size: 14px; } .solar-time .note { margin-top: 4px; font-size: 13px; }
-.solar-day { display: flex; gap: 8px; margin-top: 12px; } .solar-day label { flex: 1; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1.5px solid var(--rule); border-radius: 12px; font-size: 15px; color: var(--grey); } .solar-day label:focus-within { border-color: var(--blue); }
-.solar-day input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; color: var(--ink); } .solar-day button { min-height: 44px; padding: 0 16px; border: 1.5px solid var(--main); border-radius: 12px; background: #fff; font-weight: 600; color: var(--main); } .solar-day button:hover { background: var(--pale); } .solar-day button.on { background: var(--main); color: #fff; }
+.solar-time .seg { grid-auto-columns: auto; gap: 2px; } .solar-time .seg button { font-size: 14px; white-space: nowrap; } .solar-time .note { margin-top: 4px; font-size: 13px; }
+.solar-day { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .solar-day label { flex: 1 1 160px; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1.5px solid var(--rule); border-radius: 12px; font-size: 15px; color: var(--grey); } .solar-day label:focus-within { border-color: var(--blue); }
+.solar-day input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; color: var(--ink); } .solar-day button { flex: 1 0 auto; min-height: 44px; padding: 0 12px; white-space: nowrap; border: 1.5px solid var(--main); border-radius: 12px; background: #fff; font-weight: 600; color: var(--main); } .solar-day button:hover { background: var(--pale); } .solar-day button.on { background: var(--main); color: #fff; }
 
 .solar-chart svg { display: block; width: 100%; max-width: 340px; margin: 0 auto; }
 .solar-chart circle.day { fill: #cfe6f2; } .solar-chart circle.dusk { fill: #46657c; } .solar-chart circle.night { fill: #13232d; } .solar-chart circle.ring { fill: none; stroke: #8fa6af; stroke-opacity: .45; }
@@ -20,3 +20,19 @@
 .solar-names { position: absolute; inset: 0; overflow: hidden; pointer-events: none !important; }
 .solar-name { position: absolute; left: 0; top: 0; padding: 1px 8px; border: 0; border-radius: 99px; background: rgba(4,12,18,.6); color: var(--c); font-size: 13px; font-weight: 600; line-height: 1.6; white-space: nowrap; pointer-events: auto; will-change: transform; }
 .solar-name:hover, .solar-name.on { background: var(--c); color: #0b141a; }
+
+/* The day on a slider: light from sunrise to sunset */
+.solar-hour { --dark: #14263a; --dawn: #e2a06c; --noon: #a9d2ea; appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; }
+.solar-hour::-webkit-slider-runnable-track { height: 12px; border-radius: 6px; background: var(--day, var(--rule)); } .solar-hour::-moz-range-track { height: 12px; border-radius: 6px; background: var(--day, var(--rule)); }
+.solar-hour::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; margin-top: -6px; border: 3px solid #fff; border-radius: 50%; background: var(--main); box-shadow: 0 0 0 1px rgba(20,32,31,.35), var(--shade); } .solar-hour::-moz-range-thumb { width: 18px; height: 18px; border: 3px solid #fff; border-radius: 50%; background: var(--main); box-shadow: 0 0 0 1px rgba(20,32,31,.35); }
+.solar-hour:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 12px; }
+.solar-time .solar-hours { display: flex; justify-content: space-between; margin: -8px 0 12px; font-size: 12px; color: var(--grey); } .solar-hours i { font-style: normal; }
+.solar-chart .cone { fill: #2B7DE9; fill-opacity: .2; } .solar-chart .dusk ~ .cone, .solar-chart .night ~ .cone { fill: #8fc0ff; fill-opacity: .24; }
+
+/* The sky from Chiang Mai: names over the picture. White with a dark edge: readable on the blue of the day and on the night */
+.solar-here > * { position: absolute; left: 0; top: 0; white-space: nowrap; line-height: 1.5; will-change: transform; } .solar-names[hidden], .solar-here > [hidden] { display: none; }
+.solar-star { padding: 0 5px; border: 0; background: none; color: #f3f7ff; font-size: 13px; font-weight: 600; text-shadow: 0 0 3px #0a1622, 0 0 6px #0a1622, 0 1px 1px #0a1622; pointer-events: auto; } .solar-star:hover, .solar-star.on { color: #ffd98a; }
+.solar-figure { color: #a8c8ea; font-size: 13px; letter-spacing: .02em; text-shadow: 0 0 4px #0a1622, 0 0 6px #0a1622; } .day .solar-figure { color: #eaf4ff; }
+.solar-side { padding: 0 10px; border-radius: 99px; background: rgba(10,22,34,.72); color: #fff; font-size: 14px; font-weight: 600; } .solar-side.half { font-size: 12px; font-weight: 400; color: #d7e3ee; }
+.solar-land { color: #fff; font-size: 13px; font-weight: 600; text-shadow: 0 0 3px #0a1622, 0 0 6px #0a1622, 0 1px 1px #0a1622; }
+.solar-ring { width: 38px; height: 38px; margin: -19px 0 0 -19px; border: 2px solid #ffd98a; border-radius: 50%; box-shadow: 0 0 0 1px rgba(10,22,34,.5); }

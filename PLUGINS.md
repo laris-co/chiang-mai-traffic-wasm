@@ -71,7 +71,7 @@ Metres everywhere: x to the east, y up, z to the south, (0, 0) the middle of the
 | `group` | its own `THREE.Group`. Everything in 3D goes in here; the host frees geometries, materials and textures |
 | `page` | its element in the panel |
 | `layer` | its element over the map, for cards and dialogs |
-| `view({ id, name, icon, … })` | a button over the map. `enter(from, …)` and `leave(to)`; `move(seconds, now)` every frame, give `true` when it moved the camera; `drag(dx, dy)`: the hand no longer moves the camera but calls this; `touch()`: a hand is on the map; `hidden: true` and `under: "id"` for a view without a button of its own; `alone: true`: it brings a scene of its own with `over`, and the map is not drawn. `view("city")` borrows a view of the map |
+| `view({ id, name, icon, … })` | a button over the map. `enter(from, …)` and `leave(to)`; `move(seconds, now)` every frame, give `true` when it moved the camera (in such a view the left button turns round what it follows instead of moving the map); `drag(dx, dy)`: the hand no longer moves the camera but calls this; `touch()`: a hand is on the map; `hidden: true` and `under: "id"` for a view without a button of its own; `alone: true`: it brings a scene of its own with `over`, and the map is not drawn. `view("city")` borrows a view of the map |
 | `bar(html, icons)` | a second row of buttons (`<div class="choice">`), set `hidden` on what it gives |
 | `label(class, x, y, z, keep)` | a name in the picture; `keep`: no gate name may cover it |
 | `painted(geometry, colour, order)` | something flat on the ground. Order: ground 0, map 1, parks 2, water 3, small roads 4, main roads 5, arrows 6, a route 7 |
@@ -89,7 +89,7 @@ Metres everywhere: x to the east, y up, z to the south, (0, 0) the middle of the
 |---|---|
 | `go(view, …)`, `open(page)`, `at()`, `mine()` | go to a view, open a page; the view that is on; does the picture belong to this plugin now? |
 | `fly({ pos, target })` | the camera glides there |
-| `range({ far, fog, max, near })`, `range(null)` | the camera may go further out than the city needs |
+| `range({ far, fog, max, near, haze })`, `range(null)` | the camera may go further out than the city needs; `haze` is the colour in which the distance disappears |
 | `cover(points)` | something of its own covers the lower part of the map: the picture moves up by so many points |
 | `missing(text)`, `ready()` | it cannot work here (its page goes away, the list says why); now it can |
 | `param(name)`, `keep(name, value)`, `reload(name, value)` | the address: read, write, write and load again |

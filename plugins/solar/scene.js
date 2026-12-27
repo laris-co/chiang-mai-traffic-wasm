@@ -29,7 +29,7 @@ function bands(colours) {   // belts along the latitude, blurred a little
   colours.forEach((q, i) => { g.addColorStop((i + 0.18) / colours.length, q); g.addColorStop((i + 0.82) / colours.length, q); }); x.fillStyle = g; x.fillRect(0, 0, 4, 128);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-function glow() {
+export function glow() {
   const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"), g = x.createRadialGradient(64, 64, 6, 64, 64, 64);
   for (const [at, a] of [[0, 0.95], [0.16, 0.55], [0.4, 0.16], [1, 0]]) g.addColorStop(at, `rgba(255,206,120,${a})`); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
@@ -74,17 +74,17 @@ export function makeScene({ canvas, layer, sky, stars, onPick }) {
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); world.add(halo);
   const here = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xff5a4d })); world.add(here);   // Chiang Mai on the turning Earth
 
-  // The ways: one round of each, from the calculator itself. A round of Neptune takes 165 years, so the piece of time is moved to where there are answers
+  // The ways: one round of each, from the calculator itself, the first point again at the end (WebGPU knows no closed lines). A round of Neptune takes 165 years, so the piece of time is moved to where there are answers
   function drawWays(ms, from, to) {
     for (const b of bodies) {
-      if (!YEARS[b.n]) continue; const long = YEARS[b.n] * 365.25 * 864e5, a = Math.max(from, Math.min(ms - long / 2, to - long)), count = 360, p = new Float32Array(count * 3);
+      if (!YEARS[b.n]) continue; const long = YEARS[b.n] * 365.25 * 864e5, a = Math.max(from, Math.min(ms - long / 2, to - long)), count = 360, p = new Float32Array((count + 1) * 3);
       for (let i = 0; i < count; i++) toScene(sky.way(b.n, a + (long * i) / count)).toArray(p, i * 3);
-      if (!b.line) { b.line = new THREE.LineLoop(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: b.colour, transparent: true, opacity: 0.5 })); b.line.frustumCulled = false; world.add(b.line); }
+      p.copyWithin(count * 3, 0, 3); if (!b.line) { b.line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: b.colour, transparent: true, opacity: 0.5 })); b.line.frustumCulled = false; world.add(b.line); }
       b.line.geometry.setAttribute("position", new THREE.BufferAttribute(p, 3));
     }
-    const ring = new Float32Array(120 * 3), e = bodies[EARTH]; if (!e.moonWay) { e.moonWay = new THREE.LineLoop(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xcfcfca, transparent: true, opacity: 0.35 })); e.moonWay.frustumCulled = false; world.add(e.moonWay); }
+    const ring = new Float32Array(121 * 3), e = bodies[EARTH]; if (!e.moonWay) { e.moonWay = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xcfcfca, transparent: true, opacity: 0.35 })); e.moonWay.frustumCulled = false; world.add(e.moonWay); }
     for (let i = 0; i < 120; i++) { const t = Math.max(from, Math.min(ms + (i / 120 - 0.5) * 27.32166 * 864e5, to)), m = sky.way(MOON, t), q = sky.way(EARTH, t); toScene([m[0] - q[0], m[1] - q[1], m[2] - q[2]]).toArray(ring, i * 3); }
-    e.moonWay.geometry.setAttribute("position", new THREE.BufferAttribute(ring, 3));
+    ring.copyWithin(360, 0, 3); e.moonWay.geometry.setAttribute("position", new THREE.BufferAttribute(ring, 3));
   }
   function place(zenith) {   // after sky.at(): where everything is now. zenith: straight up over Chiang Mai, on the axes of the equator of 2000
     for (const b of bodies) b.place.copy(toScene([0, 1, 2].map((i) => (b.n ? sky.get(b.n, 8 + i) : 0))));
@@ -105,7 +105,7 @@ export function makeScene({ canvas, layer, sky, stars, onPick }) {
       glide.t = Math.min(1, glide.t + dt / 1.1); const k = glide.t * glide.t * (3 - 2 * glide.t); at.lerpVectors(glide.at, goal, k);
       const start = V.copy(glide.from).sub(glide.at), d0 = Math.max(start.length(), 1e-6), d = Math.exp(Math.log(d0) * (1 - k) + Math.log(glide.far) * k); start.normalize().lerp(glide.dir, k).normalize(); eye.position.copy(start.multiplyScalar(d)); round.target.set(0, 0, 0); if (glide.t === 1) glide = null;
     } else at.copy(goal);
-    round.update(); const far = eye.position.length(); eye.near = far * 0.002; eye.far = far * 60 + 200; eye.updateProjectionMatrix(); eye.updateMatrixWorld(); dark.position.copy(eye.position); dark.scale.setScalar(eye.far * 0.9); far0.position.copy(eye.position); far0.scale.setScalar(eye.far * 0.8);
+    round.update(); const far = eye.position.length(); eye.near = far * 0.002; eye.far = far * 60 + 200; eye.updateProjectionMatrix(); eye.updateMatrixWorld(); dark.position.copy(eye.position); dark.scale.setScalar(far * 0.5); far0.position.copy(eye.position); far0.scale.setScalar(far * 0.45);   // near the eye, though they mean what is behind everything (they are drawn first, without depth). Close to the far end the graphics card has no digits left to tell them from what lies beyond it, and cuts them away
     world.position.copy(at).negate(); const kept = [], sunPx = 26;
     for (const b of bodies) {
       const d = V.copy(b.place).sub(at).distanceTo(eye.position), one = points(d, h), r = Math.max(b.au, b.px * one); b.mesh.position.copy(b.place); b.mesh.scale.setScalar(r); b.shown = r;

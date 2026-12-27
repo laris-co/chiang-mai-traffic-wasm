@@ -10,7 +10,8 @@ result, bit for bit.
 
 ## What you can do on the page
 
-- Turn, tilt and zoom the city, with a mouse or with fingers.
+- Move over the city as on any map: drag to move, drag with the right button or with Ctrl (⌘) to turn and tilt, the wheel zooms to the pointer.
+  W A S D or the arrows move, Q and E turn, R and F tilt, + and - zoom. One finger moves, two turn and zoom. The mountains can be visited too.
 - Tap any vehicle to follow it: with a satellite and its beam, an airliner, a fighter jet or a drone. Its route is drawn in blue.
 - Press "มุมโดรน" for the view from a drone: low behind the vehicle, turning with it. Drag and zoom work there too.
 - Press "ท้องฟ้า" for the **live sky**: the real aircraft around Chiang Mai right now, on a radar screen in 3D. Tap one for
@@ -23,8 +24,9 @@ result, bit for bit.
   and the towers, and who lands, stands and has just left. Behind the runway stands the real Doi Suthep.
 - Press "ดาวเทียม" for the **real ground**: mountains and a satellite picture as far as 460 km, also under the radar and outside the
   cockpit. It can lie under the streets too.
-- Press "ระบบสุริยะ" for the **solar system**: the Sun, the Moon and the planets where they are, now or on any day from 1900 to 2100,
-  from outside and over Chiang Mai, with the real stars.
+- Press "ระบบสุริยะ" and look up: **the sky over Chiang Mai**, above the real city and the real Doi Suthep, with the names of the stars,
+  the constellations and the planets in Thai, now, tonight or on any day from 1900 to 2100. Drag the slider and the day passes, from
+  dawn to the stars. Tap a planet twice to fly there and see the **solar system** from outside; from the Earth one comes down again.
 - Switch each of these off on the page "ปลั๊กอิน".
 - Choose 2,000, 10,000 or 30,000 vehicles, and let time run 1, 3 or 8 times as fast.
 - Press the fps button for the details: frames a second, the time of the script and of the engine in one frame, a switch
@@ -49,10 +51,10 @@ The same choices work in the address:
 |---|---|
 | **Real** | Streets, one-way streets, street names, river, moat, parks, trees and city gates, from OpenStreetMap. The outlines of 117,289 buildings, from Overture Maps. |
 | **Real, when the live sky is on** | Aircraft that send ADS-B: position, height, speed, direction, call sign and type, from adsb.lol. One that no receiver hears is missing. Between two reports the engine works out where it is. In its real length for its type, larger from more than 5 km away, all with the same shape. Not for navigation. |
-| **Real** | The airport's runway, thresholds, stands and lights, from the Thai AIP of 24 December 2026; taxiways and building outlines, from OpenStreetMap. The mountains outside the city, from the Copernicus elevation model (one point per 50 m near the city, per 3.8 km at the rim), with a picture of Sentinel-2 on them. The places of Sun, Moon and planets, within 0.002° of NASA/JPL, and the stars. |
+| **Real** | The airport's runway, thresholds, stands and lights, from the Thai AIP of 24 December 2026; taxiways and building outlines, from OpenStreetMap. The mountains outside the city, from the Copernicus elevation model (one point per 50 m near the city, per 3.8 km at the rim), with a picture of Sentinel-2 on them. The places of Sun, Moon and planets, within 0.002° of NASA/JPL, and of all 989 stars brighter than 4.6. |
 | **Looked up** | Origin and destination, by the call sign, in the standing data of Virtual Radar Server, a list kept by volunteers that can be out of date; the photo, by the registration, on Wikimedia Commons. |
 | **Estimated** | The heights of the buildings. Most (107,838) are read from Google's Open Buildings 2.5D Temporal set, which estimates them from satellite pictures of 2023; 1,210 come with the outline or its number of floors; 8,241 have none and are drawn 4.5 m high. |
-| **Drawn by hand** | What the airport's buildings look like, after photographs; the grass; the colours of the planets, which are also drawn larger than life until one is near. |
+| **Drawn by hand** | What the airport's buildings look like, after photographs; the grass; the colours of the sky and of the planets, which are also drawn larger than life until one is near, like the Sun and the Moon. |
 | **Made up** | Every vehicle, its colour, its trip and its speed, and how many there are of each kind. This is not the traffic of Chiang Mai, and it cannot tell you where the city is congested. |
 
 Gold buildings are temples and other places of worship. Vehicles are drawn larger than life so that they can be seen. They
@@ -80,7 +82,7 @@ plugins/        everything that moves. One folder each, with its own page, views
   sky/          the live aircraft           aircraft.js  cockpit.js  hud.js  card.js  find.js  engine.ts / engine.js  server.ts
   airport/      Chiang Mai airport          ground.js  lights.js  buildings.js  terminal.js  airport.json
   satellite/    the real ground             terrain.js  terrain.bin.gz  ground.jpg
-  solar/        Sun, Moon, planets, stars   scene.js  engine.js, which opens sky.box, a calculator that is not open source
+  solar/        Sun, Moon, planets, stars   here.js  scene.js  engine.js, which opens sky.box, a calculator that is not open source
 tools/          the map files from open data, and the web server
 docs/           the finished page, plain files
 ```

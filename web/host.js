@@ -29,7 +29,8 @@ function free(o) {
   o.removeFromParent();
 }
 
-// world: { scene, camera, controls, canvas, stage, gpu, map, painted(geometry, colour, order), fly(place), range(what), over(scene, camera) }
+// world: { scene, camera, controls, canvas, stage, gpu, map, painted(geometry, colour, order), fly(place), range(what), over(scene, camera),
+// grip(along): does the view that is on go along with something by itself? }
 // at: the elements { pages, page, views, bars, layers, hint, credit, meter, facts }   folder: where the plugins lie   store: the name under
 // which this browser remembers which are on   title: the page's title   icons: { puzzle, warn } for the page of plugins
 export function makeHost({ world, at, folder, store, title, version = "", icons = {}, onError = () => {} }) {
@@ -77,7 +78,7 @@ export function makeHost({ world, at, folder, store, title, version = "", icons 
   function go(id, ...more) {
     const v = views.get(id); if (!v) return false;
     const from = view; if (from && from !== v) { guard(from.owner, () => from.leave?.(id)); if (view !== from) return go(id, ...more); }   // its plugin broke and is gone: begin again
-    view = v; world.controls.enabled = !v.drag; world.scene.visible = !v.alone; world.fly(null);   // alone: the view brings a scene of its own, and the map is not drawn at all
+    view = v; world.controls.enabled = !v.drag; world.scene.visible = !v.alone; world.grip?.(Boolean(v.move)); world.fly(null);   // alone: the view brings a scene of its own, and the map is not drawn at all
     if (!mode?.views.includes(id)) mode = [...pages.values()].find((p) => p.views.includes(id) && !p.missing) || mode;
     if (page && mode !== page && page.views.length) open(mode.id);   // the panel goes along, unless it shows a page that has no views
     guard(v.owner, () => v.enter?.(from?.id, ...more)); paint(); return true;
@@ -142,7 +143,7 @@ export function makeHost({ world, at, folder, store, title, version = "", icons 
   function stop(id) {
     const r = running.get(id); if (!r) return;
     const wasPage = page === r.page, wasMode = mode === r.page, mine = view && r.page.views.includes(view.id) && view.owner === id;
-    if (mine) { try { view.leave?.(""); } catch (e) { onError(e); } view = null; world.controls.enabled = true; world.scene.visible = true; }
+    if (mine) { try { view.leave?.(""); } catch (e) { onError(e); } view = null; world.controls.enabled = true; world.scene.visible = true; world.grip?.(false); }
     if (mine || wasMode) { world.range?.(null); world.cover?.(0); world.fly(null); }
     running.delete(id);
     try { r.end?.(); } catch (e) { onError(e); }
@@ -203,6 +204,6 @@ export function makeHost({ world, at, folder, store, title, version = "", icons 
     addView: (v) => { v.button = button(v.icon, v.name); v.button.onclick = () => go(v.id); v.users = new Set(); views.set(v.id, v); },
     step: (dt, now) => all(steps, dt, now), draw: (now) => all(draws, now), move: (dt, now) => Boolean(view?.move && guard(view.owner, () => view.move(dt, now))),
     drag(dx, dy) { if (view?.drag) guard(view.owner, () => view.drag(dx, dy)); }, touch() { if (view?.touch) guard(view.owner, () => view.touch()); },
-    get: (id) => running.get(id)?.me.expose, get view() { return view?.id; }, get page() { return page?.id; }, get mode() { return mode?.id; }, get still() { return Boolean(view?.drag); },
+    get: (id) => running.get(id)?.me.expose, asked: (name) => shelf.get(name), get view() { return view?.id; }, get page() { return page?.id; }, get mode() { return mode?.id; }, get still() { return Boolean(view?.drag); },
   };
 }

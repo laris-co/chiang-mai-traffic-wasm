@@ -7,7 +7,7 @@ mkdir -p docs/fonts docs/lib docs/plugins docs/partners
 # uses the same three.js, also a plugin that was not built together with it.
 T=node_modules/three
 for f in core module nodes webgpu tsl; do bun build $T/build/three.$f.js --no-bundle --minify --outfile docs/lib/three.$f.js; done
-for f in controls/OrbitControls renderers/CSS2DRenderer loaders/GLTFLoader utils/BufferGeometryUtils utils/SkeletonUtils; do
+for f in controls/OrbitControls controls/MapControls renderers/CSS2DRenderer loaders/GLTFLoader utils/BufferGeometryUtils utils/SkeletonUtils; do
   mkdir -p docs/lib/addons/"${f%/*}"; bun build $T/examples/jsm/$f.js --no-bundle --minify --outfile docs/lib/addons/$f.js; done
 # CALVER: the version people see (package.json; `just calver --apply` renews it). STAMP: what is in this build, as a number. The
 # page asks for its files with that, so a browser never mixes two builds

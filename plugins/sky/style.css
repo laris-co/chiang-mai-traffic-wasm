@@ -32,7 +32,7 @@ kbd { font: inherit; font-size: 13px; line-height: 1; padding: 4px 7px; border-r
 #stage:has(#sky-card:not([hidden])) #houses-load { display: none; }
 
 /* the card of the picked aircraft: dark like the radar, along the lower edge */
-#sky-card { position: absolute; z-index: 2; --line: rgba(255,255,255,.14); --soft: #a9c3cb; left: 50%; bottom: 44px; transform: translateX(-50%); width: min(1060px, calc(100% - 28px)); max-height: calc(100% - 130px); overflow-y: auto; display: grid; grid-template-columns: minmax(190px, 1fr) minmax(300px, 2fr) 236px; gap: 10px 22px; padding: 16px 20px 12px; border-radius: 18px; background: rgba(15,35,43,.95); color: #fff; box-shadow: 0 14px 44px rgba(4,14,18,.5); font-variant-numeric: tabular-nums; }
+#sky-card { position: absolute; z-index: 2; --line: rgba(255,255,255,.14); --soft: #a9c3cb; left: 50%; bottom: calc(var(--low, 36px) + 8px); transform: translateX(-50%); width: min(1060px, calc(100% - 28px)); max-height: calc(100% - 130px); overflow-y: auto; display: grid; grid-template-columns: minmax(190px, 1fr) minmax(300px, 2fr) 236px; gap: 10px 22px; padding: 16px 20px 12px; border-radius: 18px; background: rgba(15,35,43,.95); color: #fff; box-shadow: 0 14px 44px rgba(4,14,18,.5); font-variant-numeric: tabular-nums; }
 #sky-card header { display: grid; grid-template-columns: 52px 1fr; column-gap: 12px; align-items: center; align-content: center; }
 #sky-card-sign { grid-row: 1 / 3; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 12px; font-size: 20px; } #sky-card-line { font-size: 14px; line-height: 1.3; color: var(--soft); } #sky-card h2 { margin: 0; font-size: 26px; line-height: 1.15; color: #ffd166; }
 #sky-card-route { display: grid; grid-template-columns: auto minmax(90px, 1fr) auto; align-items: center; gap: 14px; }
@@ -60,7 +60,8 @@ kbd { font: inherit; font-size: 13px; line-height: 1; padding: 4px 7px; border-r
 .l-airport { font-size: 11px; font-weight: 700; line-height: 1; padding: 3px 5px; border-radius: 4px; background: #ffd166; color: #14201F; text-shadow: none; } .l-airport.s2, .l-airport.s3 { background: #a5d3e0; }
 @media (max-width: 480px) { .l-plane:not(.on) span { display: none; } }
 @media (max-width: 1439px) {   /* a laptop or a tablet: the photo beside the facts, and only the first eight of those */
-  #sky-card, #sky-card:has(#sky-card-photo[hidden]) { grid-template-columns: 190px minmax(0, 1fr); gap: 10px 20px; bottom: 58px; } #sky-card-route { padding-right: 44px; }
+  #sky-card, #sky-card:has(#sky-card-photo[hidden]) { grid-template-columns: 190px minmax(0, 1fr); gap: 10px 20px; bottom: calc(var(--low, 50px) + 8px); } #sky-card-route { padding-right: 44px; }
+  #sky-card .seg button { white-space: nowrap; padding: 0 2px; } #sky-card .seg button svg { display: none; }
   #sky-card-photo { grid-column: 1; grid-row: 2; } #sky-card dl { grid-column: 2; grid-row: 2; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); } #sky-card-plane, #sky-card:has(#sky-card-photo[hidden]) #sky-card-plane { grid-column: 1; grid-row: 3; padding: 0; } #sky-card .seg, #sky-card:has(#sky-card-photo[hidden]) .seg { grid-column: 2; grid-row: 3; } #sky-card .seg button { gap: 6px; font-size: 14px; }
   #sky-card-close, #sky-card:has(#sky-card-photo[hidden]) #sky-card-close { top: 12px; right: 12px; } #sky-card dt + dd { font-size: 16px; }
 }

@@ -11,8 +11,8 @@ export default async function satellite(host) {
     <header><h1>พื้นดินจริง</h1><p class="lead">ภูเขาจริงและภาพถ่ายจากดาวเทียม ไกลถึง 460 กม. รอบเชียงใหม่ ความสูงไม่ได้ขยาย</p></header>
     <section><h2>ในตัวเมือง</h2><div class="seg" role="group" aria-label="พื้นในตัวเมือง"><button data-city="0">แผนที่วาด</button><button data-city="1">ภาพดาวเทียม</button></div></section>
     <section><h2>มาจากไหน</h2><p class="note">ภาพ: ดาวเทียม Sentinel-2 ในเมืองถ่ายเมื่อ ${new Date(near.date).toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric" })}</p><p class="note credit-ground"></p></section>`;
-  page.querySelector(".credit-ground").textContent = [pictures.credit, ground.about.credit].filter(Boolean).join(" · ");
-  host.credit(' · พื้นดิน <a href="https://dataspace.copernicus.eu/" target="_blank" rel="noopener">Copernicus</a>');
+  page.querySelector(".credit-ground").textContent = [pictures.credit, ground.about.credit, ground.about.liability].filter(Boolean).join(". ") + ".";   // word for word what the two licences ask for (NOTICE.md)
+  host.credit(` · พื้นดิน <a href="licenses.txt" target="_blank" title="${pictures.credit}">Copernicus ${new Date(near.date).getFullYear()}</a>`);   // the full words are on the page and in licenses.txt
 
   // The picture inside the city lies over the drawn ground and under the streets. It is fetched when it is wanted for the first time
   let inCity = host.param("photo") === "city", city = null, coming = false;
