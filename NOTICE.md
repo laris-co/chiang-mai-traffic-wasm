@@ -33,9 +33,24 @@ The papers behind the two Google sets:
 
 None of these organisations made, checked or endorses this project.
 
+## The map of the region: Open Database License 1.0
+
+`plugins/sky/region.json` (borders, coast, rivers, lakes, roads, towns, airports, mountains within 470 km) is a database derived
+from OpenStreetMap, © OpenStreetMap contributors, ODbL 1.0, state of 27 December 2026. The list of airports, their codes and
+which have scheduled flights come from OurAirports (public domain); names and heights were compared with Wikidata (CC0).
+`tools/make-region.py` is the full description of it.
+
+## Routes and photos of the aircraft
+
+Origin and destination come from the standing data of Virtual Radar Server
+(https://github.com/vradarserver/standing-data), CC0 1.0. The server of the page asks for them; nothing is stored here.
+The photos come from Wikimedia Commons, straight to the visitor's browser. Each has a licence of its own, shown with it
+together with the photographer.
+
 ## Live aircraft: Open Database License 1.0
 
-When the server gives `sky.json`, its aircraft come from adsb.lol (https://www.adsb.lol/), ODbL 1.0. Nothing of it is stored in
+When the server gives `sky.json`, its aircraft come from adsb.lol (https://www.adsb.lol/), ODbL 1.0, and, when whoever runs the server
+switches it on, from adsb.fi (https://adsb.fi/), for personal, non-commercial use only. Nothing of it is stored in
 this repository.
 
 ## Cockpit

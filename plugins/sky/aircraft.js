@@ -89,12 +89,12 @@ export function makeAircraft({ host, engine, onList, onGone }) {
   function draw(how) {
     const t = now(), s = S(), far = camera.position.distanceTo(controls.target), inside = how === "seat", w = host.stage.clientWidth, h = host.stage.clientHeight;
     mesh.count = top; mesh.visible = top > 0; if (top) { mesh.instanceMatrix.array.set(s.MAT.subarray(0, top * 16)); if (inside && lead) mesh.instanceMatrix.array.fill(0, lead.slot * 16, lead.slot * 16 + 16); mesh.instanceMatrix.needsUpdate = true; }
-    const up = !inside && far > 26000; wide.visible = up || Boolean(lead && how); map.ground.visible = !wide.visible;   // from far up a dark ground, as on a radar screen: white aircraft show on it
+    const up = !inside && far > 26000, land = host.ask("ground");   // land: the real ground, when that plugin is on wide.visible = up || Boolean(lead && how); map.ground.visible = !wide.visible;   // from far up a dark ground, as on a radar screen: white aircraft show on it
     if (up !== high) { high = up; disc.material.color.set(up ? DARK : LAND); scene.background.set(up ? 0x0d252d : SKY); rings.visible = up; for (const l of [poles, tails]) l.material.color.set(up ? 0x7cc4ff : BLUE); }
-    net.visible = !up && !host.ask("photo ground");   // where the ground is a picture, one sees how fast one flies without lines
+    net.visible = !up && !land;   // where there is a real ground, one sees how fast one flies without lines
     poles.visible = tails.visible = Boolean(how) && !inside;
     const g = poles.geometry.attributes.position; let n = 0;
-    for (const a of planes.values()) { const i = a.slot * 3; a.tag.position.fromArray(s.MAT, a.slot * 16 + 12); g.setXYZ(n++, s.POS[i], s.POS[i + 1], s.POS[i + 2]); g.setXYZ(n++, s.POS[i], 0, s.POS[i + 2]); }
+    for (const a of planes.values()) { const i = a.slot * 3, foot = land ? land.heightAt(s.POS[i], s.POS[i + 2]) : 0; a.over = s.POS[i + 1] - foot; a.tag.position.fromArray(s.MAT, a.slot * 16 + 12); g.setXYZ(n++, s.POS[i], s.POS[i + 1], s.POS[i + 2]); g.setXYZ(n++, s.POS[i], foot, s.POS[i + 2]); }
     poles.geometry.setDrawRange(0, n); g.needsUpdate = true;
     if (t - tailAt > 1500) {
       tailAt = t; const q = tails.geometry.attributes.position; let m = 0;
@@ -107,15 +107,17 @@ export function makeAircraft({ host, engine, onList, onGone }) {
   // from its neighbours. follow(): every frame, after a glide to it, along with it; beside = at its wing. Orbit and zoom stay with
   // the hand all the time.
   const was = new THREE.Vector3(), off = new THREE.Vector3(), to = new THREE.Vector3(), from = new THREE.Vector3(); let of = null, beside = false;
-  const back = () => { off.copy(from); if (off.y < off.length() * 0.45) off.y = off.length() * 0.6; return off.setLength(Math.max(16000, Math.min(60000, from.length()))); };
-  function near(a) { from.subVectors(camera.position, controls.target); P(a, V); return { pos: V.clone().add(back()), target: V.clone() }; }
+  // From how far: one that stands or rolls is looked at with its taxiway, one that is low with the city under it, one far up with its neighbours
+  const reach = (a) => (a.ground ? [500, 1100] : a.m < 3000 ? [4000, 9000 + a.m * 5] : [16000, 60000]);
+  const back = (a) => { const [least, most] = reach(a); off.copy(from); if (off.y < off.length() * 0.45) off.y = off.length() * 0.6; return off.setLength(Math.max(least, Math.min(most, from.length()))); };
+  function near(a) { from.subVectors(camera.position, controls.target); P(a, V); return { pos: V.clone().add(back(a)), target: V.clone() }; }
   function join(close) { beside = close; from.subVectors(camera.position, controls.target); of = null; glide = 1; }
   function follow(real) {
     if (!lead) return false;
     P(lead, V); const c = camera.position;
     if (of === lead) { c.add(to.subVectors(V, was)); controls.target.add(to); }
     of = lead; was.copy(V); if (!glide) return true;
-    if (beside) { const i = lead.slot * 16, M = S().MAT, l = Math.hypot(M[i + 8], M[i + 10]) || 1; off.set((-M[i + 8] / l) * 170, 55, (-M[i + 10] / l) * 170); } else back();
+    if (beside) { const i = lead.slot * 16, M = S().MAT, l = Math.hypot(M[i + 8], M[i + 10]) || 1, L = Math.max(14, lengthOf(lead.type, lead.kind)); off.set((-M[i + 8] / l) * L * 4.2 + (M[i + 10] / l) * L * 1.4, L * 1.4, (-M[i + 10] / l) * L * 4.2 - (M[i + 8] / l) * L * 1.4); } else back(lead);   // behind its left wing, as far as it is long
     const k = 1 - Math.exp(-real / 0.45); controls.target.lerp(V, k); c.lerp(to.copy(V).add(off), k);
     if (c.distanceTo(to) < off.length() * 0.012) glide = 0;
     return true;

@@ -17,7 +17,7 @@ const signed = (v, d = 0) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).to
 const COLOURS = { THA: "#5a2a82", AIQ: "#e0252b", AXM: "#e0252b", XAX: "#e0252b", TAX: "#e0252b", TVJ: "#d7182a", VJC: "#d7182a", TLM: "#b5121b", NOK: "#f7c600", BKP: "#0b63b3", KMI: "#1e5aa8", MMA: "#c8202f", LAO: "#17448c", HVN: "#0d5c75", SIA: "#1a2c5b", MAS: "#c8102e", CPA: "#00656b", EVA: "#0a6b3d", CAL: "#c4688c", KAL: "#0f6fb5", CES: "#c8202f", CSN: "#0072bc", CCA: "#c8102e", CHH: "#c8102e", AIC: "#c8202f", IGO: "#1b2f8a", UAE: "#c8102e", QTR: "#5c0632", KLM: "#00a1de", AFR: "#0b1f5c", DLH: "#0b1f5c", BAW: "#0a2a66", FDX: "#4d148c", UPS: "#5a3a1c" };
 const DARK_TEXT = new Set(["NOK"]);
 
-export function facts(a, km) {   // [name, value, the same in the other unit or a word on it]; what it did not send is left out
+export function facts(a, km, over = null) {   // over: metres over the ground right below it, when there is a real ground   // [name, value, the same in the other unit or a word on it]; what it did not send is left out
   const kmh = (kt) => `${n0(kt * 1.852)} กม./ชม.`, up = a.fpm > 300 ? "กำลังไต่ระดับ" : a.fpm < -300 ? "กำลังลดระดับ" : "บินระดับ";
   return [
     ["ความสูง", a.ground ? "บนพื้น" : `${n0(a.ft * 0.3048)} ม.`, a.ground ? "" : `${n0(a.ft)} ฟุต`],
@@ -25,6 +25,7 @@ export function facts(a, km) {   // [name, value, the same in the other unit or 
     !a.ground && ["อัตราไต่", `${signed(a.fpm * 0.00508, 1)} ม./วิ`, Math.abs(a.fpm) > 300 ? `${signed(a.fpm)} ฟุต/นาที` : up],
     ["ทิศ", `${Math.round(a.track)}°`, WINDS[Math.round((((a.track % 360) + 360) % 360) / 45) % 8]],
     ["ห่างเชียงใหม่", `${n0(km)} กม.`, a.ground ? "" : up],
+    over !== null && !a.ground && ["สูงจากพื้นดิน", `${n0(over)} ม.`, "ภูเขาหรือที่ราบใต้เครื่อง"],
     has(a.gft) && !a.ground && ["ความสูง GPS", `${n0(a.gft * 0.3048)} ม.`, `${n0(a.gft)} ฟุต`],
     has(a.tas) && ["ในอากาศ (TAS)", kmh(a.tas), `${n0(a.tas)} นอต`],
     has(a.ias) && ["หน้าปัด (IAS)", kmh(a.ias), `${n0(a.ias)} นอต${has(a.mach) ? ` · M ${a.mach.toFixed(2)}` : ""}`],
@@ -55,7 +56,7 @@ export function makeCard({ $, mode, close, more, onRoute }) {
     const by = f.querySelector("a"); by.href = p.page; by.textContent = `${p.exact ? "" : "รุ่นเดียวกัน · "}ภาพ ${p.by}${p.licence ? " · " + p.licence : ""}`;
   }
   $("#sky-card-photo img").onerror = () => { extra.photo = null; photo(); };   // no broken frame
-  function show(a, now, km, old) {   // a: the aircraft or null; now: the mode it is in
+  function show(a, now, km, old, over) {   // a: the aircraft or null; now: the mode it is in
     box.hidden = !a; if (!a) { if (shown) { shown = null; extra = {}; onRoute(null); } return; }
     if (shown !== a) {
       shown = a; extra = {}; onRoute(null);
@@ -68,7 +69,7 @@ export function makeCard({ $, mode, close, more, onRoute }) {
     }
     for (const b of box.querySelectorAll("[data-mode]")) { b.classList.toggle("on", b.dataset.mode === now); b.setAttribute("aria-pressed", String(b.dataset.mode === now)); }
     route(a); $("#sky-card-old").textContent = `ข้อมูลเมื่อ ${Math.round(old)} วินาทีก่อน`;
-    const rows = facts(a, km);
+    const rows = facts(a, km, over);
     while (list.children.length < rows.length) { const d = document.createElement("div"); d.innerHTML = "<dt></dt><dd></dd><dd></dd>"; list.append(d); }
     [...list.children].forEach((d, i) => { d.hidden = !rows[i]; if (rows[i]) rows[i].forEach((t, k) => { d.children[k].textContent = t; }); });
   }

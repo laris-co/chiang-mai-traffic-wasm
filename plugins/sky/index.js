@@ -76,7 +76,7 @@ export default async function sky(host) {
 
   // ---------- the card, the search, the list
   const card = makeCard({ $: (s) => layer.querySelector(s), mode: setHow, close: drop, more: tellMore, onRoute: (r) => air.route(r) });
-  const showCard = () => { const a = mine() ? air.lead : null; card.show(a, how, a ? air.km(a) : 0, a ? air.flight().old : 0); };
+  const showCard = () => { const a = mine() ? air.lead : null; card.show(a, how, a ? air.km(a) : 0, a ? air.flight().old : 0, a && host.ask("ground") ? a.over : null); };
   const finder = makeFinder({ $: (s) => layer.querySelector(s), sky: { planes: air.planes, km: air.km, facts: air.facts, get live() { return okAt !== null; } }, take: (a, inside) => choose(a, inside ? "in" : "map"), host, buttons: page.querySelectorAll("[data-find]") });
   // What the aircraft does not say itself: where it flies (the server knows a list of flights) and what it looks like
   function tellMore(a, fill) {
@@ -90,7 +90,7 @@ export default async function sky(host) {
     $("#sky-note").textContent = okAt === null ? "ยังไม่ได้ข้อมูลเครื่องบิน" : `${all.length} ลำในรัศมี 460 กม. · ${old < 60 ? `ข้อมูลเมื่อ ${Math.round(old)} วินาทีก่อน` : `ข้อมูลขาดไป ${Math.round(old / 60)} นาที`}`;
     rows.forEach((b, i) => { const a = all[i]; b.parentNode.hidden = !a; if (!a) return; b.dataset.id = a.id; b.classList.toggle("on", a === air.lead); b.children[0].textContent = a.call || a.reg || a.id.toUpperCase(); b.children[1].textContent = `${commas(air.km(a))} กม.`; b.children[2].textContent = air.facts(a); });
   }
-  const hint = () => host.hint(host.at() === "seat" ? (hushed ? "" : "ลากเพื่อหันมองรอบห้องนักบิน") : air.lead ? "" : "แตะเครื่องบินลำไหนก็ได้เพื่อดูข้อมูล");
+  const hint = () => host.hint(host.at() === "seat" ? (hushed ? "" : "ลากเพื่อมองรอบห้องนักบิน") : air.lead ? "" : "แตะเครื่องบินลำไหนก็ได้เพื่อดูข้อมูล");
   function refresh() { layer.classList.toggle("seat", host.at() === "seat"); showCard(); hint(); list(); }
   host.every(1000, list); host.every(500, showCard);
   host.listen(window, "keydown", (e) => { if (e.key !== "Escape" || e.defaultPrevented || !mine() || !air.lead) return; if (how === "in") setHow("out"); else if (how !== "map") setHow("map"); else drop(); });   // one step back
@@ -100,7 +100,7 @@ export default async function sky(host) {
   host.step(() => air.step());
   host.draw((now) => {
     const at = host.at(), own = mine(); air.draw(at === "seat" ? "seat" : own ? "sky" : "");
-    if (at === "seat" && air.lead) { cockpit.show(camera, { ...air.flight(), fps: 0 }, now); host.over(cockpit.scene, cockpit.eye); }
+    if (at === "seat" && air.lead) { cockpit.show(camera, { ...air.flight(), over: host.ask("ground") ? air.lead.over : null }, now); host.over(cockpit.scene, cockpit.eye); }
     if (now - coverAt > 100) { coverAt = now; const box = $("#sky-card"); host.cover(!own || box.hidden || at === "seat" ? 0 : Math.max(0, stage.getBoundingClientRect().bottom - box.getBoundingClientRect().top) / 2 - 20); }
   });
 
