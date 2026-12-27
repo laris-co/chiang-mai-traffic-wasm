@@ -109,13 +109,13 @@ const breath = () => new Promise((go) => setTimeout(go, 0));
 
 // url(name): the address of a file of this folder; file(name): what is in terrain.json, if the host has a way of its own to get it. phone: a
 // quarter of the points and of the picture. alive(): false when nobody wants it any more. canvas: the one it is drawn on; with it the
-// unpacked picture need not stay in memory.
+// unpacked picture need not stay in memory. watch(answer, words): the host counts what is on its way.
 // Gives { mesh, heightAt(x, z), dim(on), lift(camera, target), ready, about }. The mesh is there at once, in a plain colour; ready is a
 // promise that ends when its picture lies on it (true, or false when there is none). dim(true) is for the view from far up. about: terrain.json
-export async function makeTerrain({ url, file = (name) => get(url(name)).then((r) => r.json()), phone = false, alive = () => true, canvas = null }) {
+export async function makeTerrain({ url, file = (name) => get(url(name)).then((r) => r.json()), phone = false, alive = () => true, canvas = null, watch = (r) => r }) {
   const about = await file("terrain.json"), from = (name) => { const a = String(url(name)); return `${a}${a.includes("?") ? "&" : "?"}v=${about.sums[name]}`; };   // the sums of the files: after an update nobody gets the heights of one build with the picture of another
-  const fetched = () => get(from(phone ? "ground-small.jpg" : "ground.jpg")).then((r) => r.blob()).then((b) => createImageBitmap(b, { premultiplyAlpha: "none", colorSpaceConversion: "none" }));   // unpacked beside the page's own work, which an <img> is not
-  const first = fetched().catch((e) => { console.warn("the picture of the ground:", e); return null; }), bytes = await get(from("terrain.bin.gz")).then(unpacked);
+  const fetched = () => get(from(phone ? "ground-small.jpg" : "ground.jpg")).then((r) => watch(r, "กำลังปูภาพดาวเทียม").blob()).then((b) => createImageBitmap(b, { premultiplyAlpha: "none", colorSpaceConversion: "none" }));   // unpacked beside the page's own work, which an <img> is not
+  const first = fetched().catch((e) => { console.warn("the picture of the ground:", e); return null; }), bytes = await get(from("terrain.bin.gz")).then((r) => unpacked(watch(r, "กำลังก่อภูเขา")));
   const every = phone ? 2 : 1, g = await makeGround(about, readHeights(about, bytes), every, breath), geometry = new BufferGeometry(), { inner, heightAt } = g, all = g.index.length;
   geometry.setAttribute("position", new BufferAttribute(g.positions, 3)); geometry.setAttribute("normal", new BufferAttribute(g.normals, 3)); geometry.setAttribute("uv", new BufferAttribute(g.uvs, 2)); geometry.setIndex(new BufferAttribute(g.index, 1));
   // Until the picture comes, one pixel takes its place, with the same settings: then nothing has to be compiled again. They must be the same. With

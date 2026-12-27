@@ -40,7 +40,7 @@ export default function solar(host) {
   hour.oninput = () => show(midnight(t) + hour.value * 6e4);
 
   // ---------- the calculator: fetched once, when somebody wants it
-  const bring = () => (wait ??= Promise.all([host.file("sky.json"), host.file("sky.box", "arrayBuffer"), host.file("stars.bin", "arrayBuffer"), host.file("names.json")]).then(([about, box, list, said]) => { stars = readStars(list); words = readNames(said, stars); return openSky(about, new Uint8Array(box)); }).then((s) => {
+  const bring = () => (wait ??= Promise.all([host.file("sky.json"), host.file("sky.box", "arrayBuffer", "กำลังแขวนดาว"), host.file("stars.bin", "arrayBuffer"), host.file("names.json")]).then(([about, box, list, said]) => { stars = readStars(list); words = readNames(said, stars); return openSky(about, new Uint8Array(box)); }).then((s) => {
     if (!host.alive()) return; sky = s; $(".solar-made").textContent = `ตัวคำนวณ ${s.about.name} ${s.about.version} · โปรแกรม WebAssembly ปิดซอร์ส ${Math.round(s.size / 1024)} kB · ทำได้แค่คำนวณ เรียกใช้อะไรนอกตัวเองไม่ได้ · ข้อมูลวงโคจร VSOP87 และ ELP 2000-82B จาก IMCCE หอดูดาวปารีส · ดาวฤกษ์และชื่อกลุ่มดาวจาก Wikidata · เส้นกลุ่มดาวจาก d3-celestial`; paint(true);
   }).catch((e) => { wait = null; wrong = String(e.message || e); console.error("solar", e); paint(true); }));
 

@@ -109,6 +109,8 @@ docs/           the finished page, plain files
   order. There is no `sin`, `cos` or `hypot`, whose last digit differs from one maths library to the next.
 - **The page draws only what is in the picture.** Vehicles that are near have a full shape, those far away are two or three
   boxes, and the buildings come in square by square, from the old city outwards.
+- **One sees what is on its way.** Light runs through a pill over the map while something large comes, counted byte by byte (`web/loading.js`); plugins
+  use it too, for their models and for long calculations.
 - **Streets first.** The traffic starts as soon as `city.json` is in. `buildings.bin`, three quarters of the download, is
   fetched after it, and the houses appear when it arrives. Without that file the streets and the traffic still work.
 

@@ -21,7 +21,7 @@ export default async function sun(host) {
     <section><p class="sun-now"><b></b><span></span></p><input class="sun-hour" type="range" step="1" aria-label="เวลา"><p class="sun-ends" aria-hidden="true"><i></i><i></i></p>
       <div class="sun-day"><label>วันที่ <input type="date" min="1951-01-01" max="2049-12-31"></label><button data-play>เล่น</button><button data-now>ตอนนี้</button></div></section>
     <section><h2>แสดงบนแผนที่</h2><div class="seg" role="group" aria-label="แสดงบนแผนที่"><button data-mode="shade">เงา</button><button data-mode="day">แดดทั้งวัน</button><button data-mode="year">แดดทั้งปี</button></div>
-      <div class="sun-key" hidden><i></i><p><span>น้อย</span><span class="sun-top"></span></p></div><progress max="1" value="0" hidden></progress><p class="note sun-say"></p></section>
+      <div class="sun-key" hidden><i></i><p><span>น้อย</span><span class="sun-top"></span></p></div><p class="note sun-say"></p></section>
     <section><h2>แรงแดดตอนนั้น</h2><dl class="sun-power"><div><dt>บนพื้นราบกลางแจ้ง</dt><dd data-p="flat"></dd></div><div><dt>ถ้าไม่มีเมฆเลย</dt><dd data-p="clear"></dd></div><div><dt>เป็นแดดตรง ที่เหลือมาจากทั้งฟ้า</dt><dd data-p="part"></dd></div></dl></section>
     <section><h2>แดดแต่ละเดือน</h2><svg class="sun-months" viewBox="0 0 240 84" role="img" aria-label="แดดเฉลี่ยต่อวันในแต่ละเดือน หน่วยกิโลวัตต์ชั่วโมงต่อตารางเมตร">${monthly.map((v, m) => `<g data-month="${m}"><rect class="clear" x="${m * 20 + 2}" width="16" y="${(70 - cloudless[m] * 9).toFixed(1)}" height="${(cloudless[m] * 9).toFixed(1)}" rx="2"/><rect class="real" x="${m * 20 + 2}" width="16" y="${(70 - v * 9).toFixed(1)}" height="${(v * 9).toFixed(1)}" rx="2"/><text x="${m * 20 + 10}" y="81">${MONTHS[m].replaceAll(".", "")}</text></g>`).join("")}</svg>
       <p class="note">${MONTHS[best]} ได้มากที่สุด ${n1(monthly[best])} kWh/ตร.ม. ต่อวัน ${MONTHS[least]} น้อยที่สุด ${n1(monthly[least])} ทั้งที่ดวงอาทิตย์อยู่สูงกว่า เพราะเมฆฝน แท่งจางคือถ้าไม่มีเมฆเลย</p></section>
@@ -45,15 +45,15 @@ export default async function sun(host) {
   }
 
   // ---------- the worker: made when somebody first looks
-  let helper = null, ids = 0, making = null, wrong = ""; const waiting = new Map(), say = (text) => { $(".sun-say").textContent = text; }, bar = $("progress");
-  const ask = (what, data = {}, give = []) => new Promise((ok, no) => { const id = ++ids; waiting.set(id, { ok, no }); helper.postMessage({ id, what, ...data }, give); });
+  let helper = null, ids = 0, making = null, wrong = ""; const waiting = new Map(), say = (text) => { $(".sun-say").textContent = text; };
+  const ask = (what, data = {}, give = [], part) => new Promise((ok, no) => { const id = ++ids; waiting.set(id, { ok, no, part }); helper.postMessage({ id, what, ...data }, give); });
   const houses = () => new Promise((ok) => { const look = () => (map.houses ? ok(map.houses) : host.alive() && host.later(250, look)); look(); });
   const bring = () => (making ??= (async () => {
-    say("กำลังวางความสูงของเมืองลงตาราง…"); const [bytes, h] = await Promise.all([host.file("engine.wasm", "arrayBuffer"), houses()]); if (!host.alive()) return;
+    const task = host.busy("กำลังวัดความสูงของตึก"); try { const [bytes, h] = await Promise.all([host.file("engine.wasm", "arrayBuffer"), houses()]); if (!host.alive()) return;
     const address = URL.createObjectURL(new Blob([`(${work})(self, ${wasmShade})`], { type: "text/javascript" })); helper = new Worker(address); URL.revokeObjectURL(address);
-    helper.onmessage = ({ data: m }) => { const w = waiting.get(m.id); if (!w) return; if (m.done !== undefined) { bar.value = m.done; return; } waiting.delete(m.id); if (m.wrong) w.no(new Error(m.wrong)); else w.ok(m); }; helper.onerror = (e) => { for (const w of waiting.values()) w.no(new Error(e.message)); waiting.clear(); };
+    helper.onmessage = ({ data: m }) => { const w = waiting.get(m.id); if (!w) return; if (m.done !== undefined) return w.part?.(m.done); waiting.delete(m.id); if (m.wrong) w.no(new Error(m.wrong)); else w.ok(m); }; helper.onerror = (e) => { for (const w of waiting.values()) w.no(new Error(e.message)); waiting.clear(); };
     const ground = host.ask("ground"), N = 181, step = 500, land = ground ? { x0: -45000, z0: -45000, step, n: N, h: Float32Array.from({ length: N * N }, (_, k) => ground.heightAt((k % N) * step - 45000, Math.floor(k / N) * step - 45000)) } : null;   // the mountains, for their shadow
-    const trees = Float32Array.from(map.city.trees.flatMap(([x, z]) => [x, z, 4.6, 11])), r = await ask("make", { wasm: bytes, cols, rows, cell, X0, Z0, land, trees, start: h.start, xz: h.xz, height: h.height }); say(""); return r;
+    const trees = Float32Array.from(map.city.trees.flatMap(([x, z]) => [x, z, 4.6, 11])), r = await ask("make", { wasm: bytes, cols, rows, cell, X0, Z0, land, trees, start: h.start, xz: h.xz, height: h.height }); return r; } finally { task.done(); }
   })().catch((e) => { wrong = String(e.message || e); making = null; say("คำนวณเงาไม่ได้: " + wrong); throw e; }));
 
   // ---------- what lies on the map: one picture for the shade, one for the light of a day or a year
@@ -73,14 +73,14 @@ export default async function sun(host) {
   }
   const light = (s) => { const a = (s.az * Math.PI) / 180, h = (Math.max(4, s.alt) * Math.PI) / 180; host.range({ sun: [Math.sin(a) * Math.cos(h), Math.sin(h), -Math.cos(a) * Math.cos(h), 0.9 + 1.1 * Math.min(1, s.alt / 25)] }); };   // the walls are lit from there too
   async function heat() {   // the light of the day, or of the year
-    const kind = mode, key = kind + (kind === "day" ? date : ""); if (kind === "shade") return; if (heat.key === key) { show(); return tell(); } heat.want = key; if (heat.busy) return; heat.busy = true;
+    const kind = mode, key = kind + (kind === "day" ? date : ""); if (kind === "shade") return; if (heat.key === key) { show(); return tell(); } heat.want = key; if (heat.busy) return; heat.busy = true; let task = null;
     try {
       await bring(); while (heat.want && host.alive()) {
-        const at = heat.want; heat.want = null; const year = at === "year", all = year ? yearOf(nasa, new Date(t).getUTCFullYear()) : [dayOf(nasa, date)], steps = all.flatMap((d) => d.steps), sky = all.reduce((s, d) => s + d.sky, 0); bar.hidden = false; bar.value = 0; say(year ? "กำลังรวมแดดของทั้งปี ทุกช่องของเมือง…" : "กำลังรวมแดดของทั้งวัน…");
-        const t0 = performance.now(), r = await ask("energy", { steps, sky, ramp }); if (!host.alive()) return; if (heat.want) continue;
+        const at = heat.want; heat.want = null; const year = at === "year", all = year ? yearOf(nasa, new Date(t).getUTCFullYear()) : [dayOf(nasa, date)], steps = all.flatMap((d) => d.steps), sky = all.reduce((s, d) => s + d.sky, 0); task = host.busy(year ? "กำลังรวมแดดทั้งปี" : "กำลังรวมแดดทั้งวัน"); say("");
+        const t0 = performance.now(), r = await ask("energy", { steps, sky, ramp }, [], (p) => task.part(p, `${n1((steps.length * cols * rows) / 1e9)} พันล้านช่อง`)); task.done(); if (!host.alive()) return; if (heat.want) continue;
         warm ??= sheet(THREE.RGBAFormat, 0xffffff, 0.8, "map"); warm.x.colorSpace = THREE.SRGBColorSpace; warm.x.image = { data: new Uint8Array(r.buffer), width: cols, height: rows }; warm.x.needsUpdate = true; heat.key = at; heat.got = { ...r, roofs: new Float32Array(r.roofs), year, ms: performance.now() - t0, steps: steps.length }; show(); tell();
       }
-    } catch (e) { say("คำนวณไม่ได้: " + (e.message || e)); } finally { heat.busy = false; bar.hidden = true; }
+    } catch (e) { say("คำนวณไม่ได้: " + (e.message || e)); } finally { heat.busy = false; task?.done(); }
   }
   function tell() { const g = heat.got; if (!g) return; const k = 1000, per = g.year ? "ต่อปี" : "ต่อวัน"; $(".sun-top").textContent = `${g.year ? n0(g.open / k) : n1(g.open / k)} kWh/ตร.ม. ${per}`; say(`หลังคาในแผนที่รวม ${n1(g.area / 1e6)} ตร.กม. ได้แดดเฉลี่ย ${g.year ? n0(g.roof / k) : n2(g.roof / k)} kWh/ตร.ม. ${per} คือ ${Math.round((100 * g.roof) / g.open)}% ของที่โล่ง · คำนวณ ${n1((g.steps * cols * rows) / 1e9)} พันล้านช่องใน ${n1(g.ms / k)} วินาที`); }
   function show() {
@@ -94,14 +94,14 @@ export default async function sun(host) {
   // ---------- one place: what stands there and what it gets
   layer.innerHTML = '<div id="sun-card" hidden role="region" aria-label="แดดของจุดที่แตะ"><button class="sun-close" aria-label="ปิด"><i data-icon="x"></i></button><b></b><p class="sun-what"></p><dl></dl><svg class="sun-bars" viewBox="0 0 240 58" aria-hidden="true"></svg><p class="sun-cell"></p></div>'; host.fill(layer, { x: X }); const card = layer.querySelector("#sun-card"); let spot = null;
   const pin = new THREE.Mesh(new THREE.RingGeometry(5, 8, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2b7de9, side: THREE.DoubleSide, depthTest: false, fog: false })); pin.renderOrder = 5; pin.visible = false; host.group.add(pin);
-  const close = () => { spot = null; card.hidden = true; pin.visible = false; hint(); }; card.querySelector(".sun-close").onclick = close;
+  const close = () => { spot = null; card.hidden = true; pin.visible = false; host.cover(0); hint(); }; card.querySelector(".sun-close").onclick = close;
   async function look(x, z, ray) {
     await bring(); const today = dayOf(nasa, date), year = yearOf(nasa, new Date(t).getUTCFullYear()), r = await ask("spot", { x, z, ray, days: [today, ...year] }); if (!host.alive() || !on()) return; if (r.outside) return close();
     const [d, ...m] = r.days, open = year.map((y) => y.sky + y.steps.reduce((a, b) => a + b[2], 0)), all = m.reduce((a, b) => a + b.wh, 0), full = open.reduce((a, b) => a + b), roof = r.high > 2; spot = { x: r.x, z: r.z }; pin.position.set(r.x, r.high + 0.6, r.z); pin.visible = true;
     card.hidden = false; card.children[1].textContent = roof ? `หลังคา สูง ${n1(r.high)} ม.` : "พื้น"; card.querySelector(".sun-what").textContent = `ได้แดด ${Math.round((100 * all) / full)}% ของที่โล่งตลอดปี`;
     card.querySelector("dl").innerHTML = `<div><dt>แดดตรงวันนั้น</dt><dd>${Math.floor(d.min / 60)} ชม. ${Math.round(d.min % 60)} น.</dd></div><div><dt>วันนั้น kWh/ตร.ม.</dt><dd>${n2(d.wh / 1000)}</dd></div><div><dt>ทั้งปี kWh/ตร.ม.</dt><dd>${n0(all / 1000)}</dd></div>`;
     const top = Math.max(...open.map((v, i) => v / year[i].flat)) && Math.max(...monthly); card.querySelector(".sun-bars").innerHTML = m.map((v, i) => { const share = v.wh / open[i], h = monthly[i] * share * (44 / top), f = monthly[i] * (44 / top); return `<rect class="clear" x="${i * 20 + 2}" width="16" y="${(46 - f).toFixed(1)}" height="${f.toFixed(1)}" rx="2"/><rect class="real${i === monthOf(t) ? " on" : ""}" x="${i * 20 + 2}" width="16" y="${(46 - h).toFixed(1)}" height="${h.toFixed(1)}" rx="2"/><text x="${i * 20 + 10}" y="56">${MONTHS[i].replaceAll(".", "")}</text>`; }).join("");
-    card.querySelector(".sun-cell").textContent = roof ? `แผงโซลาร์ 1 kWp วางราบตรงนี้ ผลิตได้ราว ${n0((all / 1000) * YIELD)} หน่วยต่อปี (ประมาณ)` : ""; hint();
+    card.querySelector(".sun-cell").textContent = roof ? `แผงโซลาร์ 1 kWp วางราบตรงนี้ ผลิตได้ราว ${n0((all / 1000) * YIELD)} หน่วยต่อปี (ประมาณ)` : ""; hint(); host.cover(card.offsetHeight / 2);   // the picture moves up, so that the place is not under the card
   }
   const beam = new THREE.Raycaster(), at = new THREE.Vector2();
   host.pick((x, y, click) => { if (!on() || !click) return false; const r = canvas.getBoundingClientRect(); beam.setFromCamera(at.set(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), camera); if (beam.ray.direction.y > -0.02) return false; look(0, 0, [...beam.ray.origin.toArray(), ...beam.ray.direction.toArray()]).catch(() => {}); return true; });

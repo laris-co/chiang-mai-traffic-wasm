@@ -50,7 +50,7 @@ export function makeCockpit({ engine, hud, file, alive }) {
     }
   }
   use(mockUp(), true);
-  import("three/addons/loaders/GLTFLoader.js").then(({ GLTFLoader }) => new GLTFLoader().loadAsync(file)).then((g) => { if (!alive()) return; use(g.scene, false); panel = makePanel(g.scene); }, (e) => console.warn("cockpit.glb: " + (e.message || e)));
+  Promise.all([import("three/addons/loaders/GLTFLoader.js"), file()]).then(([{ GLTFLoader }, b]) => new GLTFLoader().parseAsync(b, "")).then((g) => { if (!alive()) return; use(g.scene, false); panel = makePanel(g.scene); }, (e) => console.warn("cockpit.glb: " + (e.message || e)));
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), LOOK = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, "YXZ"), BACK = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
   let yaw = 0, pitch = 0, at = -1e9;
   const text = (x, s, px, py, size, color = "#e8f1f3", align = "left") => { x.font = `600 ${size}px "IBM Plex Sans Thai", sans-serif`; x.fillStyle = color; x.textAlign = align; x.fillText(s, px, py); };

@@ -72,7 +72,7 @@ export default async function sky(host) {
   // in the cockpit: made when somebody first sits down
   let cockpit = null, hud = null, hushed = 0;
   host.view({ id: "seat", hidden: true, under: "radar",
-    enter() { hud ||= makeHud($("#sky-glass"), engine); cockpit ||= makeCockpit({ engine, hud, file: host.url("cockpit.glb"), alive: host.alive }); cockpit.ahead(); host.range(SEAT); camera.fov = 62; camera.updateProjectionMatrix(); hurry(true); hushed = 0; host.later(6000, () => { hushed = 1; hint(); }); },
+    enter() { hud ||= makeHud($("#sky-glass"), engine); cockpit ||= makeCockpit({ engine, hud, file: () => host.file("cockpit.glb", "arrayBuffer", "กำลังเปิดห้องนักบิน"), alive: host.alive }); cockpit.ahead(); host.range(SEAT); camera.fov = 62; camera.updateProjectionMatrix(); hurry(true); hushed = 0; host.later(6000, () => { hushed = 1; hint(); }); },
     leave(to) {
       camera.fov = 40; camera.updateProjectionMatrix(); hud.clear(); hurry(false);
       if (air.lead) { controls.target.fromArray(engine.POS, air.lead.slot * 3); camera.position.y += 60; }   // out of the seat: look at the aircraft again
