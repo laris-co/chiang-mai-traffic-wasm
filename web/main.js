@@ -83,7 +83,7 @@ controls.maxPolarAngle = Math.PI * 0.47; controls.screenSpacePanning = false;   
 controls.minDistance = 40; controls.maxDistance = 4000 * K;
 scene.add(new THREE.HemisphereLight(0xffffff, 0xb9c6ba, 1.25));
 const sun = new THREE.DirectionalLight(0xfff3dc, 1.7);
-sun.position.set(-900, 1500, 800); scene.add(sun);
+const NOON = [-900, 1500, 800]; sun.position.set(...NOON); scene.add(sun);
 
 // Everything flat (ground, parks, water, roads) lies at height 0 and is painted in this order, without a depth test: no flicker
 const painted = (g, color, order) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, depthWrite: false, depthTest: false })); m.renderOrder = order - 10; scene.add(m); return m; };
@@ -135,7 +135,7 @@ function tidy(now, far) {   // the gate names never cover each other, nor a labe
   tidyAt = now; oldCity.visible = far > 7000 && far < 60000;
   const kept = [], half = [labels.domElement.clientWidth / 2, labels.domElement.clientHeight / 2], first = [...host.keeps];
   for (const o of [...first, ...gates]) {
-    const mine = !first.includes(o); if (mine) o.visible = far <= 7000;
+    const mine = !first.includes(o); if (mine) o.visible = far <= 7000 && (host.still || Math.hypot(controls.target.x, controls.target.z) < 2600);
     if (!o.visible) continue;
     P3.copy(o.position).project(camera);
     const w = o.element.offsetWidth || 90, h = o.element.offsetHeight || 24, x = P3.x * half[0], y = -P3.y * half[1] + (0.5 - o.center.y) * h;
@@ -158,7 +158,7 @@ let asked = null, reached = "";
 function reach(far) {
   if (!asked?.max && far > 4100 * K && reached !== "") { /* still far out: keep what there was */ return; }
   const r = asked || {}, now = JSON.stringify(r); if (now === reached) return; reached = asked ? now : "";
-  camera.far = r.far || 14000 * K; camera.updateProjectionMatrix(); scene.fog.near = r.fog?.[0] || 3200 * K; scene.fog.far = r.fog?.[1] || 9000 * K; scene.fog.color.set(r.haze ?? SKY); scene.background.set(r.haze ?? SKY); controls.maxDistance = r.max || 4000 * K; controls.maxTargetRadius = r.max ? 480000 : 40000;
+  camera.far = r.far || 14000 * K; camera.updateProjectionMatrix(); scene.fog.near = r.fog?.[0] || 3200 * K; scene.fog.far = r.fog?.[1] || 9000 * K; scene.fog.color.set(r.haze ?? SKY); scene.background.set(r.haze ?? SKY); sun.position.set(...(r.sun || NOON)); sun.intensity = r.sun?.[3] ?? 1.7; controls.maxDistance = r.max || 4000 * K; controls.maxTargetRadius = r.max ? 480000 : 40000;
 }
 // Something in front of the map covers its lower part (a card, say). The picture moves up by half of that, and what the camera
 // looks at stays in the middle of what is free. lift: by how many points
@@ -169,7 +169,10 @@ function makeRoom(real) {
 }
 
 // ---------- the plugins
+let tinted = null;
 const map = {
+  get houses() { return houses; },   // { n, start, xz, height, flag } once they are here (buildings.js), else null
+  tint(fn) { tinted = fn; town?.tint(fn); return () => { if (tinted === fn) { tinted = null; town?.tint(null); } }; },   // fn(i, colour) may change the colour of house i
   city, box: city.box, K, CX, CZ, ground: around, strip,
   xz: (lat, lon) => [(lon - city.origin[1]) * 111320 * Math.cos((city.origin[0] * Math.PI) / 180), (city.origin[0] - lat) * 110640],
   latLon: (x, z) => [city.origin[0] - z / 110640, city.origin[1] + x / (111320 * Math.cos((city.origin[0] * Math.PI) / 180))],
@@ -276,7 +279,7 @@ function frame(now) {
   camera.updateMatrixWorld();
   host.draw(now);                                // then what is drawn is put in its place, for this camera
   if (town) { if (town.more(5) === 0 && !frame.done) frame.done = now; }   // square by square, from the old city outwards
-  else if (houses) { town = makeBuildings(houses, scene, { split: gpu === "webgpu", covered }); $("#n-houses").textContent = houses.n.toLocaleString("en-US"); $("#houses-load").remove(); }
+  else if (houses) { town = makeBuildings(houses, scene, { split: gpu === "webgpu", covered }); if (tinted) town.tint(tinted); $("#n-houses").textContent = houses.n.toLocaleString("en-US"); $("#houses-load").remove(); }
   host.drawn(() => draw(scene, camera)); for (const [s, c, by] of second.splice(0)) host.drawn(() => over(s, c), by);
   labels.render(scene, camera); tidy(now, asked?.max ? camera.position.length() : far);
   cost += (performance.now() - f0 - cost) * 0.05;

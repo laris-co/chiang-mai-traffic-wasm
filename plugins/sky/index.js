@@ -102,7 +102,7 @@ export default async function sky(host) {
   const late = () => okAt === null || performance.now() - okAt > 90000;   // the source is silent: what one sees is worked out from the last reports
   const hint = () => host.hint(lost || (host.at() === "seat" ? (hushed ? "" : matchMedia("(hover: none)").matches ? "ลากเพื่อมองรอบ แตะ ✕ เพื่อออก" : "ลากเพื่อมองรอบห้องนักบิน กด Esc เพื่อออก") : air.lead || !air.planes.size ? "" : "แตะเครื่องบินลำไหนก็ได้เพื่อดูข้อมูล"));
   function refresh() { layer.classList.toggle("seat", host.at() === "seat"); showCard(); hint(); list(); }
-  host.every(1000, list); host.every(500, showCard);
+  host.every(1000, () => { air.park(); list(); }); host.every(500, showCard);
   host.listen(window, "keydown", (e) => { if (e.key !== "Escape" || e.defaultPrevented || $("#sky-find").open || !mine() || !air.lead) return; if (how !== "in" && how !== "map") setHow("map"); else out(); });   // one step back
 
   // ---------- every frame
@@ -135,7 +135,7 @@ export default async function sky(host) {
   }
   ask();
   host.give("radar", () => air.high);   // is this the view from far up? The ground may then step back
-  host.give("aircraft", { planes: air.planes, position: (a) => engine.POS.subarray(a.slot * 3, a.slot * 3 + 3), pick: (a) => choose(a), rests: air.rests });
+  host.give("aircraft", { planes: air.planes, position: (a) => engine.POS.subarray(a.slot * 3, a.slot * 3 + 3), pick: (a) => choose(a), rests: air.rests, wake });
   Object.assign(host.expose, { engine, air, finder, card, choose, setHow, planes: air.planes });
   Object.defineProperties(host.expose, Object.getOwnPropertyDescriptors({ get how() { return how; }, get lead() { return air.lead; }, get cockpit() { return cockpit; }, get live() { return okAt !== null; } }));
   return () => { air.end(); host.range(null); host.cover(0); camera.fov = 40; camera.updateProjectionMatrix(); if ($("#sky-find").open) finder.close(); };

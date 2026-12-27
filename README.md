@@ -21,14 +21,18 @@ result, bit for bit.
 - Press **⌘K** (Ctrl K) to find a flight: call sign or flight number, city, airline, type or registration, in Thai or English, even with
   the wrong keyboard layout on. Enter shows it, Shift Enter sits down in its cockpit.
 - Press "สนามบิน" for **Chiang Mai airport** in detail: runway, taxiways, stands and lights after the official charts, the terminal
-  and the towers, and who lands, stands and has just left. Behind the runway stands the real Doi Suthep.
+  and the towers, who lands, who has just left, and who stands at which gate (that is a guess: receivers do not see behind the terminal). Behind the runway stands the real Doi Suthep.
 - Press "ดาวเทียม" for the **real ground**: mountains and a satellite picture as far as 460 km, also under the radar and outside the
   cockpit. It can lie under the streets too.
+- Press "แดดและเงา" for **sun and shade**: the shadow of every building and of the mountains at any time of any day, and how much light every roof
+  and every street gets in a day or in a year, with ten years of sunlight measured by NASA's satellites. Tap a roof for its hours of sun, its
+  kilowatt hours month by month and what a solar panel would make there.
 - Press "ระบบสุริยะ" and look up: **the sky over Chiang Mai**, above the real city and the real Doi Suthep, with the names of the stars,
   the constellations and the planets in Thai, now, tonight or on any day from 1900 to 2100. Drag the slider and the day passes, from
   dawn to the stars. Tap a planet twice to fly there and see the **solar system** from outside; from the Earth one comes down again.
 - Switch each of these off on the page "ปลั๊กอิน".
-- Choose 2,000, 10,000 or 30,000 vehicles, and let time run 1, 3 or 8 times as fast.
+- The number of vehicles goes **by the clock of Chiang Mai**: a thousand at three in the morning, seventeen thousand on a Friday evening, thirty
+  thousand before a feast. Drag the hour, choose a kind of day, or choose 2,000, 10,000 or 30,000. Let time run 1, 3 or 8 times as fast.
 - Press the fps button for the details: frames a second, the time of the script and of the engine in one frame, a switch
   between WASM and JS, and one between WebGL and WebGPU where the browser has it.
 
@@ -37,7 +41,7 @@ The same choices work in the address:
 | Address | What it does |
 |---|---|
 | `#sky` | opens that page |
-| `?plugins=traffic,sky` | only these plugins, for this visit: `traffic`, `sky`, `airport`, `satellite`, `solar` |
+| `?plugins=traffic,sky` | only these plugins, for this visit: `traffic`, `sky`, `airport`, `satellite`, `sun`, `solar` |
 | `?photo=city` | the satellite picture under the streets as well |
 | `?cars=30000` | how many vehicles, 1 to 30,000 |
 | `?engine=js` | the JavaScript engine instead of WebAssembly |
@@ -55,6 +59,8 @@ The same choices work in the address:
 | **Looked up** | Origin and destination, by the call sign, in the standing data of Virtual Radar Server, a list kept by volunteers that can be out of date; the photo, by the registration, on Wikimedia Commons. |
 | **Estimated** | The heights of the buildings. Most (107,838) are read from Google's Open Buildings 2.5D Temporal set, which estimates them from satellite pictures of 2023; 1,210 come with the outline or its number of floors; 8,241 have none and are drawn 4.5 m high. |
 | **Drawn by hand** | What the airport's buildings look like, after photographs; the grass; the colours of the sky and of the planets, which are also drawn larger than life until one is near, like the Sun and the Moon. |
+| **Real, a mean of ten years** | How strong the sunlight is in each hour of each month, from NASA POWER (2016 to 2025): one figure for the whole city. The place of the Sun is worked out, within 0.01° of JPL. The shadows follow from it, from the heights of the buildings (mostly estimated, see below) and from the mountains; roofs count as flat, and only the trees of OpenStreetMap are there. |
+| **Estimated** | How full the streets are at each hour. Nobody publishes counts for Chiang Mai; `plugins/traffic/hours.js` works it out from how much longer trips take there at that hour, as TomTom measured it in 2025. The days of a feast have the figures of the busiest day of that year, public holidays those of a Saturday. |
 | **Made up** | Every vehicle, its colour, its trip and its speed, and how many there are of each kind. This is not the traffic of Chiang Mai, and it cannot tell you where the city is congested. |
 
 Gold buildings are temples and other places of worship. Vehicles are drawn larger than life so that they can be seen. They
@@ -79,9 +85,11 @@ web/            the map: streets, water, buildings, camera, the panel with its p
 plugins/        everything that moves. One folder each, with its own page, views, engine and server part
   traffic/      30,000 made-up vehicles     world.js  road graph, fleet     engine.ts → engine.wasm   ┐ the same program,
                                             pack.js   all of it as numbers  engine.js                 ┘ bit for bit
+                                            hours.js  how many at which hour
   sky/          the live aircraft           aircraft.js  cockpit.js  hud.js  card.js  find.js  engine.ts / engine.js  server.ts
   airport/      Chiang Mai airport          ground.js  lights.js  buildings.js  terminal.js  airport.json
   satellite/    the real ground             terrain.js  terrain.bin.gz  ground.jpg
+  sun/          sun and shade               sun.js  work.js (a worker)  engine.ts → engine.wasm, engine.js  nasa.json
   solar/        Sun, Moon, planets, stars   here.js  scene.js  engine.js, which opens sky.box, a calculator that is not open source
 tools/          the map files from open data, and the web server
 docs/           the finished page, plain files
@@ -103,6 +111,10 @@ docs/           the finished page, plain files
   boxes, and the buildings come in square by square, from the old city outwards.
 - **Streets first.** The traffic starts as soon as `city.json` is in. `buildings.bin`, three quarters of the download, is
   fetched after it, and the houses appear when it arrives. Without that file the streets and the traffic still work.
+
+- **The shadow of a whole city in ten milliseconds.** `plugins/sun/engine.ts`, 915 bytes of WebAssembly, walks over a map of heights with 13 million
+  cells of 3 m, away from the Sun, and remembers for each line how high the shadow still stands. Each cell is looked at once, however long the
+  shadows are. A year of sunlight on every cell takes some ten seconds, in a worker beside the page.
 
 ## The live sky
 
@@ -181,12 +193,14 @@ the origin `LAT, LON` in `make-city.py` and `make-buildings.py`, the tile list i
 `plugins/traffic/world.js`.
 
 The other data have a script of their own in `tools/`, which says where they come from: `make-region.py` (borders, rivers, towns),
-`make-airport.py`, `make-satellite.py` and `make-terrain.py` (the picture and the mountains), `make-stars.py`.
+`make-sun.py` (the sunlight), `make-airport.py`, `make-satellite.py` and `make-terrain.py` (the picture and the mountains), `make-stars.py`.
 
 ## Licences
 
 - **Code:** MIT, see [LICENSE](LICENSE). One file is not open source: `plugins/solar/sky.box`, the calculator of the solar system.
 - **The ground:** Copernicus elevation model and Sentinel-2, free with credit.
+- **Sunlight:** NASA POWER, free with credit.
+- **The hours of the traffic:** `plugins/traffic/hours.json`, © TomTom, for non-commercial use only. Without that file everything else works.
 - **Map data** (`city.json` and `buildings.bin`): Open Database License 1.0. © OpenStreetMap contributors, Overture Maps
   Foundation, Google Open Buildings. Keep the credit when you use the data, the page or a picture of it.
 - **Libraries and font:** three.js (MIT), Lucide (ISC), IBM Plex Sans Thai (SIL Open Font License).

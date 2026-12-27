@@ -114,7 +114,7 @@ footer p { font-size: 14px; color: var(--grey); }
 @media (max-width: 620px), (max-aspect-ratio: 1/1) {   /* a phone held upright: the map above, the panel below it */
   #app { grid-template-columns: minmax(0, 1fr); grid-template-rows: 60dvh minmax(0, 1fr); grid-template-areas: "stage" "panel"; }
   #panel { border-right: 0; border-top: 1px solid var(--rule); }
-  #pages { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(66px, 1fr); overflow-x: auto; scrollbar-width: none; }   /* one row that can be pushed aside */
+  #pages { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(66px, auto); overflow-x: auto; scrollbar-width: none; } #pages button { white-space: nowrap; }   /* one row that can be pushed aside */
   #perf { left: 10px; width: auto; }
 }
 @media (max-width: 480px) { #views { max-width: calc(100% - 72px); } #views svg.lucide, #fps svg.lucide { display: none; } #views button, #fps { padding: 0 9px; } #views button { font-size: 14px; } }

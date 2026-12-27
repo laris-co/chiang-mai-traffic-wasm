@@ -40,6 +40,14 @@ from OpenStreetMap, © OpenStreetMap contributors, ODbL 1.0, state of 27 Decembe
 which have scheduled flights come from OurAirports (public domain); names and heights were compared with Wikidata (CC0).
 `tools/make-region.py` is the full description of it.
 
+## The hours of the traffic: TomTom
+
+`plugins/traffic/hours.json` holds figures of the [TomTom Traffic Index](https://www.tomtom.com/traffic-index/city/chiang-mai/) 2025 for Chiang Mai, © TomTom
+International BV: how much longer a trip takes at each hour of the week, and on 3 November 2025. TomTom allows the use of its index for
+non-commercial purposes with a clear reference to TomTom International BV as the main source; anything commercial needs a written agreement
+with TomTom. **This file is not under the MIT licence.** Whoever uses the page commercially leaves it out: the number of vehicles is then
+chosen by hand, and everything else works. How many vehicles that makes is our own estimate, not TomTom's.
+
 ## The airport
 
 `plugins/airport/airport.json` is a database derived from OpenStreetMap, © OpenStreetMap contributors, ODbL 1.0 (taxiways, aprons, building
@@ -62,6 +70,12 @@ Both may be used, changed and passed on by anybody, also for money: the heights 
 under the [legal notice on Copernicus Sentinel data](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice). If you pass these files
 on, changed or not, you are bound by the same: keep both notices and the sentence on liability, and do not give the impression that the
 European Union, ESA, DLR or Airbus endorses what you make. None of them made, checked or endorses this project.
+
+## Sunlight: NASA
+
+`plugins/sun/nasa.json` was obtained from the National Aeronautics and Space Administration (NASA) Langley Research Center's Prediction Of Worldwide
+Energy Resources (POWER) project funded through the NASA Earth Science Division. The data was obtained from the POWER Project's Hourly 2.10.6 version on
+2026/12/27. It holds the means of its hours from 2016 to 2025; `tools/make-sun.py` is the full description. NASA does not endorse this project.
 
 ## The solar system
 

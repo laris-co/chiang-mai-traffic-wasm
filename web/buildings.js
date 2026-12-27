@@ -34,9 +34,15 @@ function tone(h, out) {
 // itself (flatShading), which takes the least memory. split = true: every side has corners and a direction of its own. WebGPU
 // needs that: there three.js reads the slope between neighbouring points wrongly along the edges, which shows as dark dots.
 // covered(x, z, outline): something better stands there, the building with its middle at that place is left out; outline() gives its corners. redo(outlines) makes the
-// squares under those outlines again, after the answer of covered() has changed.
+// squares under those outlines again, after the answer of covered() has changed. tint(fn): fn(i, colour) may change the colour of building i; null: all
+// have their own again.
 export function makeBuildings(data, scene, { cx = 0, cz = 0, split = false, covered = null } = {}) {
-  const { n, start, xz, height, flag } = data, squares = new Map(), paint = new Color();
+  const { n, start, xz, height, flag } = data, squares = new Map(), paint = new Color(), own = [0, 0, 0]; let shade = null;
+  function colour(i) {   // into own, as bytes
+    if (flag[i] & 1) paint.copy(GOLD); else tone(height[i], paint);
+    paint.multiplyScalar(0.94 + (((i * 2654435761) >>> 0) % 1000) / 10000);   // no two neighbours quite the same
+    shade?.(i, paint); own[0] = Math.min(255, paint.r * 255); own[1] = Math.min(255, paint.g * 255); own[2] = Math.min(255, paint.b * 255);
+  }
   for (let i = 0; i < n; i++) {
     const x = Math.floor(xz[start[i] * 2] / SQUARE), z = Math.floor(xz[start[i] * 2 + 1] / SQUARE), key = x * 4096 + z;
     let s = squares.get(key); if (!s) squares.set(key, (s = { x, z, d: Math.hypot((x + 0.5) * SQUARE - cx, (z + 0.5) * SQUARE - cz), list: [], mesh: null }));
@@ -58,9 +64,7 @@ export function makeBuildings(data, scene, { cx = 0, cz = 0, split = false, cove
     const side = (a, c, d) => { idx[o++] = a; idx[o++] = c; idx[o++] = d; };
     for (const i of list) {
       const s = start[i], m = start[i + 1] - s, h = height[i], X = (k) => xz[(s + (k % m)) * 2], Z = (k) => xz[(s + (k % m)) * 2 + 1];
-      if (flag[i] & 1) paint.copy(GOLD); else tone(h, paint);
-      paint.multiplyScalar(0.94 + (((i * 2654435761) >>> 0) % 1000) / 10000);   // no two neighbours quite the same
-      r = Math.min(255, paint.r * 255); g = Math.min(255, paint.g * 255); b = Math.min(255, paint.b * 255);
+      colour(i); [r, g, b] = own;
       let area = 0, left = 0, right = 0;
       for (let k = 0; k < m; k++) {
         area += X(k) * Z(k + 1) - X(k + 1) * Z(k);
@@ -91,11 +95,17 @@ export function makeBuildings(data, scene, { cx = 0, cz = 0, split = false, cove
     geometry.setAttribute("position", new BufferAttribute(pos, 3)); geometry.setAttribute("color", new BufferAttribute(col, 4, true));
     if (nor) geometry.setAttribute("normal", new BufferAttribute(nor, 4, true));
     geometry.setIndex(new BufferAttribute(idx.subarray(0, o), 1));
-    s.mesh = new Mesh(geometry, material); scene.add(s.mesh);
+    s.mesh = new Mesh(geometry, material); s.shown = list; scene.add(s.mesh);
   }
   return {
     squares: todo.length, n,
     more(ms) { const t0 = performance.now(); while (todo.length && performance.now() - t0 < ms) square(todo.pop()); return todo.length; },
+    tint(fn) {
+      shade = fn; for (const s of squares.values()) {
+        if (!s.mesh) continue; const c = s.mesh.geometry.attributes.color, a = c.array; let v = 0;
+        for (const i of s.shown) { colour(i); for (let k = (start[i + 1] - start[i]) * (split ? 5 : 2); k > 0; k--, v += 4) { a[v] = own[0]; a[v + 1] = own[1]; a[v + 2] = own[2]; } } c.needsUpdate = true;
+      }
+    },
     redo(outlines) {
       for (const p of outlines) {
         const xs = p.map((c) => c[0]), zs = p.map((c) => c[1]), [x0, x1, z0, z1] = [Math.min(...xs) - 200, Math.max(...xs), Math.min(...zs) - 200, Math.max(...zs) + 200].map((v) => Math.floor(v / SQUARE));   // a building belongs to the square of its first corner
