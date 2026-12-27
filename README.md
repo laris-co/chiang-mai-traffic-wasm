@@ -22,6 +22,8 @@ result, bit for bit.
   the wrong keyboard layout on. Enter shows it, Shift Enter sits down in its cockpit.
 - Press "สนามบิน" for **Chiang Mai airport** in detail: runway, taxiways, stands and lights after the official charts, the terminal
   and the towers, who lands, who has just left, and who stands at which gate (that is a guess: receivers do not see behind the terminal). Behind the runway stands the real Doi Suthep.
+- Press "วัด" for **four temples, scanned as they stand there**: Viharn Lai Kham at Wat Phra Singh, the great chedi of Wat Chedi Luang, the elephant chedi of Wat
+  Chiang Man, and Wat Phra That Doi Suthep on its mountain, with the whole city below. Drag to walk round one, tap a place on it to go up to it, Esc goes one step back.
 - Press "ดาวเทียม" for the **real ground**: mountains and a satellite picture as far as 460 km, also under the radar and outside the
   cockpit. It can lie under the streets too.
 - Press "แดดและเงา" for **sun and shade**: the shadow of every building and of the mountains at any time of any day, and how much light every roof
@@ -41,7 +43,7 @@ The same choices work in the address:
 | Address | What it does |
 |---|---|
 | `#sky` | opens that page |
-| `?plugins=traffic,sky` | only these plugins, for this visit: `traffic`, `sky`, `airport`, `satellite`, `sun`, `solar` |
+| `?plugins=traffic,sky` | only these plugins, for this visit: `traffic`, `sky`, `airport`, `temples`, `satellite`, `sun`, `solar` |
 | `?photo=city` | the satellite picture under the streets as well |
 | `?cars=30000` | how many vehicles, 1 to 30,000 |
 | `?engine=js` | the JavaScript engine instead of WebAssembly |
@@ -56,6 +58,7 @@ The same choices work in the address:
 | **Real** | Streets, one-way streets, street names, river, moat, parks, trees and city gates, from OpenStreetMap. The outlines of 117,289 buildings, from Overture Maps. |
 | **Real, when the live sky is on** | Aircraft that send ADS-B: position, height, speed, direction, call sign and type, from adsb.lol. One that no receiver hears is missing. Between two reports the engine works out where it is. In its real length for its type, larger from more than 5 km away, all with the same shape. Not for navigation. |
 | **Real** | The airport's runway, thresholds, stands and lights, from the Thai AIP of 24 December 2026; taxiways and building outlines, from OpenStreetMap. The mountains outside the city, from the Copernicus elevation model (one point per 50 m near the city, per 3.8 km at the rim), with a picture of Sentinel-2 on them. The places of Sun, Moon and planets, within 0.002° of NASA/JPL, and of all 989 stars brighter than 4.6. |
+| **Real** | The shape and the colours of four temples, from scans that VR Siam and SphereView360 Thailand made from photographs and published between 2017 and 2021. They are much coarser here than the originals, and the light on them is that of the day they were photographed. How large they are and which way they face was measured on aerial pictures, in OpenStreetMap and in a published laser scan. |
 | **Looked up** | Origin and destination, by the call sign, in the standing data of Virtual Radar Server, a list kept by volunteers that can be out of date; the photo, by the registration, on Wikimedia Commons. |
 | **Estimated** | The heights of the buildings. Most (107,838) are read from Google's Open Buildings 2.5D Temporal set, which estimates them from satellite pictures of 2023; 1,210 come with the outline or its number of floors; 8,241 have none and are drawn 4.5 m high. |
 | **Drawn by hand** | What the airport's buildings look like, after photographs; the grass; the colours of the sky and of the planets, which are also drawn larger than life until one is near, like the Sun and the Moon. |
@@ -88,6 +91,7 @@ plugins/        everything that moves. One folder each, with its own page, views
                                             hours.js  how many at which hour
   sky/          the live aircraft           aircraft.js  cockpit.js  hud.js  card.js  find.js  engine.ts / engine.js  server.ts
   airport/      Chiang Mai airport          ground.js  lights.js  buildings.js  terminal.js  airport.json
+  temples/      four scanned temples        models.js  temples.json  two models of each
   satellite/    the real ground             terrain.js  terrain.bin.gz  ground.jpg
   sun/          sun and shade               sun.js  work.js (a worker)  engine.ts → engine.wasm, engine.js  nasa.json
   solar/        Sun, Moon, planets, stars   here.js  scene.js  engine.js, which opens sky.box, a calculator that is not open source
@@ -141,7 +145,7 @@ writes its matrix. When a report disagrees with that, the difference melts away 
 ## Check it
 
 ```sh
-bun run check      # the plugins, the aircraft, the search, the ground, the solar system, then engine.js against engine.wasm
+bun run check      # the plugins, the aircraft, the search, the ground, the temples, the solar system, then engine.js against engine.wasm
 bun run mutants    # does the check notice a wrong engine?
 bun run bench      # how long one frame takes in each engine (several minutes)
 ```
@@ -195,11 +199,13 @@ the origin `LAT, LON` in `make-city.py` and `make-buildings.py`, the tile list i
 `plugins/traffic/world.js`.
 
 The other data have a script of their own in `tools/`, which says where they come from: `make-region.py` (borders, rivers, towns),
-`make-sun.py` (the sunlight), `make-airport.py`, `make-satellite.py` and `make-terrain.py` (the picture and the mountains), `make-stars.py`.
+`make-sun.py` (the sunlight), `make-airport.py`, `make-satellite.py` and `make-terrain.py` (the picture and the mountains), `make-stars.py`,
+`make-temples.py` (the scans; one has to download them oneself, with an account at Sketchfab).
 
 ## Licences
 
 - **Code:** MIT, see [LICENSE](LICENSE). One file is not open source: `plugins/solar/sky.box`, the calculator of the solar system.
+- **The temples:** `plugins/temples/*.glb`, Creative Commons Attribution 4.0, made from scans by VR Siam and SphereView360 Thailand. Not MIT: keep their names, the links and the licence.
 - **The ground:** Copernicus elevation model and Sentinel-2, free with credit.
 - **Sunlight:** NASA POWER, free with credit.
 - **The hours of the traffic:** `plugins/traffic/hours.json`, © TomTom, for non-commercial use only. Without that file everything else works.
