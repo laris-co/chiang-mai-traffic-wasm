@@ -1,4 +1,5 @@
 [
   { "id": "traffic", "on": true },
-  { "id": "sky", "on": true }
+  { "id": "sky", "on": true },
+  { "id": "solar", "on": true }
 ]

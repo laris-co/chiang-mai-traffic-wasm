@@ -48,14 +48,14 @@ export function makeCard({ $, mode, close, more }) {
     [["from", from], ["to", to]].forEach(([k, s]) => { $(`#sky-card-${k} b`).textContent = short(s); $(`#sky-card-${k} span`).textContent = place(s); $(`#sky-card-${k}`).title = s.name; });
     line.style.setProperty("--done", done + "%"); $("#sky-card-left").textContent = a.ground ? "" : left(rest, a.kt); line.setAttribute("aria-label", `จาก ${place(from)} ไป ${place(to)} บินมาแล้ว ${done}%`);
   }
-  function photo() {
-    const p = extra.photo, f = $("#sky-card-photo"); f.hidden = !p; if (!p) return;
-    const img = f.querySelector("img"); if (img.getAttribute("src") !== p.src) { img.src = p.src; img.alt = p.exact ? "ภาพถ่ายเครื่องลำนี้" : "ภาพถ่ายเครื่องรุ่นเดียวกัน"; }
-    const [by, terms] = f.querySelectorAll("a"); by.href = p.page; by.textContent = `${p.exact ? "" : "รุ่นเดียวกัน · "}ภาพ ${p.by}`; terms.hidden = !(p.licence && p.licenceUrl); if (!terms.hidden) { terms.href = p.licenceUrl; terms.textContent = p.licence; }
+  function photo() {   // shown whole; its licence wants the name, the title, the licence and the source with it
+    const p = extra.photo, f = $("#sky-card-photo"), img = f.querySelector("img"); f.hidden = !p; if (!p) return img.removeAttribute("src");   // away, so that it is loaded again the next time
+    if (img.getAttribute("src") !== p.src) { img.style.aspectRatio = `${p.width} / ${p.height}`; img.src = p.src; img.title = p.title || ""; img.alt = `ภาพถ่ายเครื่องลำนี้ ${p.title || ""}`.trim(); }
+    const by = f.querySelector("bdi"), [terms, from] = f.querySelectorAll("a"); by.textContent = p.by; terms.textContent = p.licence; terms.href = p.licenceUrl; from.textContent = p.from; from.href = p.page;
   }
   $("#sky-card-photo img").onerror = () => { extra.photo = null; photo(); };   // no broken frame
   function show(a, now, km, old, over) {   // a: the aircraft or null; now: the mode it is in
-    box.hidden = !a; if (!a) { if (shown) { shown = null; extra = {}; } return; }
+    box.hidden = !a; if (!a) { if (shown) { shown = null; extra = {}; photo(); } return; }
     if (shown !== a) {
       shown = a; extra = {};
       const line = airlineOf(a.call || ""), code = (a.call || "").slice(0, 3), sign = $("#sky-card-sign");

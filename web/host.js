@@ -69,14 +69,14 @@ export function makeHost({ world, at, folder, store, title, version = "", icons 
   }
 
   // ---------- views
-  function addView(p, v) {   // { id, name, icon, hidden, under, enter(from, ...), leave(to), move(dt, now), drag(dx, dy), touch() }
+  function addView(p, v) {   // { id, name, icon, hidden, under, alone, enter(from, ...), leave(to), move(dt, now), drag(dx, dy), touch() }
     v.button = button(v.icon, v.name || v.id); v.button.onclick = () => go(v.id); v.users = new Set([p.id]); views.set(v.id, v); p.views.push(v.id); paint(); return v;
   }
   function useView(p, id) { const v = views.get(id); if (v && !p.views.includes(id)) { p.views.push(id); v.users.add(p.id); paint(); } return v; }
   function go(id, ...more) {
     const v = views.get(id); if (!v) return false;
     const from = view; if (from && from !== v) guard(from.owner, () => from.leave?.(id));
-    view = v; world.controls.enabled = !v.drag; world.fly(null);
+    view = v; world.controls.enabled = !v.drag; world.scene.visible = !v.alone; world.fly(null);   // alone: the view brings a scene of its own, and the map is not drawn at all
     if (!mode?.views.includes(id)) mode = [...pages.values()].find((p) => p.views.includes(id) && !p.missing) || mode;
     if (page && mode !== page && page.views.length) open(mode.id);   // the panel goes along, unless it shows a page that has no views
     guard(v.owner, () => v.enter?.(from?.id, ...more)); paint(); return true;
@@ -138,7 +138,7 @@ export function makeHost({ world, at, folder, store, title, version = "", icons 
   function stop(id) {
     const r = running.get(id); if (!r) return;
     const wasPage = page === r.page, wasMode = mode === r.page, mine = view && r.page.views.includes(view.id) && view.owner === id;
-    if (mine) { try { view.leave?.(""); } catch (e) { onError(e); } view = null; world.controls.enabled = true; }
+    if (mine) { try { view.leave?.(""); } catch (e) { onError(e); } view = null; world.controls.enabled = true; world.scene.visible = true; }
     running.delete(id);
     try { r.end?.(); } catch (e) { onError(e); }
     for (const u of r.undo.reverse()) try { u(); } catch (e) { onError(e); }
@@ -188,7 +188,7 @@ export function makeHost({ world, at, folder, store, title, version = "", icons 
 
   // ---------- for the page's loop and its pointer
   const all = (l, a, b) => { for (let i = 0; i < l.length; i++) { const s = l[i]; try { s.fn(a, b); } catch (e) { broken(s.id, e); i--; } } };
-  const tap = (x, y, click) => { for (const s of [...picks].sort((a, b) => (b.id === mode?.owner) - (a.id === mode?.owner))) if (guard(s.id, () => s.fn(x, y, click))) return true; return false; };
+  const tap = (x, y, click) => { for (const s of picks.filter((s) => !view?.alone || s.id === view.owner).sort((a, b) => (b.id === mode?.owner) - (a.id === mode?.owner))) if (guard(s.id, () => s.fn(x, y, click))) return true; return false; };
   addEventListener("hashchange", () => { const id = decodeURIComponent(location.hash.slice(1)); if (id && !open(id, false)) want = id; });
   addEventListener("popstate", () => { const id = decodeURIComponent(location.hash.slice(1)); if (id) open(id, false); });
   return {

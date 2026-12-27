@@ -1,0 +1,21 @@
+/* The solar system: its clock, its chart of the sky, its list, and the names in the picture. Colours and buttons come from the page. */
+.solar-now { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; font-variant-numeric: tabular-nums; } .solar-now b { font-size: 24px; line-height: 1.3; } .solar-now span { font-size: 17px; color: var(--grey); }
+.solar-time .seg button { font-size: 14px; } .solar-time .note { margin-top: 4px; font-size: 13px; }
+.solar-day { display: flex; gap: 8px; margin-top: 12px; } .solar-day label { flex: 1; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1.5px solid var(--rule); border-radius: 12px; font-size: 15px; color: var(--grey); } .solar-day label:focus-within { border-color: var(--blue); }
+.solar-day input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; color: var(--ink); } .solar-day button { min-height: 44px; padding: 0 16px; border: 1.5px solid var(--main); border-radius: 12px; background: #fff; font-weight: 600; color: var(--main); } .solar-day button:hover { background: var(--pale); } .solar-day button.on { background: var(--main); color: #fff; }
+
+.solar-chart svg { display: block; width: 100%; max-width: 340px; margin: 0 auto; }
+.solar-chart circle.day { fill: #cfe6f2; } .solar-chart circle.dusk { fill: #46657c; } .solar-chart circle.night { fill: #13232d; } .solar-chart circle.ring { fill: none; stroke: #8fa6af; stroke-opacity: .45; }
+.solar-chart text { font-size: 12px; font-weight: 600; } .solar-chart .side { font-size: 14px; fill: var(--grey); }
+.solar-chart g g { cursor: pointer; } .solar-chart g g circle { stroke: #14201F; stroke-opacity: .55; stroke-width: 1; } .solar-chart g g.on circle { stroke: var(--blue); stroke-opacity: 1; stroke-width: 3; }
+.solar-chart g g text { fill: var(--ink); } .solar-chart .dusk ~ g text, .solar-chart .night ~ g text { fill: #eef5f7; }
+
+#page .solar-list { list-style: none; margin: 10px 0 0; padding: 0; } .solar-list li + li { margin: 0; }
+.solar-list button { display: grid; grid-template-columns: 14px auto 1fr; align-items: center; gap: 0 10px; width: 100%; min-height: 52px; padding: 7px 10px; border: 0; border-top: 1px solid var(--rule); background: none; text-align: left; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.solar-list button:hover { background: var(--pale); } .solar-list button.on { background: var(--pale); border-radius: 8px; box-shadow: inset 0 0 0 2px var(--blue); }
+.solar-list i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(20,32,31,.35); } .solar-list b { font-size: 16px; color: var(--ink); } .solar-list span { text-align: right; font-size: 15px; color: var(--ink); } .solar-list small { grid-column: 2 / -1; font-size: 13px; color: var(--grey); }
+.solar-list .down span { color: var(--grey); }
+
+.solar-names { position: absolute; inset: 0; overflow: hidden; pointer-events: none !important; }
+.solar-name { position: absolute; left: 0; top: 0; padding: 1px 8px; border: 0; border-radius: 99px; background: rgba(4,12,18,.6); color: var(--c); font-size: 13px; font-weight: 600; line-height: 1.6; white-space: nowrap; pointer-events: auto; will-change: transform; }
+.solar-name:hover, .solar-name.on { background: var(--c); color: #0b141a; }

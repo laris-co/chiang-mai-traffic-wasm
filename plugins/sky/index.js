@@ -29,7 +29,7 @@ export default async function sky(host) {
     <section id="sky-card" aria-label="เที่ยวบินที่เลือก" hidden>
       <header><b id="sky-card-sign" aria-hidden="true"></b><p id="sky-card-line"></p><h2 id="sky-card-name"></h2></header>
       <div id="sky-card-route" role="img" hidden><p id="sky-card-from"><b></b><span></span></p><p class="way"><span id="sky-card-left"></span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c0-.9-.8-1.6-1.9-1.6h-5L9.600 3H7.700l2.300 7.400H5.400L3.700 8.200H2.200l1 3.800-1 3.800h1.500l1.700-2.200H10L7.700 21h1.900l4.500-7.400h5c1.100 0 1.900-.7 1.900-1.600z"/></svg></i></p><p id="sky-card-to"><b></b><span></span></p></div>
-      <figure id="sky-card-photo" hidden><img alt="" referrerpolicy="no-referrer"><figcaption><a target="_blank" rel="noopener noreferrer"></a> <a target="_blank" rel="license noopener noreferrer"></a></figcaption></figure>
+      <figure id="sky-card-photo" hidden><img alt="" referrerpolicy="no-referrer"><figcaption>ภาพ <bdi></bdi> · <a target="_blank" rel="license noopener"></a> · <a target="_blank" rel="noopener"></a></figcaption></figure>
       <p id="sky-card-plane"><span id="sky-card-type"></span> <b id="sky-card-reg"></b></p>
       <dl id="sky-card-facts"></dl>
       <div class="seg" role="group" aria-label="ดูลำนี้แบบไหน"><button data-mode="map"><i data-icon="eye"></i>ดู</button><button data-mode="track"><i data-icon="track"></i>ตาม</button><button data-mode="out"><i data-icon="plane"></i>ข้างเครื่อง</button><button data-mode="in"><i data-icon="seat"></i>ห้องนักบิน</button></div>
