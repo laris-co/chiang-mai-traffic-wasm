@@ -38,6 +38,10 @@ None of these organisations made, checked or endorses this project.
 When the server gives `sky.json`, its aircraft come from adsb.lol (https://www.adsb.lol/), ODbL 1.0. Nothing of it is stored in
 this repository.
 
+## Cockpit
+
+`web/cockpit.glb` was made for this project and is under the MIT licence like the code. It shows no real aircraft type.
+
 ## Libraries and font
 
 | What | Licence |

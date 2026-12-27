@@ -1,11 +1,12 @@
 // Inside the aircraft: the view from the pilot's seat of a real flight. The camera and the cockpit hang on the matrix the engine
 // wrote for that aircraft, so they lean and climb with it.
-// The cockpit is a mock-up of plain shapes. A real model can take its place: metres, nose towards +z, left wing towards +x, the
-// pilot's eyes at (0, 0, 0), four flat meshes named as in SCREENS, and objects named yoke_left, yoke_right, throttle_left, throttle_right.
+// The cockpit is cockpit.glb, a flight deck of no real maker, made for this page in Blender. Until it is there, and when it does
+// not load, a mock-up of plain shapes stands in. Any other model will do: metres, nose towards +z, left wing towards +x, the
+// pilot's eyes at (0, 0, 0), four flat meshes named as in SCREENS, and objects named as in MOVING, turning about their own origin.
 import * as THREE from "three";
 
 const W = 512, H = 400, RAD = 180 / Math.PI;
-export const SCREENS = ["screen_pfd", "screen_nav", "screen_engine", "screen_info"];
+export const SCREENS = ["screen_pfd", "screen_nav", "screen_engine", "screen_info"], MOVING = ["yoke_left", "yoke_right", "throttle_left", "throttle_right"];
 
 function mockUp() {
   const g = new THREE.Group(), mat = (c) => new THREE.MeshLambertMaterial({ color: c }), grey = mat(0x59636a), dark = mat(0x23292d), pale = mat(0x8b959b), black = mat(0x14181a), red = mat(0xb3392f);
@@ -32,13 +33,20 @@ function mockUp() {
 }
 
 export function makeCockpit({ engine, hud }) {
-  const scene = new THREE.Scene(), hull = mockUp(), eye = new THREE.PerspectiveCamera(62, 1, 0.05, 30); scene.add(hull);   // drawn after the world, over it, with a camera of its own: things at 30 cm and at 300 km do not fit one picture
+  const scene = new THREE.Scene(), eye = new THREE.PerspectiveCamera(62, 1, 0.05, 30);   // drawn after the world, over it, with a camera of its own: things at 30 cm and at 300 km do not fit one picture
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8c969c, 1.9)); const sun = new THREE.DirectionalLight(0xfff3dc, 1.2); sun.position.set(-1, 3, 2.5); scene.add(sun);
-  const part = (n) => hull.getObjectByName(n), start = new Map(["yoke_left", "yoke_right", "throttle_left", "throttle_right"].map((n) => [n, part(n)?.rotation.clone()]));
-  const draw2d = Object.fromEntries(SCREENS.map((n) => {
-    const c = document.createElement("canvas"); c.width = W; c.height = H; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-    const m = part(n); if (m) m.material = new THREE.MeshBasicMaterial({ map: t }); return [n, { x: c.getContext("2d"), t }];
-  }));
+  const draw2d = Object.fromEntries(SCREENS.map((n) => { const c = document.createElement("canvas"); c.width = W; c.height = H; return [n, { x: c.getContext("2d"), t: null }]; }));
+  let hull = null, start = null; const part = (n) => hull.getObjectByName(n);
+  function use(model, flipY) {   // flipY: which way up the pictures on the screens go; in a .glb file the other way than in three's own shapes
+    if (hull) { scene.remove(hull); hull.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); }
+    hull = model; scene.add(hull); start = new Map(MOVING.map((n) => [n, part(n)?.rotation.clone()]));
+    for (const n of SCREENS) {
+      const t = new THREE.CanvasTexture(draw2d[n].x.canvas); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.flipY = flipY;
+      draw2d[n].t?.dispose(); draw2d[n].t = t; const m = part(n); if (m) { m.material?.dispose(); m.material = new THREE.MeshBasicMaterial({ map: t }); }
+    }
+  }
+  use(mockUp(), true);
+  import("three/addons/loaders/GLTFLoader.js").then(({ GLTFLoader }) => new GLTFLoader().loadAsync("cockpit.glb")).then((g) => use(g.scene, false), (e) => console.warn("cockpit.glb: " + (e.message || e)));
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), LOOK = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, "YXZ"), BACK = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
   let yaw = 0, pitch = 0, at = -1e9;
   const text = (x, s, px, py, size, color = "#e8f1f3", align = "left") => { x.font = `600 ${size}px "IBM Plex Sans Thai", sans-serif`; x.fillStyle = color; x.textAlign = align; x.fillText(s, px, py); };
@@ -79,5 +87,5 @@ export function makeCockpit({ engine, hud }) {
     const climb = Math.asin(f.y), head = Math.atan2(f.x, -f.z); camera.updateMatrixWorld(); hud.draw(camera, flight, head, climb, engine.sky.ST[flight.a.slot * 14 + 11]);
     if (now - at > 200) { at = now; screens(flight, lean, climb, head); }
   }
-  return { scene, eye, update, look(dx, dy) { yaw = Math.max(-2.4, Math.min(2.4, yaw + dx)); pitch = Math.max(-1, Math.min(0.9, pitch + dy)); }, ahead() { yaw = 0; pitch = -0.1; at = -1e9; }, get yaw() { return yaw; } };
+  return { scene, eye, update, look(dx, dy) { yaw = Math.max(-2.4, Math.min(2.4, yaw + dx)); pitch = Math.max(-1, Math.min(0.9, pitch + dy)); }, ahead() { yaw = 0; pitch = -0.1; at = -1e9; }, get yaw() { return yaw; }, get hull() { return hull; } };
 }

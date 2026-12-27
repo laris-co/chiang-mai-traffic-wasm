@@ -23,7 +23,7 @@ function oneShape() {
   return mergeGeometries(parts);
 }
 
-export function makeSky({ scene, camera, engine, label, painted, ground, onPick, onReady, $ }) {
+export function makeSky({ scene, camera, engine, label, painted, ground, look, onPick, onReady, $ }) {   // look(): the point the camera looks at
   const mesh = new THREE.InstancedMesh(oneShape(), new THREE.MeshLambertMaterial({ vertexColors: true, fog: false }), MOST);
   mesh.frustumCulled = false; mesh.count = 0; scene.add(mesh);
   const lines = (n, opacity) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 6), 3)); const l = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: BLUE, transparent: true, opacity, fog: false })); l.frustumCulled = false; g.setDrawRange(0, 0); scene.add(l); return l; };
@@ -45,7 +45,7 @@ export function makeSky({ scene, camera, engine, label, painted, ground, onPick,
 
   const planes = new Map(), slots = new Array(MOST).fill(null);   // by its 24-bit address; by its number in the engine
   const SKY = scene.background.getHex(); let high = false;
-  let top = 0, okAt = -1e9, source = "", live = false, last = 0, tailAt = 0, tidyAt = 0, listAt = 0, lead = null, glide = 0;
+  let top = 0, okAt = null, source = "", live = false, last = 0, tailAt = 0, tidyAt = 0, listAt = 0, lead = null, glide = 0, mode = "map";   // mode, of the aircraft that was picked: map = only looked at, track = the map follows it, out = beside it, in = in its cockpit
   const S = () => engine.sky, now = () => performance.now();
 
   function report(p) {
@@ -85,10 +85,10 @@ export function makeSky({ scene, camera, engine, label, painted, ground, onPick,
   const facts = (a) => `${a.type || "ไม่ทราบรุ่น"} · ${a.ground ? "บนพื้น" : "สูง " + commas(a.ft * 0.3048) + " ม." + (a.fpm > 300 ? " ↑" : a.fpm < -300 ? " ↓" : "")} · ${commas(a.kt * 1.852)} กม./ชม.`;
   const rows = [...$("#sky-list").querySelectorAll("button")];
   for (const b of rows) b.onclick = () => { const a = planes.get(b.dataset.id); if (a) ride(a); };
-  function ride(a) { lead = a; glide = 1; onPick(a); }
+  function ride(a, how = mode === "map" ? "map" : mode) { lead = a; mode = how; glide = 1; from.subVectors(camera.position, look()); onPick(a); }
   function list() {
-    const all = [...planes.values()].sort((a, b) => km(a) - km(b)), old = (now() - okAt) / 1000;
-    $("#sky-note").textContent = okAt < 0 ? "ยังไม่ได้ข้อมูลเครื่องบิน" : `${all.length} ลำในรัศมี 460 กม. · ${old < 60 ? `ข้อมูลเมื่อ ${Math.round(old)} วินาทีก่อน` : `ข้อมูลขาดไป ${Math.round(old / 60)} นาที`}`;
+    const all = [...planes.values()].sort((a, b) => km(a) - km(b)), old = okAt === null ? 0 : (now() - okAt) / 1000;
+    $("#sky-note").textContent = okAt === null ? "ยังไม่ได้ข้อมูลเครื่องบิน" : `${all.length} ลำในรัศมี 460 กม. · ${old < 60 ? `ข้อมูลเมื่อ ${Math.round(old)} วินาทีก่อน` : `ข้อมูลขาดไป ${Math.round(old / 60)} นาที`}`;
     rows.forEach((b, i) => { const a = all[i]; b.parentNode.hidden = !a; if (!a) return; b.dataset.id = a.id; b.classList.toggle("on", a === lead); b.children[0].textContent = a.call || a.id.toUpperCase(); b.children[1].textContent = `${commas(km(a))} กม.`; b.children[2].textContent = facts(a); });
   }
   function names(w, h, all, inside) {   // the names, nearest to the camera first; one that would cover another stays away
@@ -120,23 +120,40 @@ export function makeSky({ scene, camera, engine, label, painted, ground, onPick,
       for (const a of planes.values()) { a.tail.push([...s.POS.subarray(a.slot * 3, a.slot * 3 + 3)]); if (a.tail.length > TAIL) a.tail.shift(); for (let k = 1; k < a.tail.length; k++) { q.setXYZ(m++, ...a.tail[k - 1]); q.setXYZ(m++, ...a.tail[k]); } }
       tails.geometry.setDrawRange(0, m); q.needsUpdate = true;
     }
-    if (t - tidyAt > 200) { tidyAt = t; names(w, h, skyView || inside, inside); }
+    if (t - tidyAt > 200) { drawWay(); tidyAt = t; names(w, h, skyView || inside, inside); }
     if (t - listAt > 1000) { listAt = t; list(); }
   }
-  const was = new THREE.Vector3(), off = new THREE.Vector3(), to = new THREE.Vector3(); let of = null;
-  function follow(controls, real) {   // the camera flies along; orbit and zoom stay with the hand
-    P(lead, V); const c = camera.position, i = lead.slot * 16, M = S().MAT, l = Math.hypot(M[i + 8], M[i + 10]) || 1;
-    if (of === lead) { c.add(to.subVectors(V, was)); controls.target.add(to); }
-    of = lead; was.copy(V);
-    if (glide) {
-      off.set((-M[i + 8] / l) * 170, 55, (-M[i + 10] / l) * 170); const k = 1 - Math.exp(-real / 0.45);
-      controls.target.lerp(V, k); c.lerp(to.copy(V).add(off), k); if (c.distanceTo(to) < 3) glide = 0;
+  const was = new THREE.Vector3(), off = new THREE.Vector3(), to = new THREE.Vector3(), from = new THREE.Vector3(); let of = null;
+  // Every frame while an aircraft is picked. First a glide to it: on the map from the side one looks from now and near enough to
+  // tell it from its neighbours, beside it to a place behind its wing. Then the camera keeps up with it, except in the mode "map".
+  // Orbit and zoom stay with the hand all the time.
+  function follow(controls, real) {
+    P(lead, V); const c = camera.position;
+    if (of === lead && (mode !== "map" || glide)) { c.add(to.subVectors(V, was)); controls.target.add(to); }
+    of = lead; was.copy(V); if (!glide) return;
+    if (mode === "out") { const i = lead.slot * 16, M = S().MAT, l = Math.hypot(M[i + 8], M[i + 10]) || 1; off.set((-M[i + 8] / l) * 170, 55, (-M[i + 10] / l) * 170); }
+    else { off.copy(from); if (off.y < off.length() * 0.45) off.y = off.length() * 0.6; off.setLength(Math.max(16000, Math.min(60000, from.length()))); }
+    const k = 1 - Math.exp(-real / 0.45); controls.target.lerp(V, k); c.lerp(to.copy(V).add(off), k);
+    if (c.distanceTo(to) < off.length() * 0.012) glide = 0;
+  }
+  // The way of the picked aircraft over the map, along the great circle: what lies behind it as a line, what is ahead in dashes
+  const WAY = 120, way = lines(WAY, 0.9); way.material.color.set(0xffd166); way.material.depthTest = false; way.renderOrder = -1; let going = null;
+  function route(r) { going = r; way.visible = false; }
+  function drawWay() {
+    way.visible = Boolean(going && lead && high && mode !== "in"); if (!way.visible) return;
+    const at = (lat, lon) => { const p = (lat * Math.PI) / 180, l = (lon * Math.PI) / 180; return [Math.cos(p) * Math.cos(l), Math.cos(p) * Math.sin(l), Math.sin(p)]; }, back = ([x, y, z]) => [xOf((Math.atan2(y, x) * 180) / Math.PI), zOf((Math.atan2(z, Math.hypot(x, y)) * 180) / Math.PI)];
+    const g = way.geometry.attributes.position, [from, to] = going.leg.map((i) => going.stops[i]), i = lead.slot * 3, me = [98.9859 + S().POS[i] / EAST, 18.7883 - S().POS[i + 2] / NORTH]; let n = 0;
+    for (const [a, b, dash] of [[at(from.lat, from.lon), at(me[1], me[0]), false], [at(me[1], me[0]), at(to.lat, to.lon), true]]) {
+      const w = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))) || 1e-9, on = (t) => { const p = Math.sin((1 - t) * w) / Math.sin(w), q = Math.sin(t * w) / Math.sin(w); return back([p * a[0] + q * b[0], p * a[1] + q * b[1], p * a[2] + q * b[2]]); };
+      const m = WAY / 2, near = (k) => (dash ? (k / m) ** 2 : 1 - (1 - k / m) ** 2);   // short pieces near the aircraft, long ones far away
+      for (let k = 0; k < m; k++) { const t0 = near(k), t1 = dash ? t0 + (near(k + 1) - t0) * 0.55 : near(k + 1), p = on(t0), q = on(t1); g.setXYZ(n++, p[0], 0, p[1]); g.setXYZ(n++, q[0], 0, q[1]); }
     }
+    way.geometry.setDrawRange(0, n); g.needsUpdate = true;
   }
   function pick(px, py, rect, reach) {   // the aircraft under the pointer, or null
     let best = null, bd = reach * reach;
     for (const a of planes.values()) { P(a, V).project(camera); if (V.z > 1) continue; const dx = ((V.x + 1) / 2) * rect.width + rect.left - px, dy = ((1 - V.y) / 2) * rect.height + rect.top - py, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = a; } }
     return best;
   }
-  return { planes, update, hurry(on) { if (hurry === on) return; hurry = on; if (on && live) { clearTimeout(timer); ask(); } }, follow, pick, ride, stop() { lead = null; of = null; }, stay() { glide = 0; }, again() { of = null; glide = 1; }, flight: () => ({ a: lead, planes, kmHome: km(lead), old: (now() - lead.made) / 1000 }), get lead() { return lead; }, get live() { return live; }, get source() { return source; } };
+  return { planes, update, route, km, facts, hurry(on) { if (hurry === on) return; hurry = on; if (on && live) { clearTimeout(timer); ask(); } }, follow, pick, ride, stop() { lead = null; of = null; mode = "map"; }, stay() { glide = 0; }, go(how) { if (!lead) return; from.subVectors(camera.position, look()); mode = how; of = null; glide = 1; }, flight: () => ({ a: lead, planes, kmHome: km(lead), old: (now() - lead.made) / 1000 }), get lead() { return lead; }, get mode() { return mode; }, get gliding() { return glide > 0; }, get live() { return live; }, get source() { return source; } };
 }

@@ -13,9 +13,12 @@ result, bit for bit.
 - Turn, tilt and zoom the city, with a mouse or with fingers.
 - Tap any vehicle to follow it: with a satellite and its beam, an airliner, a fighter jet or a drone. Its route is drawn in blue.
 - Press "มุมโดรน" for the view from a drone: low behind the vehicle, turning with it. Drag and zoom work there too.
-- Press "ท้องฟ้า" for the **live sky**: the real aircraft around Chiang Mai right now, on a radar screen in 3D. Tap one to fly
-  with it, and press "ห้องนักบิน" to sit in its cockpit, with the flight's real speed, height and direction on the screens.
+- Press "ท้องฟ้า" for the **live sky**: the real aircraft around Chiang Mai right now, on a radar screen in 3D. Tap one for
+  its card: airline, type, height, speed, wind. From there let the map follow it, fly beside it, or sit in its cockpit, with the
+  flight's real speed, height and direction on the screens. Esc goes one step back.
   This needs a server that knows the sky, see [The live sky](#the-live-sky); a plain copy of `docs/` does not show the button.
+- Press **⌘K** (Ctrl K) to find a flight: call sign or flight number, airline, type or registration, in Thai or English, even with
+  the wrong keyboard layout on. Enter shows it, Shift Enter sits down in its cockpit.
 - Choose 2,000, 10,000 or 30,000 vehicles, and let time run 1, 3 or 8 times as fast.
 - Press the fps button for the details: frames a second, the time of the script and of the engine in one frame, a switch
   between WASM and JS, and one between WebGL and WebGPU where the browser has it.
@@ -89,7 +92,7 @@ writes its matrix. When a report disagrees with that, the difference melts away 
 - **[adsb.lol](https://www.adsb.lol/)** is asked at most once in 15 seconds for all visitors together (5 while somebody sits in a
   cockpit and there are questions to spare), and not at all while nobody
   looks. Without a key it answers 500 questions a day; near that limit the server asks more slowly. `SKY_KEY=...` sets a key.
-- **The cockpit** (`web/cockpit.js`) is a mock-up of plain shapes. The camera hangs on the matrix the engine wrote for that
+- **The cockpit** (`web/cockpit.glb`) is a flight deck of no real maker, made for this page in Blender. The camera hangs on the matrix the engine wrote for that
   aircraft. How far it leans is worked out from its turn and speed; the position of the throttles is only for show.
 - **The head-up display** (`web/hud.js`) is drawn in every frame. Its numbers are what the aircraft sends about itself: speeds,
   Mach, height, selected height, pressure setting, wind, temperature, squawk. What an aircraft does not send is left out.

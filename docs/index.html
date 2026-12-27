@@ -17,6 +17,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f4c5c'/%3E%3Crect x='7' y='7' width='18' height='18' fill='none' stroke='%237db6c8' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='3.4' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./lib/three.module.js", "three/webgpu": "./lib/three.webgpu.js", "three/tsl": "./lib/three.tsl.js", "three/addons/": "./lib/addons/" } }</script>
+<link rel="modulepreload" href="lib/three.core.js"><link rel="modulepreload" href="lib/three.module.js"><link rel="modulepreload" href="main.js">
 </head>
 <body>
 <div id="app">
@@ -37,11 +39,21 @@
       <button data-eye="drone" aria-label="โดรน"><i data-lucide="drone"></i><span>โดรน</span></button>
       <button id="other" aria-label="เปลี่ยนคัน" title="เปลี่ยนคัน"><i data-lucide="shuffle"></i></button>
     </div>
-    <div id="seat" role="group" aria-label="มองจาก" hidden>
-      <button data-seat="out"><i data-lucide="plane"></i>นอกเครื่อง</button>
-      <button data-seat="in"><i data-lucide="armchair"></i>ห้องนักบิน</button>
-      <a id="fr24" target="_blank" rel="noopener noreferrer" title="เปิดเที่ยวบินนี้ใน Flightradar24">Flightradar24<i data-lucide="arrow-up-right"></i></a>
-    </div>
+    <section id="card" aria-label="เที่ยวบินที่เลือก" hidden>
+      <header><b id="card-sign" aria-hidden="true"></b><p id="card-line"></p><h2 id="card-name"></h2></header>
+      <div id="card-route" role="img" hidden><p id="card-from"><b></b><span></span></p><p class="way"><span id="card-left"></span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c0-.9-.8-1.6-1.9-1.6h-5L9.600 3H7.700l2.300 7.400H5.400L3.700 8.200H2.200l1 3.800-1 3.800h1.500l1.700-2.200H10L7.700 21h1.900l4.500-7.400h5c1.100 0 1.900-.7 1.900-1.600z"/></svg></i></p><p id="card-to"><b></b><span></span></p></div>
+      <figure id="card-photo" hidden><img alt="" referrerpolicy="no-referrer"><figcaption><a target="_blank" rel="noopener noreferrer"></a></figcaption></figure>
+      <p id="card-plane"><span id="card-type"></span> <b id="card-reg"></b></p>
+      <dl id="card-facts"></dl>
+      <div class="seg" role="group" aria-label="ดูลำนี้แบบไหน">
+        <button data-mode="map"><i data-lucide="eye"></i>ดู</button>
+        <button data-mode="track"><i data-lucide="locate-fixed"></i>ตาม</button>
+        <button data-mode="out"><i data-lucide="plane"></i>ข้างเครื่อง</button>
+        <button data-mode="in"><i data-lucide="armchair"></i>ห้องนักบิน</button>
+      </div>
+      <p id="card-foot"><span id="card-old"></span><a id="fr24" target="_blank" rel="noopener noreferrer">Flightradar24<i data-lucide="arrow-up-right"></i></a></p>
+      <button id="card-close" aria-label="ปิด" title="ปิด (Esc)"><i data-lucide="x"></i></button>
+    </section>
     <div id="hud">
       <button id="fps" aria-expanded="false" aria-controls="perf" title="ความลื่นของภาพ กดเพื่อดูรายละเอียด"><i data-lucide="gauge"></i><b id="fps-n">–</b><span>fps</span></button>
     </div>
@@ -64,6 +76,12 @@
     <div id="loading"><p><span id="load-text">กำลังโหลดแผนที่เมือง…</span> <b id="load-n"></b><progress id="load-bar" max="100" value="0" aria-labelledby="load-text"></progress></p></div>
   </main>
 
+  <dialog id="find" aria-label="ค้นหาเที่ยวบิน">
+    <label><i data-lucide="search"></i><input id="find-q" type="search" placeholder="TG102, แอร์เอเชีย, A320, HS-" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-label="ค้นหาเที่ยวบิน" aria-expanded="true" aria-controls="find-list"></label>
+    <ul id="find-list" role="listbox" aria-label="เครื่องบินที่บินอยู่ตอนนี้"></ul>
+    <p id="find-more" hidden><span id="find-none">ไม่มีลำนี้ในรัศมี 460 กม. ตอนนี้</span> <a id="find-out" target="_blank" rel="noopener noreferrer">Flightradar24<i data-lucide="arrow-up-right"></i></a></p>
+    <p class="keys"><kbd>↑</kbd><kbd>↓</kbd> เลือก <kbd>Enter</kbd> ดูลำนี้ <kbd>Shift</kbd><kbd>Enter</kbd> เข้าห้องนักบิน <kbd>Esc</kbd> ปิด</p>
+  </dialog>
   <aside id="panel">
     <header>
       <p class="eyebrow">เดโมโอเพนซอร์ส · WebAssembly</p>
@@ -75,6 +93,7 @@
     <section id="sky" data-sky hidden>
       <h2>เครื่องบินจริงตอนนี้</h2>
       <p class="note" id="sky-note"></p>
+      <button class="find" data-find><i data-lucide="search"></i>ค้นหาเที่ยวบิน<kbd data-key-k>⌘K</kbd></button>
       <ul id="sky-list">
         <li hidden><button><b></b><i></i><span></span></button></li>
         <li hidden><button><b></b><i></i><span></span></button></li>

@@ -11,7 +11,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { createIcons, Map as MapIcon, Castle, Car, Shuffle, Gauge, Satellite, Plane, Drone, Radar, Armchair, CodeXml, ArrowUpRight } from "lucide";
+import { createIcons, Map as MapIcon, Castle, Car, Shuffle, Gauge, Satellite, Plane, Drone, Radar, Armchair, Search, X, Eye, LocateFixed, CodeXml, ArrowUpRight } from "lucide";
 import { buildWorld, makeFleet } from "../src/world.js";
 import { packWorld } from "../src/pack.js";
 import { jsEngine } from "../src/engine.js";
@@ -24,8 +24,10 @@ import { arrow, arrows } from "./arrows.js";
 import { makeSky } from "./sky.js";
 import { makeCockpit } from "./cockpit.js";
 import { makeHud } from "./hud.js";
+import { makeFinder } from "./find.js";
+import { makeCard } from "./card.js";
 
-createIcons({ icons: { Map: MapIcon, Castle, Car, Shuffle, Gauge, Satellite, Plane, Drone, Radar, Armchair, CodeXml, ArrowUpRight } });
+createIcons({ icons: { Map: MapIcon, Castle, Car, Shuffle, Gauge, Satellite, Plane, Drone, Radar, Armchair, Search, X, Eye, LocateFixed, CodeXml, ArrowUpRight } });
 const $ = (s) => document.querySelector(s), clamp = THREE.MathUtils.clamp, commas = (n) => n.toLocaleString("en-US");
 const lit = (b, on) => { b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); };   // the chosen button of a switch, for the eye and for a screen reader
 const errors = [];
@@ -238,12 +240,12 @@ VIEWS.sky = () => ({ pos: new THREE.Vector3(0, 370000 * wide(), 300000 * wide())
 let pilot = false, cockpit = null, hud = null;   // in the pilot's seat of the aircraft that is followed; the cockpit is made when somebody first sits down
 function sit(on) {
   if (on === pilot) return; pilot = on; controls.enabled = !on;
-  if (on) { hud ||= makeHud($("#hud-glass"), engine); cockpit ||= makeCockpit({ engine, hud }); cockpit.ahead(); } else if (state.view === "plane") sky.again();
+  if (on) { hud ||= makeHud($("#hud-glass"), engine); cockpit ||= makeCockpit({ engine, hud }); cockpit.ahead(); } else if (sky.lead) { const at = new THREE.Vector3().fromArray(engine.sky.POS, sky.lead.slot * 3); controls.target.copy(at); camera.position.y += 60; }   // out of the seat: look at the aircraft again
   $("#app").classList.toggle("aboard-plane", on); if (on) setTimeout(() => { if (pilot) $("#hint").hidden = true; }, 6000);   // the hint has been read by then
   sky.hurry(on); if (!on) hud?.clear();
   camera.fov = on ? 62 : 40; camera.updateProjectionMatrix(); reach(0);
 }
-const inSky = () => state.view === "sky" || state.view === "plane";
+const inSky = () => state.view === "sky";
 let farOut = false, reached = "falsefalse";
 function reach(far) {   // the sky is far bigger than the city: seen from up there the haze goes and the camera may go further out
   const on = inSky() || far > 4100 * K, now = on + "" + pilot; if (now === reached) return; reached = now; farOut = on;
@@ -283,9 +285,20 @@ $("#other").onclick = () => rideWith(anyVehicle());
 const sky = makeSky({
   scene, camera, engine, label, painted, ground, $,
   onReady(source) { for (const e of document.querySelectorAll("[data-sky]")) e.hidden = false; $("#app").classList.add("with-sky"); if (source === "own") $("#sky-from").textContent = "เสารับสัญญาณของเราเอง"; },
-  onPick(a) { if (a) { lead = null; drawRoute(); state.view = "plane"; state.fly = null; paint(); } else if (state.view === "plane") look("sky"); },
+  look: () => controls.target,
+  onPick(a) { if (a) { lead = null; drawRoute(); state.view = "sky"; state.fly = null; sit(sky.mode === "in"); } else { sit(false); if (inSky()) state.fly = VIEWS.sky(); } paint(); },
 });
-for (const b of document.querySelectorAll("#seat button")) b.onclick = () => { sit(b.dataset.seat === "in"); paint(); };
+const skyMode = (how) => { const was = sky.mode; if (how === was) return; if (was === "in") sit(false); sky.go(how); sit(how === "in"); paint(); };
+// What the aircraft does not say itself: where it flies (the server knows a list of flights) and what it looks like
+function tellMore(a, fill) {
+  if (a.call) fetch("route.json?call=" + encodeURIComponent(a.call)).then((r) => (r.ok ? r.json() : null)).then((route) => { if (route?.stops) fill({ route }); }, () => {});
+  if (a.reg) import("./photo.js").then(({ photoOf }) => photoOf(a)).then((photo) => { if (photo) fill({ photo }); }, () => {});
+}
+const drop = () => { sky.stop(); sit(false); paint(); };   // the card goes, the picture stays where it is
+const card = makeCard({ $, mode: skyMode, close: drop, more: tellMore, onRoute: (r) => sky.route(r) }), showCard = () => card.show(inSky() ? sky.lead : null, sky.mode, sky.lead ? sky.km(sky.lead) : 0, sky.lead ? sky.flight().old : 0);
+setInterval(showCard, 500);
+const finder = makeFinder({ $, sky, take(a, inside) { sky.ride(a, inside ? "in" : "map"); } });
+addEventListener("keydown", (e) => { if (e.key !== "Escape" || e.defaultPrevented || !inSky() || !sky.lead) return; if (sky.mode === "in") skyMode("out"); else if (sky.mode !== "map") skyMode("map"); else drop(); });   // one step back
 let hoverAt = null;   // looked up once a frame at most: a mouse reports far more often than that
 const hover = (e) => { if (e.pointerType === "touch") return; if (!hoverAt) requestAnimationFrame(() => { const [x, y] = hoverAt; hoverAt = null; if (!dragging) canvas.style.cursor = planeAt(x, y) || pickAt(x, y) >= 0 ? "pointer" : "grab"; }); hoverAt = [e.clientX, e.clientY]; };
 const planeAt = (x, y) => (sky.live ? sky.pick(x, y, canvas.getBoundingClientRect(), inSky() ? 26 : 14) : null);
@@ -311,9 +324,9 @@ function setCars(n) { count = clamp(Math.round(n), 1, MOST); if (lead && lead.id
 function paint() {
   for (const b of document.querySelectorAll("#speed button")) lit(b, +b.dataset.speed === state.speed);
   for (const b of document.querySelectorAll("#fleet button")) lit(b, LEVELS[+b.dataset.level] === count);
-  for (const b of document.querySelectorAll("#views button")) lit(b, b.dataset.view === (state.view === "plane" ? "sky" : state.view));
+  for (const b of document.querySelectorAll("#views button")) lit(b, b.dataset.view === state.view);
   for (const b of document.querySelectorAll("#eyes [data-eye]")) lit(b, b.dataset.eye === state.eye);
-  $("#eyes").hidden = !lead; $("#seat").hidden = state.view !== "plane"; if (sky.lead) { const c = sky.lead.call; $("#fr24").href = c ? "https://www.flightradar24.com/" + encodeURIComponent(c) : "https://adsb.lol/?icao=" + encodeURIComponent(sky.lead.id); $("#fr24").firstChild.textContent = c ? "Flightradar24" : "adsb.lol"; $("#fr24").title = `เปิดเที่ยวบินนี้ใน ${c ? "Flightradar24" : "adsb.lol"}`; } for (const b of document.querySelectorAll("#seat button")) lit(b, (b.dataset.seat === "in") === pilot); $("#eyes").classList.toggle("aboard", state.view === "drone"); $("#hint").hidden = Boolean(lead) || (state.view === "plane" && !pilot); $("#hint").textContent = pilot ? "ลากเพื่อหันมองรอบห้องนักบิน" : state.view === "sky" ? "แตะเครื่องบินลำไหนก็ได้เพื่อบินไปด้วย" : "แตะรถคันไหนก็ได้เพื่อตาม"; fleetNote();
+  $("#eyes").hidden = !lead; showCard(); $("#eyes").classList.toggle("aboard", state.view === "drone"); $("#hint").hidden = Boolean(lead) || (inSky() && Boolean(sky.lead) && !pilot); $("#hint").textContent = pilot ? "ลากเพื่อหันมองรอบห้องนักบิน" : state.view === "sky" ? "แตะเครื่องบินลำไหนก็ได้เพื่อดูข้อมูล" : "แตะรถคันไหนก็ได้เพื่อตาม"; fleetNote();
 }
 for (const b of document.querySelectorAll("#speed button")) b.onclick = () => { state.speed = +b.dataset.speed; paint(); };
 for (const b of document.querySelectorAll("#fleet button")) { b.querySelector("b").textContent = commas(LEVELS[+b.dataset.level]); b.onclick = () => setCars(LEVELS[+b.dataset.level]); }
@@ -353,9 +366,17 @@ $("#p-note").textContent = (wasmAsked && engine.kind !== "wasm" ? "เบรา�
   + "WASM กับ JS ให้รถวิ่งเหมือนกันทุกบิต ต่างกันแค่เวลา · ตัวเลข ms คือเวลาของสคริปต์ในหนึ่งเฟรม ไม่รวมการ์ดจอ";
 
 // ---------- the loop
+// The card covers the lower part of the picture. So the picture moves up by half of that, and what the camera looks at stays in
+// the middle of what is free. lift: by how many points
+let lift = 0;
+function makeRoom(real) {
+  const w = stage.clientWidth, h = stage.clientHeight, box = $("#card"), want = box.hidden || pilot ? 0 : Math.max(0, stage.getBoundingClientRect().bottom - box.getBoundingClientRect().top) / 2 - 20;
+  if (Math.abs(want - lift) < 0.5) { if (!lift) return; if (want) return; lift = 0; camera.clearViewOffset(); return; }
+  lift += (want - lift) * (1 - Math.exp(-real / 0.18)); camera.setViewOffset(w, h, 0, lift, w, h);
+}
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
-  renderer.setSize(w, h, false); labels.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false); labels.setSize(w, h); camera.aspect = w / h; if (lift) camera.setViewOffset(w, h, 0, lift, w, h); camera.updateProjectionMatrix();
 }
 new ResizeObserver(resize).observe(stage); resize();
 { const o = VIEWS.city(); camera.position.copy(o.pos); controls.target.copy(o.target); }
@@ -398,13 +419,13 @@ function frame(now) {
       follow.settle -= real; controls.target.y += (aim - controls.target.y) * (1 - Math.exp(-real / 0.16));
       camera.position.lerp(tmp.copy(controls.target).add(follow.off), 1 - Math.exp(-real / 0.5));
     }
-  } else if (state.view === "plane" && sky.lead) pilot || sky.follow(controls, real);
+  } else if (inSky() && sky.lead && (sky.mode !== "map" || sky.gliding)) pilot || sky.follow(controls, real);
   else if (state.fly) {
     const k = 1 - Math.exp(-real / 0.23);   // by time, not by frame: the same glide at 60 and at 120 frames a second
     camera.position.lerp(state.fly.pos, k); controls.target.lerp(state.fly.target, k);
     if (camera.position.distanceTo(state.fly.pos) < 2) state.fly = null;
   }
-  reach(camera.position.distanceTo(controls.target));
+  reach(camera.position.distanceTo(controls.target)); makeRoom(real);
   controls.dampingFactor = 1 - Math.pow(0.95, real * 60);   // the drag's after-glide, also by time
   if (!pilot) controls.update(); far = pilot ? 300 : camera.position.distanceTo(controls.target);
   { const n = clamp(far / 60, 5, farOut ? 4000 : 150); if (Math.abs(n / camera.near - 1) > 0.1) { camera.near = n; camera.updateProjectionMatrix(); } }   // keeps far roofs from flickering
@@ -415,8 +436,8 @@ function frame(now) {
     tag.position.set(lead.x, 0, lead.z); nameLead(now);
   }
   eyes.update(seen && state.view !== "drone" ? state.eye : null, lead, real, T, carScale, camera, far);
-  sky.update(far, state.view === "sky", labels.domElement.clientWidth, labels.domElement.clientHeight, pilot);
-  if (pilot && sky.lead) cockpit.update(camera, { ...sky.flight(), engineMs, onRoad }, now);
+  sky.update(far, inSky(), labels.domElement.clientWidth, labels.domElement.clientHeight, pilot);
+  if (pilot && !sky.lead) sit(false); if (pilot) cockpit.update(camera, { ...sky.flight(), engineMs, onRoad }, now);
   putVehicles();
   if (town) { if (town.more(5) === 0 && !frame.done) frame.done = now; }   // square by square, from the old city outwards
   else if (houses) { town = makeBuildings(houses, scene, { split: gpu === "webgpu" }); $("#n-houses").textContent = commas(houses.n); $("#houses-load").remove(); }
@@ -440,5 +461,5 @@ $("#loading").remove();
 requestAnimationFrame(tick);
 window.demo = {   // for checks from the console
   W, engine, engineWhy, gpu, gpuWhy, renderer, scene, camera, controls, state, eyes, errors, lists, K, LEVELS, rideWith, look, setCars, pickAt, setCap, frame,
-  get houses() { return houses; }, sky, sit, get pilot() { return pilot; }, get cockpit() { return cockpit; }, get town() { return town; }, get lead() { return lead; }, get count() { return count; }, get onRoad() { return onRoad; }, get fps() { return fps; }, get cost() { return cost; }, get engineMs() { return engineMs; }, get hz() { return screenHz(); }, get carScale() { return carScale; },
+  get houses() { return houses; }, sky, finder, card, skyMode, sit, get pilot() { return pilot; }, get cockpit() { return cockpit; }, get town() { return town; }, get lead() { return lead; }, get count() { return count; }, get onRoad() { return onRoad; }, get fps() { return fps; }, get cost() { return cost; }, get engineMs() { return engineMs; }, get hz() { return screenHz(); }, get carScale() { return carScale; },
 };

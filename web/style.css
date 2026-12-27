@@ -52,15 +52,34 @@ footer p { font-size: 14px; color: var(--grey); }
 #sky-list button:hover { background: var(--pale); } #sky-list button.on { background: var(--pale); box-shadow: inset 0 0 0 2px var(--blue); border-radius: 8px; }
 #sky-list b { color: var(--ink); } #sky-list i { font-style: normal; } #sky-list span { grid-column: 1 / -1; font-size: 14px; }
 
+.find { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 12px; padding: 0 12px; border: 1.5px solid var(--rule); border-radius: 12px; background: #fff; color: var(--grey); text-align: left; }
+.find:hover { border-color: var(--main); color: var(--ink); }
+.find kbd { margin-left: auto; }
+kbd { font: inherit; font-size: 13px; line-height: 1; padding: 4px 7px; border-radius: 6px; background: var(--pale); color: var(--ink); }
+#find { width: min(620px, calc(100vw - 24px)); max-height: min(620px, calc(100dvh - 24px)); margin: 12vh auto auto; padding: 0; border: 0; border-radius: 16px; color: var(--ink); box-shadow: 0 18px 60px rgba(10,25,30,.4); overflow: hidden; }
+#find[open] { display: flex; flex-direction: column; }
+#find::backdrop { background: rgba(10,25,30,.45); }
+#find label { display: flex; align-items: center; gap: 10px; padding: 0 18px; border-bottom: 1px solid var(--rule); color: var(--grey); }
+#find input { flex: 1; min-width: 0; height: 60px; border: 0; outline: 0; background: none; font: inherit; font-size: 19px; color: var(--ink); }
+#find input::placeholder { color: #6b7c81; } #find input::-webkit-search-cancel-button { display: none; }
+#find ul { user-select: none; list-style: none; margin: 0; padding: 8px; overflow-y: auto; }
+#find li { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 8px 12px; border-radius: 10px; cursor: pointer; font-variant-numeric: tabular-nums; }
+#find li[hidden] { display: none; }
+#find li[aria-selected="true"] { background: var(--main); color: #fff; }
+#find li i { font-style: normal; } #find li span { grid-column: 1 / -1; font-size: 14px; color: var(--grey); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#find li[aria-selected="true"] span { color: #d5e6ea; }
+#find-more { padding: 10px 20px 14px; } #find-more a { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--main); }
+#find .keys { padding: 10px 18px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--grey); } #find .keys kbd + kbd { margin-left: 3px; } #find .keys kbd:not(:first-child):not(kbd + kbd) { margin-left: 12px; }
+@media (max-width: 620px) { #find { margin-top: 12px; } #find .keys { display: none; } }
+
 /* over the map */
-#views, #eyes, #seat, #hud, #credit, #hint, #houses-load { position: absolute; z-index: 2; }
-#views, #eyes, #seat { left: 14px; display: flex; gap: 4px; background: rgba(255,255,255,.94); padding: 5px; border-radius: 14px; box-shadow: var(--shade); }
+#views, #eyes, #card, #hud, #credit, #hint, #houses-load { position: absolute; z-index: 2; }
+#views, #eyes { left: 14px; display: flex; gap: 4px; background: rgba(255,255,255,.94); padding: 5px; border-radius: 14px; box-shadow: var(--shade); }
 #views { top: 14px; }
-#eyes, #seat { top: 74px; }
-#seat a { text-decoration: none; } #seat a:hover { background: var(--pale); }
-#views button, #eyes button, #seat button, #seat a { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; font-weight: 600; font-size: 15px; white-space: nowrap; }
-#views button:hover, #eyes button:hover, #seat button:hover { background: var(--pale); }
-#views button.on, #eyes button.on, #seat button.on { background: var(--ink); color: #fff; }
+#eyes { top: 74px; }
+#views button, #eyes button { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; font-weight: 600; font-size: 15px; white-space: nowrap; }
+#views button:hover, #eyes button:hover { background: var(--pale); }
+#views button.on, #eyes button.on { background: var(--ink); color: #fff; }
 #eyes.aboard [data-eye] { display: none; }   /* in the drone view the camera is what follows: only "another vehicle" is left to choose */
 #hud { top: 14px; right: 14px; }
 #fps { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: rgba(255,255,255,.94); box-shadow: var(--shade); font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -75,6 +94,25 @@ footer p { font-size: 14px; color: var(--grey); }
 #perf .seg button { min-height: 38px; font-size: 13px; }
 #perf .seg button:disabled { opacity: .5; cursor: default; }
 #perf p { font-size: 13px; line-height: 1.5; color: var(--grey); }
+/* the card of the picked aircraft: dark like the radar, along the lower edge */
+#card { --line: rgba(255,255,255,.14); --soft: #a9c3cb; left: 50%; bottom: 44px; transform: translateX(-50%); width: min(1060px, calc(100% - 28px)); max-height: calc(100% - 130px); overflow-y: auto; display: grid; grid-template-columns: minmax(190px, 1fr) minmax(300px, 2fr) 236px; gap: 10px 22px; padding: 16px 20px 12px; border-radius: 18px; background: rgba(15,35,43,.95); color: #fff; box-shadow: 0 14px 44px rgba(4,14,18,.5); font-variant-numeric: tabular-nums; }
+#card header { display: grid; grid-template-columns: 52px 1fr; column-gap: 12px; align-items: center; align-content: center; }
+#card-sign { grid-row: 1 / 3; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 12px; font-size: 20px; } #card-line { font-size: 14px; line-height: 1.3; color: var(--soft); } #card h2 { margin: 0; font-size: 26px; line-height: 1.15; color: #ffd166; }
+#card-route { display: grid; grid-template-columns: auto minmax(90px, 1fr) auto; align-items: center; gap: 14px; }
+#card-route p { line-height: 1.25; text-align: center; } #card-route b { display: block; font-size: 24px; } #card-from span, #card-to span { font-size: 14px; color: var(--soft); }
+#card-route .way { position: relative; height: 46px; } #card-left { position: absolute; inset: -4px 0 auto; font-size: 13px; color: var(--soft); white-space: nowrap; }
+#card-route .way::before, #card-route .way::after { content: ""; position: absolute; left: 0; top: 28px; height: 6px; border-radius: 3px; } #card-route .way::before { width: 100%; background: #47616b; } #card-route .way::after { width: var(--done); background: #ffd166; }
+#card-route i { position: absolute; z-index: 1; left: clamp(13px, var(--done), calc(100% - 13px)); top: 31px; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #5d7882; } #card-route i svg { width: 30px; height: 30px; padding: 5px; fill: #ffd166; }
+#card-photo { grid-column: 3; grid-row: 1 / 3; margin: 0; position: relative; border-radius: 12px; overflow: hidden; background: #22414c; aspect-ratio: 16 / 10; } #card-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#card-photo figcaption { position: absolute; inset: auto 0 0; padding: 18px 10px 5px; font-size: 11px; line-height: 1.3; background: linear-gradient(transparent, rgba(4,14,18,.85)); } #card-photo a { color: #fff; text-decoration: none; } #card-photo a:hover { text-decoration: underline; }
+#card-plane { grid-column: 3; grid-row: 3; align-self: center; font-size: 15px; } #card-reg { margin-left: 4px; padding: 1px 8px; border-radius: 6px; background: #8a6516; font-size: 13px; white-space: nowrap; }
+#card dl { grid-column: 1 / 3; margin: 0; padding: 10px 0 4px; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 14px; }
+#card dt { font-size: 12px; color: var(--soft); white-space: nowrap; } #card dd { margin: 0; font-size: 12px; line-height: 1.35; color: var(--soft); white-space: nowrap; } #card dt + dd { font-size: 17px; font-weight: 600; color: #fff; }
+#card .seg { grid-column: 1 / 3; grid-row: 3; background: rgba(255,255,255,.08); } #card .seg button { display: flex; align-items: center; justify-content: center; gap: 8px; color: #fff; } #card .seg button:hover { background: rgba(255,255,255,.1); } #card .seg button.on { background: #fff; color: var(--ink); }
+#card-foot { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: 13px; color: var(--soft); } #card-foot a { display: inline-flex; align-items: center; gap: 3px; color: #fff; }
+#card-close { position: absolute; top: 22px; right: 26px; z-index: 2; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(4,14,18,.6); color: #fff; } #card-close:hover { background: #000; }
+#card:has(#card-photo[hidden]) { grid-template-columns: minmax(190px, 1fr) minmax(300px, 2fr) 200px; } #card:has(#card-photo[hidden]) #card-plane { grid-row: 1; padding-right: 40px; } #card:has(#card-photo[hidden]) dl, #card:has(#card-photo[hidden]) .seg { grid-column: 1 / -1; } #card:has(#card-photo[hidden]) #card-close { top: 12px; right: 12px; }
+.aboard-plane #card { left: auto; right: 14px; top: 68px; bottom: auto; transform: none; width: auto; display: flex; align-items: center; gap: 12px; padding: 8px 52px 8px 14px; } .aboard-plane #card > :not(header):not(.seg):not(#card-close) { display: none; } .aboard-plane #card header { display: block; } .aboard-plane #card-sign, .aboard-plane #card-line { display: none; } .aboard-plane #card h2 { font-size: 18px; } .aboard-plane #card .seg button { padding: 0 10px; font-size: 14px; }
 #hint { left: 50%; bottom: 44px; transform: translateX(-50%); font-weight: 600; font-size: 15px; background: var(--ink); color: #fff; padding: 6px 16px; border-radius: 99px; white-space: nowrap; pointer-events: none; }
 #houses-load { left: 50%; bottom: 92px; transform: translateX(-50%); font-weight: 600; font-size: 14px; background: rgba(255,255,255,.94); padding: 4px 14px; border-radius: 99px; box-shadow: var(--shade); white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
 #houses-load.err { color: #8A2B12; }
@@ -102,10 +140,10 @@ footer p { font-size: 14px; color: var(--grey); }
   #app { grid-template-columns: 300px minmax(0, 1fr); }
   #panel { padding: 18px 16px 32px; gap: 22px; }
   h1 { font-size: 24px; }
-  #views, #eyes, #seat { left: 10px; }
+  #views, #eyes { left: 10px; }
   #views { top: 10px; }
-  #eyes, #seat { top: 68px; }
-  #views button, #eyes button, #seat button, #seat a { min-height: 44px; }
+  #eyes { top: 68px; }
+  #views button, #eyes button { min-height: 44px; }
   #eyes button:not(.on) span { display: none; }   /* four ways do not fit a phone with all their names: only the chosen one shows its name */
   #hud { top: 12px; right: 10px; }
   #perf { top: 66px; right: 10px; }
@@ -120,5 +158,17 @@ footer p { font-size: 14px; color: var(--grey); }
   #perf { left: 10px; width: auto; }
 }
 @media (max-width: 480px) { #views svg.lucide, #fps svg.lucide { display: none; } #views button, #fps { padding: 0 9px; } #views button { font-size: 14px; } }
-@media (max-width: 480px) { .with-sky #hud { top: 68px; } .with-sky #perf { top: 122px; } .with-sky #views button { padding: 0 7px; } #seat button svg.lucide { display: none; } #seat button, #seat a { padding: 0 9px; font-size: 14px; } #seat a { gap: 2px; } }   /* five views: the fps button goes a row down */
+@media (max-width: 1240px) {   /* a small laptop or a tablet: the photo beside the facts, and only the first eight of those */
+  #card, #card:has(#card-photo[hidden]) { grid-template-columns: 190px minmax(0, 1fr); gap: 10px 20px; bottom: 58px; } #card-route { padding-right: 44px; }
+  #card-photo { grid-column: 1; grid-row: 2; } #card dl { grid-column: 2; grid-row: 2; grid-template-columns: repeat(4, minmax(0, 1fr)); } #card dl div:nth-child(n+9) { display: none; } #card-plane, #card:has(#card-photo[hidden]) #card-plane { grid-column: 1; grid-row: 3; padding: 0; } #card .seg, #card:has(#card-photo[hidden]) .seg { grid-column: 2; grid-row: 3; } #card .seg button { gap: 6px; font-size: 14px; }
+  #card-close, #card:has(#card-photo[hidden]) #card-close { top: 12px; right: 12px; } #card dt + dd { font-size: 16px; }
+}
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {   /* on a phone: a sheet over the lower part of the map; what matters first, the rest by scrolling */
+  #card, #card:has(#card-photo[hidden]) { left: 8px; right: 8px; bottom: 8px; transform: none; width: auto; max-height: 56%; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 10px; }
+  #card > * { flex: none; } #card header { grid-template-columns: 40px 1fr; padding-right: 44px; } #card-sign { width: 40px; height: 40px; font-size: 16px; border-radius: 10px; } #card h2 { font-size: 20px; } #card-line { font-size: 13px; } #card-route { padding: 0; gap: 12px; } #card-route b { font-size: 19px; } #card-from span, #card-to span { font-size: 13px; }
+  #card .seg { order: 1; } #card .seg button { flex-direction: column; gap: 1px; min-height: 46px; font-size: 12px; line-height: 1.25; } #card dl, #card:has(#card-photo[hidden]) dl { order: 2; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; padding: 10px 0 0; } #card dl div:nth-child(n+9) { display: block; } #card dd { white-space: normal; } #card dt + dd { font-size: 15px; } #card-photo { order: 3; } #card-plane { order: 4; } #card-foot { order: 5; }
+  #stage:has(#card:not([hidden])) #credit { visibility: hidden; } .l-plane.on span { display: none; }
+  .aboard-plane #card { top: 66px; bottom: auto; left: 10px; right: auto; flex-direction: row; padding: 5px; border-radius: 14px; } .aboard-plane #card header, .aboard-plane #card-close, .aboard-plane #card .seg svg { display: none; } .aboard-plane #card .seg { background: none; padding: 0; } .aboard-plane #card .seg button { min-height: 44px; font-size: 14px; padding: 0 9px; }
+}
+@media (max-width: 480px) { .with-sky #hud { top: 68px; } .with-sky #perf { top: 122px; } .with-sky #views button { padding: 0 7px; } }   /* five views: the fps button goes a row down */
 @media (max-width: 400px) { #fps span { display: none; } }

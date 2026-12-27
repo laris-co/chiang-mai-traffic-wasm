@@ -29,7 +29,7 @@ async function ask() {
       id: String(p.hex), call: String(p.flight ?? "").trim(), type: String(p.t ?? ""), lat: p.lat, lon: p.lon,
       ground: p.alt_baro === "ground", ft: p.alt_baro === "ground" ? 0 : (p.alt_baro ?? p.alt_geom ?? null),   // feet over the sea
       ias: p.ias, tas: p.tas, mach: p.mach, wd: p.wd, ws: p.ws, oat: p.oat, sel: p.nav_altitude_mcp, qnh: p.nav_qnh, squawk: p.squawk, reg: p.r,   // what it says of itself, when it does
-      m: metres(p), kt: p.gs ?? 0, track: p.track ?? p.true_heading ?? p.mag_heading ?? 0, fpm: p.baro_rate ?? p.geom_rate ?? 0, turn: p.track_rate ?? (Number.isFinite(p.roll) && p.gs > 80 ? (Math.tan((p.roll * Math.PI) / 180) * 9.81 * 180) / Math.PI / (p.gs * 0.514444) : 0),   // a bank says how fast it turns
+      m: metres(p), gft: p.alt_geom, kt: p.gs ?? 0, track: p.track ?? p.true_heading ?? p.mag_heading ?? 0, fpm: p.baro_rate ?? p.geom_rate ?? 0, turn: p.track_rate ?? (Number.isFinite(p.roll) && p.gs > 80 ? (Math.tan((p.roll * Math.PI) / 180) * 9.81 * 180) / Math.PI / (p.gs * 0.514444) : 0),   // a bank says how fast it turns
       seen: p.seen_pos ?? 0,
     }));
   } catch (e) { why = String((e as Error).message || e); wait = Math.max(wait, 30); }
