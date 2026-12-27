@@ -58,7 +58,8 @@ only, `#sky` opens that page.
 | | |
 |---|---|
 | `id`, `options`, `api` | its own name, its options from `plugins.json`, the version of this interface |
-| `url(name)`, `file(name, as)` | the address of a file in its folder; its content (`as`: `"json"`, `"arrayBuffer"`, `"text"`) |
+| `url(name)`, `file(name, as)` | the address of a file in its folder; its content (`as`: `"json"`, `"arrayBuffer"`, `"text"`, `"blob"`). `file(name, as, "กำลังตั้งวัด")`: with words the page shows them over the map while the file comes, with the percentage and the megabytes, as light that runs through a lantern pill |
+| `watch(answer, words)`, `busy(words)` | the same for an answer of `fetch` that you read yourself, and for work that is no download: `{ part(0 to 1, line), done() }` |
 | `map` | `xz(lat, lon)` → `[x, z]`, `latLon(x, z)`, `box`, `K` (the size of the map over 1,650 m), `CX`, `CZ`, `city` (roads, water, …), `strip(lines, width)` → a flat geometry along lines, `houses` (the outlines and heights of all buildings, once they are here), `tint(fn)`: `fn(i, colour)` may change the colour of house `i`, gives a function that ends it, `without(outlines, touch)`: no plain houses with their middle there (`touch`: nor any that reaches in), gives a function that brings them back, `ground` |
 | `scene`, `camera`, `controls`, `canvas`, `stage`, `gpu` | three.js and the page; `gpu` is `"webgl"` or `"webgpu"` |
 

@@ -30,6 +30,7 @@ function free(o) {
 }
 
 // world: { scene, camera, controls, canvas, stage, gpu, map, painted(geometry, colour, order), fly(place), range(what), over(scene, camera),
+// loading (loading.js: what is on its way),
 // grip(along): does the view that is on go along with something by itself? }
 // at: the elements { pages, page, views, bars, layers, hint, credit, meter, facts }   folder: where the plugins lie   store: the name under
 // which this browser remembers which are on   title: the page's title   icons: { puzzle, warn } for the page of plugins
@@ -95,7 +96,8 @@ export function makeHost({ world, at, folder, store, title, version = "", icons 
     const url = (name) => new URL(id + "/" + name, folder).href;
     r.me = {
       api: API, id, options: k.options || {}, url, ...world, over: (s, c) => world.over(s, c, id), group: r.group, page: p.el, layer: r.layer,
-      file: async (name, as = "json") => { const a = await fetch(url(name) + (version ? "?v=" + version : "")); if (!a.ok) throw new Error(name + " " + a.status); return a[as](); },
+      file: async (name, as = "json", words = "") => { const a = await fetch(url(name) + (version ? "?v=" + version : "")); if (!a.ok) throw new Error(name + " " + a.status); return r.me.watch(a, words)[as](); },
+      watch: (answer, words) => (words && alive() && world.loading ? world.loading.watch(answer, words) : answer), busy(words) { const t = alive() && world.loading ? world.loading.busy(words) : { part() {}, done() {} }; undo(t.done); return t; },
       view: (v) => (!alive() ? null : typeof v === "string" ? useView(p, v) : addView(p, { ...v, owner: id })),
       time(ms) { if (view?.owner === id) clock = ms; }, now: () => clock ?? Date.now(),
       go, open, at: () => view?.id, mine: () => mode?.owner === id,

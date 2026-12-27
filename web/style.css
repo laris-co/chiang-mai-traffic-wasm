@@ -63,7 +63,7 @@ footer p { font-size: 14px; color: var(--grey); }
 .seg.two b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }
 
 /* over the map */
-#views, #bars, #hud, #credit, #hint, #houses-load { position: absolute; z-index: 2; }
+#views, #bars, #hud, #credit, #hint { position: absolute; z-index: 2; }
 #views, #bars { left: 14px; } #views, #bars .choice { display: flex; gap: 4px; background: rgba(255,255,255,.94); padding: 5px; border-radius: 14px; box-shadow: var(--shade); }
 #views { top: 14px; max-width: calc(100% - 148px); overflow-x: auto; scrollbar-width: none; } #views button { flex: none; }   /* the frames a second stand beside it */
 #bars { top: 74px; }
@@ -85,12 +85,16 @@ footer p { font-size: 14px; color: var(--grey); }
 #perf-more { display: grid; gap: 10px; } #perf-more:empty { display: none; } #perf .more { display: grid; gap: 10px; }
 #perf p { font-size: 13px; line-height: 1.5; color: var(--grey); }
 #hint { left: 50%; bottom: calc(var(--low, 36px) + 8px); transform: translateX(-50%); font-weight: 600; font-size: 15px; background: var(--ink); color: #fff; padding: 6px 16px; border-radius: 18px; width: max-content; max-width: calc(100% - 20px); text-align: center; line-height: 1.5; pointer-events: none; }
-#houses-load { left: 50%; bottom: calc(var(--low, 36px) + 56px); transform: translateX(-50%); font-weight: 600; font-size: 14px; background: rgba(255,255,255,.94); padding: 4px 14px; border-radius: 99px; box-shadow: var(--shade); white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
-#houses-load.err { color: #8A2B12; }
+/* What is on its way (loading.js): light runs through the pill from the left. --load: how far; --cover: how much of the map a card takes */
+@property --load { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
+#load { position: absolute; z-index: 5; left: 50%; bottom: calc(var(--low, 36px) + 58px + 2 * var(--cover, 0px)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); pointer-events: none; text-align: center; font-variant-numeric: tabular-nums; } #load[hidden] { display: none; }
+#load b { display: block; min-width: 250px; padding: 8px 26px; border: 1px solid #ffdf98; border-radius: 99px; background: linear-gradient(90deg, #d9722b, #b9521f var(--load), rgba(36,24,30,.95) calc(var(--load) + 16px)); box-shadow: 0 0 0 3px rgba(85,34,32,.66), 0 0 0 4px rgba(255,214,141,.88), 0 6px 22px rgba(43,7,28,.45); color: #fff7e6; font-size: 16px; line-height: 1.5; text-shadow: 0 1px 3px #3c150b; white-space: nowrap; transition: --load .25s linear; }
+#load small { display: inline-block; margin-top: 10px; padding: 1px 12px; border-radius: 99px; background: rgba(18,14,31,.72); color: #fff0d4; font-size: 13px; line-height: 1.6; } #load small:empty { visibility: hidden; }
+#load.sway b { animation: sway 1.8s ease-in-out infinite alternate; } @keyframes sway { from { --load: 6%; } to { --load: 90%; } }
+#loading:not(.err) + #load { bottom: calc(50% - 40px); }   /* before there is a map: in the middle */
+@media (prefers-reduced-motion: reduce) { #load b { transition: none; } #load.sway b { animation: none; } }
 #credit { right: 10px; bottom: 8px; max-width: calc(100% - 20px); font-size: 12px; line-height: 1.5; color: #35433F; background: rgba(255,255,255,.88); padding: 3px 10px; border-radius: 8px; }
 #loading { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: #DCEBF2; font-weight: 600; color: var(--grey); }
-#loading p { margin: 0; text-align: center; font-variant-numeric: tabular-nums; }
-#load-bar { display: block; width: 220px; height: 8px; margin: 12px auto 0; accent-color: #1F4E5A; }
 #loading.err { color: #8A2B12; padding: 24px; text-align: center; align-content: center; gap: 14px; } #loading button { min-height: 44px; padding: 0 20px; border: 1.5px solid currentColor; border-radius: 12px; background: #fff; font-weight: 600; }
 
 /* names inside the 3D picture */

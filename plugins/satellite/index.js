@@ -5,7 +5,7 @@ import { makeTerrain } from "./terrain.js";
 
 export default async function satellite(host) {
   const { page, map, lit } = host, pictures = await host.file("satellite.json"), near = pictures.layers.reduce((a, l) => (l.metres < a.metres ? l : a));
-  const ground = await makeTerrain({ url: host.url, file: host.file, canvas: host.canvas, phone: Math.min(innerWidth, innerHeight) < 700 && matchMedia("(pointer: coarse)").matches, alive: host.alive }); if (!host.alive()) return;
+  const ground = await makeTerrain({ url: host.url, file: host.file, watch: host.watch, canvas: host.canvas, phone: Math.min(innerWidth, innerHeight) < 700 && matchMedia("(pointer: coarse)").matches, alive: host.alive }); if (!host.alive()) return;
   host.group.add(ground.mesh);
   page.innerHTML = `
     <header><h1>พื้นดินจริง</h1><p class="lead">ภูเขาจริงและภาพถ่ายจากดาวเทียม ไกลถึง 460 กม. รอบเชียงใหม่ ความสูงไม่ได้ขยาย</p></header>
@@ -18,7 +18,7 @@ export default async function satellite(host) {
   let inCity = host.param("photo") === "city", city = null, coming = false;
   async function photo() {
     if (city) city.visible = inCity; if (!inCity || city || coming) return; coming = true;
-    const t = await new TextureLoader().loadAsync(host.url(near.file)); if (!host.alive()) return t.dispose();
+    const address = URL.createObjectURL(await host.file(near.file, "blob", "กำลังปูภาพดาวเทียมในเมือง")), t = await new TextureLoader().loadAsync(address).finally(() => URL.revokeObjectURL(address)); if (!host.alive()) return t.dispose();
     t.colorSpace = SRGBColorSpace; t.wrapS = t.wrapT = ClampToEdgeWrapping; t.minFilter = LinearMipmapLinearFilter; t.anisotropy = 8;
     const [x0, z0, x1, z1] = map.box, [a, b, c, d] = near.box, g = new PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, 0, (z0 + z1) / 2), p = g.attributes.position, uv = g.attributes.uv;
     for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - a) / (c - a), 1 - (p.getZ(i) - b) / (d - b));

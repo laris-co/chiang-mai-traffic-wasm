@@ -15,6 +15,7 @@ import { makeRenderer } from "./gpu.js";
 import { readBuildings, makeBuildings } from "./buildings.js";
 import { arrow, arrows } from "./arrows.js";
 import { makeHost } from "./host.js";
+import { makeLoading } from "./loading.js";
 
 const $ = (s) => document.querySelector(s), clamp = THREE.MathUtils.clamp;
 $("#page").append(document.importNode($("#about").content, true));
@@ -28,26 +29,19 @@ const keep = (key, value) => { const q = new URLSearchParams(location.search); i
 const reload = (key, value) => { const q = new URLSearchParams(location.search); if (value) q.set(key, value); else q.delete(key); location.search = q.toString(); };
 
 // ---------- the files
+const loading = makeLoading($("#load"));
 const giveUp = (text, again) => {   // the page of words is still worth reading then
   $("#loading").classList.add("err"); $("#loading").textContent = text; if (again) { const b = document.createElement("button"); b.textContent = "ลองอีกครั้ง"; b.onclick = () => location.reload(); $("#loading").append(b); }
   const about = $("#page-about") || $("#about")?.content.querySelector("#page-about"); if (about) { about.classList.add("page"); about.hidden = false; $("#page").replaceChildren(about); }
 };
 // The two map files are nearly all of the download, so the page counts them while they come in. A server that packs them
 // says only how long the packed file is, while the browser hands out unpacked bytes: BYTES holds the unpacked sizes (build.sh).
-async function counted(name, show) {
-  const r = await fetch(name); if (!r.ok) throw new Error(name + " " + r.status);
-  const parts = [], reader = r.body.getReader(); let got = 0;
-  for (;;) {
-    const { done, value } = await reader.read(); if (done) break;
-    parts.push(value); got += value.length; show(Math.floor(Math.min(got / BYTES[name], 1) * 100));
-  }
-  return new Blob(parts);
-}
+const counted = async (name, words) => { const r = await fetch(name); if (!r.ok) throw new Error(name + " " + r.status); return loading.watch(r, words, BYTES[name]); };
 // The plugins' own files come while the map is still on its way, so that nothing has to wait in line after it
 fetch("plugins/plugins.json").then((r) => r.json()).then((all) => { for (const p of all) if (p.on !== false) document.head.append(Object.assign(document.createElement("link"), { rel: "modulepreload", href: `plugins/${p.id}/index.js?v=${STAMP}` })); }).catch(() => {});   // host.js says what is wrong with them
 let city;
 try {
-  city = JSON.parse(await (await counted("city.json", (n) => { $("#load-n").textContent = n + "%"; $("#load-bar").value = n; })).text());
+  city = await (await counted("city.json", "กำลังขนเมืองเชียงใหม่มา")).json();
 } catch (e) {
   giveUp("โหลดแผนที่ไม่ได้: " + e.message, true);
   throw e;
@@ -55,9 +49,9 @@ try {
 // The buildings are three quarters of the download and only something to look at. They are asked for when the streets are in,
 // so that the two do not share a slow line, and everything runs without them until they come (see frame()).
 let houses = null, town = null;
-counted("buildings.bin", (n) => { $("#houses-n").textContent = n + "%"; }).then((b) => b.arrayBuffer()).then(readBuildings)
-  .then((h) => { houses = h; }, (e) => { errors.push(e.message); $("#houses-load").classList.add("err"); $("#houses-load").textContent = "โหลดอาคารไม่ได้ แต่ส่วนอื่นยังใช้ได้"; setTimeout(() => $("#houses-load")?.remove(), 8000); });
-$("#load-text").textContent = "กำลังสร้างเมือง…"; $("#load-n").textContent = "";
+counted("buildings.bin", "กำลังสร้างตึก 117,289 หลัง").then((r) => r.arrayBuffer()).then(readBuildings)
+  .then((h) => { houses = h; }, (e) => { errors.push(e.message); const t = loading.busy("โหลดอาคารไม่ได้ แต่ส่วนอื่นยังใช้ได้"); setTimeout(t.done, 8000); });
+const paving = loading.busy("กำลังปูถนนกับคูเมือง"); paving.part(1);
 await new Promise((go) => setTimeout(go, 30));   // let the browser show that: building the city keeps it busy
 
 // ---------- the scene. x is east, z is south, in metres; (0, 0) is the middle of the old city
@@ -188,7 +182,7 @@ const bare = new Set(), covered = (x, z, outline) => {   // a house in the shape
 };
 const second = [];   // pictures to be drawn on top of this frame's
 const host = makeHost({
-  world: { scene, camera, controls, canvas, stage, gpu, map, painted, fly: (to) => { flight = to; }, range: (r) => { asked = r; }, grip, cover: (points) => { cover = points; }, over: (s, c, by) => second.push([s, c, by]), param: (k) => new URLSearchParams(location.search).get(k), keep, reload, wide },
+  world: { scene, camera, controls, canvas, stage, gpu, map, painted, fly: (to) => { flight = to; }, range: (r) => { asked = r; }, grip, cover: (points) => { cover = points; stage.style.setProperty("--cover", Math.max(0, points) + "px"); }, loading, over: (s, c, by) => second.push([s, c, by]), param: (k) => new URLSearchParams(location.search).get(k), keep, reload, wide },
   at: { pages: $("#pages"), page: $("#page"), views: $("#views"), bars: $("#bars"), layers: $("#layers"), hint: $("#hint"), credit: $("#credit"), meter: $("#perf-more"), facts: $("#facts") },
   folder: new URL("plugins/", document.baseURI), store: location.pathname + " plugins", title: "เชียงใหม่ในเบราว์เซอร์", version: STAMP, icons: { puzzle: Puzzle }, onError: (e) => errors.push(String(e?.message || e)),
 });
@@ -278,7 +272,7 @@ function frame(now) {
   camera.updateMatrixWorld();
   host.draw(now);                                // then what is drawn is put in its place, for this camera
   if (town) { if (town.more(5) === 0 && !frame.done) frame.done = now; }   // square by square, from the old city outwards
-  else if (houses) { town = makeBuildings(houses, scene, { split: gpu === "webgpu", covered }); if (tinted) town.tint(tinted); $("#n-houses").textContent = houses.n.toLocaleString("en-US"); $("#houses-load").remove(); }
+  else if (houses) { town = makeBuildings(houses, scene, { split: gpu === "webgpu", covered }); if (tinted) town.tint(tinted); $("#n-houses").textContent = houses.n.toLocaleString("en-US"); }
   host.drawn(() => draw(scene, camera)); for (const [s, c, by] of second.splice(0)) host.drawn(() => over(s, c), by);
   labels.render(scene, camera); tidy(now, asked?.max ? camera.position.length() : far);
   cost += (performance.now() - f0 - cost) * 0.05;
@@ -299,6 +293,6 @@ window.demo = {   // for checks from the console
   get houses() { return houses; }, get town() { return town; }, get fps() { return fps; }, get cost() { return cost; }, get hz() { return screenHz(); },
 };
 await host.load().catch((e) => errors.push("plugins: " + e.message));
-$("#loading").remove();   // the map is there; what moves on it comes as it comes
+paving.done(); $("#loading").remove();   // the map is there; what moves on it comes as it comes
 requestAnimationFrame(tick);
 await host.startAll();
