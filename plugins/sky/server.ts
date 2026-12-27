@@ -10,6 +10,7 @@
 //
 // adsb.lol: Open Database License 1.0, https://www.adsb.lol/docs/open-data/api/   adsb.fi: https://github.com/adsbfi/opendata
 import { progress, route } from "./routes.ts";
+import { heightOf, qnhOf } from "./types.js";
 
 // least, fast: seconds between two questions, the second while somebody sits in a cockpit. left, reset: questions left today, seconds until
 // there are new ones. rest: not to be asked before then, because it failed
@@ -21,9 +22,10 @@ if (two && !own) sources.push(source("adsb.fi", "https://opendata.adsb.fi/api/v3
 type Plane = Record<string, any>;
 const known = new Map<string, { plane: Plane, raw: Plane, made: number, from: string }>();   // the newest report of every aircraft, whoever sent it; made: when it was measured
 
-// Metres over the airport of Chiang Mai. The height from satellites is the truest, but it is counted from the ellipsoid: there
-// an aircraft standing at the airport reads 900 feet. The height from air pressure is off by some 8 m for every hPa.
-const metres = (p: Plane) => (p.alt_baro === "ground" ? 0 : Math.max(0, Number.isFinite(p.alt_geom) ? (p.alt_geom - 900) * 0.3048 : (p.alt_baro ?? 0) * 0.3048 + ((p.nav_qnh ?? 1013.25) - 1013.25) * 8.2 - 316));
+let qnh: number | null = null;   // the air pressure at the sea, hPa, as the pilots around Chiang Mai have set it: the last one heard
+const xOf = (lon: number) => (lon - 98.9859) * 111320 * Math.cos((18.7883 * Math.PI) / 180), zOf = (lat: number) => (18.7883 - lat) * 110640;
+// Metres of the wheels over the runway of Chiang Mai: types.js says how
+const metres = (p: Plane) => (p.alt_baro === "ground" ? 0 : heightOf({ baro: p.alt_baro, geom: p.alt_geom, qnh }, zOf(p.lat)));
 
 // When a source may be asked again. The questions of a day are few (adsb.lol: 500): with 200 left it is asked once a minute, with
 // 60 left they are spread over the rest of the day
@@ -36,7 +38,8 @@ async function ask(s: Source) {
     if (left !== null) { s.left = Number(left); s.reset = Number(r.headers.get("x-ratelimit-reset")) || 0; }
     if (!r.ok) { s.rest = Date.now() + Math.max(60, Number(r.headers.get("retry-after")) || 0) * 1000; throw new Error(s.name + " answered " + r.status); }
     const d = await r.json(), list = d.ac ?? d.aircraft; if (!Array.isArray(list)) throw new Error(s.name + " sent no aircraft list");
-    const now = s.at = Date.now(); s.why = "";
+    const said = Number(d.now) * (d.now < 1e11 ? 1000 : 1), now = Math.abs(Date.now() - said) < 20000 ? said : Date.now();   // when the source took this picture of the sky (a receiver says it in seconds). Counted from when the answer arrives, every age was up to 0.4 s wrong: 90 m for an airliner
+    s.at = Date.now(); s.why = ""; qnh = qnhOf(list.map((p: Plane) => ({ baro: p.alt_baro, qnh: p.nav_qnh, x: xOf(p.lon), z: zOf(p.lat) }))) ?? qnh;
     for (const p of list as Plane[]) {
       if (!Number.isFinite(p.lat) || !Number.isFinite(p.lon) || String(p.hex).startsWith("~")) continue;
       const id = String(p.hex), made = now - (p.seen_pos ?? 0) * 1000, had = known.get(id); if (had && had.made >= made) continue;
@@ -44,7 +47,7 @@ async function ask(s: Source) {
         id, call: String(p.flight ?? "").trim(), type: String(p.t ?? had?.plane.type ?? ""), lat: p.lat, lon: p.lon,
         ground: p.alt_baro === "ground", ft: p.alt_baro === "ground" ? 0 : (p.alt_baro ?? p.alt_geom ?? null),   // feet over the sea
         ias: p.ias, tas: p.tas, mach: p.mach, wd: p.wd, ws: p.ws, oat: p.oat, sel: p.nav_altitude_mcp, qnh: p.nav_qnh, squawk: p.squawk, reg: p.r ?? had?.plane.reg,   // what it says of itself, when it does
-        m: metres(p), gft: p.alt_geom, kt: p.gs ?? 0, track: p.track ?? p.true_heading ?? p.mag_heading ?? 0, fpm: p.baro_rate ?? p.geom_rate ?? 0,
+        m: metres(p), gft: p.alt_geom, kt: p.gs ?? 0, track: p.track ?? p.true_heading ?? p.mag_heading ?? null, head: p.true_heading, kind: p.category, fpm: p.baro_rate ?? p.geom_rate ?? 0,
         turn: p.track_rate ?? (Number.isFinite(p.roll) && p.gs > 80 ? (Math.tan((p.roll * Math.PI) / 180) * 9.81 * 180) / Math.PI / (p.gs * 0.514444) : 0),   // a bank says how fast it turns
       } });
     }

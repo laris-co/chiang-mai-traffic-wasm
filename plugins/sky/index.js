@@ -115,7 +115,7 @@ export default async function sky(host) {
       if (!host.alive()) return;
       if (first && !r.ok) return host.missing("ใช้ได้เมื่อเปิดจากเซิร์ฟเวอร์ที่ให้ข้อมูลเครื่องบิน (bun run start) หน้านี้เป็นไฟล์เปล่า ๆ จึงไม่มี");
       const d = await r.json(); if (!Array.isArray(d.planes)) throw new Error("no list");
-      d.planes.forEach(air.report); if (d.old != null) okAt = performance.now() - d.old * 1000; wait = d.next + 0.3;
+      const due = Math.max(2, Math.min(d.next + 0.3, 300)) + 0.5; for (const p of d.planes) air.report(p, due); if (d.old != null) okAt = performance.now() - d.old * 1000; wait = d.next + 0.3;
       if (first) { first = false; host.ready(); refresh(); }
       if (String(d.sources) !== from) name(d.sources || []);
     } catch (e) { if (!host.alive()) return; if (first) return host.missing("เซิร์ฟเวอร์ไม่ให้ข้อมูลเครื่องบิน: " + (e.message || e)); }

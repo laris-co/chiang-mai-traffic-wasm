@@ -40,7 +40,7 @@ The same choices work in the address:
 | | |
 |---|---|
 | **Real** | Streets, one-way streets, street names, river, moat, parks, trees and city gates, from OpenStreetMap. The outlines of 117,289 buildings, from Overture Maps. |
-| **Real, when the live sky is on** | Aircraft that send ADS-B: position, height, speed, direction, call sign and type, from adsb.lol. One that no receiver hears is missing. Between two reports the engine works out where it is. Drawn larger than life, all with the same shape. Not for navigation. |
+| **Real, when the live sky is on** | Aircraft that send ADS-B: position, height, speed, direction, call sign and type, from adsb.lol. One that no receiver hears is missing. Between two reports the engine works out where it is. In its real length for its type, larger from more than 5 km away, all with the same shape. Not for navigation. |
 | **Estimated** | The heights of the buildings. Most (107,838) are read from Google's Open Buildings 2.5D Temporal set, which estimates them from satellite pictures of 2023; 1,210 come with the outline or its number of floors; 8,241 have none and are drawn 4.5 m high. |
 | **Made up** | Every vehicle, its colour, its trip and its speed, and how many there are of each kind. This is not the traffic of Chiang Mai, and it cannot tell you where the city is congested. |
 

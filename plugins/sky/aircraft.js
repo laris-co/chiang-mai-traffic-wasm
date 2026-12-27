@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { MOST, IN_SIZE } from "./engine.js";
 import { oneShape } from "./plane.js";
 import { drawRegion } from "./region.js";
+import { lengthOf } from "./types.js";
 
 const BLUE = 0x2b7de9, LAND = 0xb3c6a4, DARK = 0x14343f;
 const RINGS = [50, 100, 200, 400]; // kilometres
@@ -12,7 +13,8 @@ const commas = (n) => Math.round(n).toLocaleString("en-US");
 // onList(planes, seconds since the last answer): for the page. home: where "far away" is counted from
 export function makeAircraft({ host, engine, onList, onGone }) {
   const { scene, camera, controls, label, painted, map } = host, xy = (lat, lon) => map.xz(lat, lon), put3 = (o) => { host.group.add(o); return o; };
-  const mesh = new THREE.InstancedMesh(oneShape(), new THREE.MeshLambertMaterial({ vertexColors: true, fog: false }), MOST);
+  const shape = oneShape(); shape.computeBoundingBox(); const LONG = shape.boundingBox.max.z - shape.boundingBox.min.z, FOOT = -shape.boundingBox.min.y;   // how long the shape is, and how far its wheels are under its origin
+  const mesh = new THREE.InstancedMesh(shape, new THREE.MeshLambertMaterial({ vertexColors: true, fog: false }), MOST);
   mesh.frustumCulled = false; mesh.count = 0; put3(mesh);
   const lines = (n, opacity) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 6), 3)); const l = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: BLUE, transparent: true, opacity, fog: false })); l.frustumCulled = false; g.setDrawRange(0, 0); return put3(l); };
   const TAIL = 40, poles = lines(MOST, 0.45), tails = lines(MOST * TAIL, 0.8);   // straight down to the ground; the way it came
@@ -35,19 +37,22 @@ export function makeAircraft({ host, engine, onList, onGone }) {
   let top = 0, last = 0, tailAt = 0, tidyAt = 0, lead = null, glide = 0;
   const S = () => engine, now = () => performance.now();
 
-  function report(p) {
+  function report(p, due) {   // due: seconds until the next report
     let a = planes.get(p.id); const fresh = !a;
     if (fresh) {
       const slot = slots.indexOf(null); if (slot < 0) return;
       const tag = label("l-plane", 0, 0, 0); tag.center.set(0.5, 1.5); tag.element.innerHTML = "<b></b><span></span>"; tag.visible = false;
       a = { id: p.id, slot, tag, tail: [] }; slots[slot] = a; planes.set(p.id, a); top = Math.max(top, slot + 1);
     }
-    const made = now() - p.age * 1000;
+    const made = now() - p.age * 1000, gap = fresh ? 0 : (made - a.made) / 1000, landed = !fresh && p.ground && !a.ground;
     if (!fresh && made <= a.made + 200) return;   // the same report again: the engine has flown on from it already
-    if (p.ft == null) p.ft = a.ft ?? 0;
-    Object.assign(a, p, { made });
-    const t = (p.track * Math.PI) / 180, s = S(), [x, z] = xy(p.lat, p.lon);
-    s.IN.set([x, p.m, z, Math.sin(t), -Math.cos(t), p.kt * 0.514444, p.ground ? 0 : p.fpm * 0.00508, (p.turn * Math.PI) / 180, p.age], a.slot * IN_SIZE);
+    if (p.ft == null) p.ft = a.ft ?? 0; if (p.track == null) p.track = a.track ?? 0;
+    const t = ((p.ground ? p.head ?? p.track : p.track) * Math.PI) / 180, hx = Math.sin(t), hz = -Math.cos(t), s = S(), [x, z] = xy(p.lat, p.lon);
+    let v = p.kt * 0.514444, push = 0;
+    if (!fresh && p.ground && a.ground && (x - a.x) * hx + (z - a.z) * hz < -2) v = -v;   // it came tail first: it is being pushed back
+    if (gap > 0.8 && gap < 40 && v > 0) push = landed && v > 20 ? -1.6 : (v - a.v) / gap;   // just landed: it brakes, as those we measured (1.3 to 1.9 m/s2)
+    Object.assign(a, p, { made, x, z, v });
+    s.IN.set([x, p.m, z, hx, hz, v, p.ground ? 0 : p.fpm * 0.00508, p.ground ? 0 : (p.turn * Math.PI) / 180, p.age, push, due, p.ground ? 1 : 0, lengthOf(p.type, p.kind) / LONG, FOOT], a.slot * IN_SIZE);
     s.put(a.slot, fresh ? 1 : 0);
   }
   function forget(a) { S().drop(a.slot); slots[a.slot] = null; planes.delete(a.id); host.remove(a.tag); if (lead === a) { lead = null; onGone(); } }
@@ -76,7 +81,9 @@ export function makeAircraft({ host, engine, onList, onGone }) {
     const t = now(), dt = last ? Math.min((t - last) / 1000, 5) : 0; last = t;
     for (const a of planes.values()) if (t - a.made > 100000) forget(a);        // not heard of for 100 s
     while (top && !slots[top - 1]) top--;
-    const e0 = performance.now(); S().step(top, dt, camera.position.x, camera.position.y, camera.position.z, 1.8, 0.0015); ms += (performance.now() - e0 - ms) * 0.05;
+    const e0 = performance.now(); const far = camera.position.distanceTo(controls.target);
+    S().step(top, dt, camera.position.x, camera.position.y, camera.position.z, 1, 0.0002 + 0.00065 * Math.max(0, Math.min((far - 8000) / 18000, 1)));   // as big as they are, up to 5 km away; from far up they stay big enough to be seen
+     ms += (performance.now() - e0 - ms) * 0.05;
   }
   // Then what is drawn. how: "sky" the names of all show, "seat" from inside the picked one, "" only the aircraft
   function draw(how) {
@@ -87,7 +94,7 @@ export function makeAircraft({ host, engine, onList, onGone }) {
     net.visible = !up && !host.ask("photo ground");   // where the ground is a picture, one sees how fast one flies without lines
     poles.visible = tails.visible = Boolean(how) && !inside;
     const g = poles.geometry.attributes.position; let n = 0;
-    for (const a of planes.values()) { const i = a.slot * 3; a.tag.position.fromArray(s.POS, i); g.setXYZ(n++, s.POS[i], s.POS[i + 1], s.POS[i + 2]); g.setXYZ(n++, s.POS[i], 0, s.POS[i + 2]); }
+    for (const a of planes.values()) { const i = a.slot * 3; a.tag.position.fromArray(s.MAT, a.slot * 16 + 12); g.setXYZ(n++, s.POS[i], s.POS[i + 1], s.POS[i + 2]); g.setXYZ(n++, s.POS[i], 0, s.POS[i + 2]); }
     poles.geometry.setDrawRange(0, n); g.needsUpdate = true;
     if (t - tailAt > 1500) {
       tailAt = t; const q = tails.geometry.attributes.position; let m = 0;

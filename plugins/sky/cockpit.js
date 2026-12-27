@@ -5,6 +5,7 @@
 // pilot's eyes at (0, 0, 0), four flat meshes named as in SCREENS, and objects named as in MOVING, turning about their own origin.
 import * as THREE from "three";
 import { ST_SIZE } from "./engine.js";
+import { lengthOf } from "./types.js";
 
 const W = 512, H = 400, RAD = 180 / Math.PI;
 export const SCREENS = ["screen_pfd", "screen_nav", "screen_engine", "screen_info"], MOVING = ["yoke_left", "yoke_right", "throttle_left", "throttle_right"];
@@ -82,7 +83,8 @@ export function makeCockpit({ engine, hud, file, alive }) {
   function place(camera, flight) {
     M.fromArray(engine.MAT, flight.a.slot * 16).decompose(P, Q, S); f.set(0, 0, 1).applyQuaternion(Q); lean = Math.atan(engine.ST[flight.a.slot * ST_SIZE + 11]);
     LOOK.setFromEuler(E.set(pitch, yaw, 0)); eye.quaternion.copy(BACK).multiply(LOOK);
-    camera.position.copy(P); camera.position.y += 4; camera.quaternion.copy(Q).multiply(eye.quaternion);
+    const long = lengthOf(flight.a.type, flight.a.kind); camera.position.fromArray(engine.POS, flight.a.slot * 3).addScaledVector(f, 0.36 * long); camera.position.y += 0.125 * long;   // where the pilots sit: an A320 has its eyes 4.7 m over the ground
+    camera.quaternion.copy(Q).multiply(eye.quaternion);
   }
   // Then the screens, the levers and the head-up display, for the camera as it is now
   function show(camera, flight, now) {
