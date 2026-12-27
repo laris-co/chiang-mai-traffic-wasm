@@ -166,9 +166,9 @@ export function makeAircraft({ host, engine, onList, onGone }) {
     way.geometry.setDrawRange(0, n); g.needsUpdate = true;
   }
   function named(px, py) { for (const a of planes.values()) { const e = a.tag.element, r = a.tag.visible && !e.classList.contains("hid") && e.getBoundingClientRect(); if (r && px >= r.left && px <= r.right && py >= r.top && py <= r.bottom) return a; } return null; }   // whose name is under the pointer
-  function pick(px, py, rect, reach) {   // the aircraft under the pointer, or null
-    let best = null, bd = reach * reach;
-    for (const a of planes.values()) { P(a, V).project(camera); if (V.z > 1) continue; const dx = ((V.x + 1) / 2) * rect.width + rect.left - px, dy = ((1 - V.y) / 2) * rect.height + rect.top - py, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = a; } }
+  function pick(px, py, rect, reach) {   // the aircraft under the pointer, or null: within `reach` points of its middle, or of its whole length when one is close to it
+    let best = null, bd = 1; const near = rect.height / 2 / Math.tan((camera.fov * Math.PI) / 360);
+    for (const a of planes.values()) { const r = Math.max(reach, (lengthOf(a.type, a.kind) * 0.5 * near) / P(a, V).distanceTo(camera.position)); V.project(camera); if (V.z > 1) continue; const dx = ((V.x + 1) / 2) * rect.width + rect.left - px, dy = ((1 - V.y) / 2) * rect.height + rect.top - py, d = (dx * dx + dy * dy) / (r * r); if (d < bd) { bd = d; best = a; } }
     return best;
   }
   function end() { scene.background.set(SKY); map.ground.visible = true; }

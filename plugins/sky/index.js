@@ -35,7 +35,7 @@ export default async function sky(host) {
       <div class="seg" role="group" aria-label="ดูลำนี้แบบไหน"><button data-mode="map"><i data-icon="eye"></i>ดู</button><button data-mode="track"><i data-icon="track"></i>ตาม</button><button data-mode="out"><i data-icon="plane"></i>ข้างเครื่อง</button><button data-mode="in"><i data-icon="seat"></i>ห้องนักบิน</button></div>
       <p id="sky-card-foot"><span id="sky-card-old"></span><a id="sky-fr24" target="_blank" rel="noopener noreferrer">Flightradar24<i data-icon="out"></i></a></p>
       <button id="sky-card-more" aria-expanded="false" aria-controls="sky-card-facts">ตัวเลข<i data-icon="down"></i></button>
-      <button id="sky-card-close" aria-label="ปิดการ์ด" title="ปิด (Esc)"><i data-icon="x"></i></button>
+      <button id="sky-card-close" aria-label="ปิดการ์ด" title="ปิด (Esc)"><span>ออก</span><i data-icon="x"></i></button>
     </section>
     <dialog id="sky-find" aria-label="ค้นหาเที่ยวบิน">
       <label><i data-icon="search"></i><input id="sky-find-q" type="search" placeholder="TG102, ภูเก็ต, แอร์เอเชีย, A320" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-label="ค้นหาเที่ยวบิน" aria-expanded="true" aria-controls="sky-find-list"><button id="sky-find-x" type="button" aria-label="ปิดการค้นหา"><i data-icon="x"></i></button></label>
@@ -52,10 +52,16 @@ export default async function sky(host) {
   let how = "map", before = "map", okAt = null, lost = "", byKey = null;   // lost: whose signal ended just now; byKey: the row the keyboard came from
   const air = makeAircraft({ host, engine, onGone: (a) => { lost = `${a.call || a.reg || a.id.toUpperCase()} ไม่ส่งสัญญาณแล้ว`; host.later(8000, () => { lost = ""; hint(); }); if (mine()) host.go("radar"); refresh(); } });
   const mine = () => ["radar", "with", "seat"].includes(host.at());
-  // One that stands or rolls at the airport is shown from its cockpit at once; with one that flies the wide picture goes along, until somebody sits
-  // down in it. before: where one was before that, and where the way out of the cockpit leads
-  function choose(a, next = a.ground ? "in" : "map") {
-    const other = a !== air.lead; if (next === "in" && how !== "in") { before = a === air.lead ? how : "map"; air.hold(); } air.choose(a); how = next; host.go(next === "in" ? "seat" : "with", a); refresh();
+  // One that stands or rolls at the airport shows its cockpit for a moment ("peek"), then the camera comes out by itself and one sees the whole aircraft;
+  // with one that flies the wide picture goes along. A tap on the chosen one sits down in it, and a tap in there comes out again.
+  // before: where one was before one sat down, and where the way out leads; at the airport that is beside it
+  let peek = null, told = false;   // peek: ends the moment in the cockpit by staying. told: the hint how to get in again has been seen
+  const stay = () => { peek?.(); peek = null; };
+  function choose(a, next = a.ground ? "peek" : "map") {
+    const short = next === "peek", other = a !== air.lead; if (short) next = "in"; stay();
+    if (next === "in" && how !== "in") { before = !other && how !== "map" ? how : a.ground ? "out" : "map"; air.hold(); } air.choose(a); how = next; host.go(next === "in" ? "seat" : "with", a);
+    if (short) { const since = performance.now(); peek = host.every(100, () => { const ms = performance.now() - since; if (ms < 2200 || (!cockpit?.whole && ms < 6000)) return; stay(); if (host.at() === "seat" && air.lead === a) setHow("out"); }); }   // counted from when the cockpit is there: the first time it has to be fetched
+    refresh();
     if ((other || next === "in") && host.panel().side === "below") host.panel("fold");   // on an upright screen the card and the list leave no room for the map
   }
   function setHow(next) { if (air.lead) choose(air.lead, next); }
@@ -76,15 +82,18 @@ export default async function sky(host) {
   host.view({ id: "seat", hidden: true, under: "radar",
     enter() { hud ||= makeHud($("#sky-glass"), engine); cockpit ||= makeCockpit({ engine, hud, file: () => host.file("cockpit.glb", "arrayBuffer", "กำลังเปิดห้องนักบิน"), alive: host.alive }); cockpit.ahead(); host.range(SEAT); camera.fov = 62; camera.updateProjectionMatrix(); hurry(true); hushed = 0; host.later(6000, () => { hushed = 1; hint(); }); },
     leave(to) {
-      camera.fov = 40; camera.updateProjectionMatrix(); hud.clear(); hurry(false);
-      if (air.lead) { controls.target.fromArray(engine.POS, air.lead.slot * 3); camera.position.y += 60; }   // out of the seat: look at the aircraft again
+      stay(); camera.fov = 40; camera.updateProjectionMatrix(); hud.clear(); hurry(false);
+      if (air.lead) { controls.target.fromArray(engine.POS, air.lead.slot * 3); if (how !== "out") camera.position.y += 60; }   // out of the seat: look at the aircraft again. To its side the camera glides from the seat
       leave(to);
     },
     move() { if (!air.lead) return false; cockpit.place(camera, air.flight()); return true; },
-    drag: (dx, dy) => cockpit.look(dx * 0.003, dy * 0.003) });
+    drag: (dx, dy) => { if (peek) { stay(); hint(); } cockpit.look(dx * 0.003, dy * 0.003); } });   // whoever looks round wants to stay
   host.view("city");
   const planeAt = (x, y) => (mine() && air.named(x, y)) || air.pick(x, y, canvas.getBoundingClientRect(), mine() ? 26 : 14);
-  host.pick((x, y, click) => { const a = planeAt(x, y); if (!a) return false; if (click) choose(a, ["with", "seat"].includes(host.at()) && how !== "map" ? how : undefined); return true; });
+  host.pick((x, y, click) => {
+    const a = planeAt(x, y), at = host.at(); if (!a) { if (at !== "seat") return false; if (click) out(); return true; }   // in the cockpit, on nothing: out
+    if (click) { if (a === air.lead) told = true; choose(a, a === air.lead ? (how === "in" ? before : "in") : at === "seat" || (at === "with" && how === "track") ? how : undefined); } return true;
+  });
 
   // ---------- the card, the search, the list
   const card = makeCard({ $: (s) => layer.querySelector(s), mode: setHow, close: out, more: tellMore });
@@ -102,8 +111,8 @@ export default async function sky(host) {
     rows.forEach((b, i) => { const a = all[i]; b.parentNode.hidden = !a; if (!a) return; b.dataset.id = a.id; b.classList.toggle("on", a === air.lead); if (a === air.lead) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); b.children[0].textContent = a.call || a.reg || a.id.toUpperCase(); b.children[1].textContent = `${commas(air.km(a))} กม.`; b.children[2].textContent = places(a); b.children[2].hidden = !a.way; b.children[3].textContent = air.facts(a); });
   }
   const late = () => okAt === null || performance.now() - okAt > 90000;   // the source is silent: what one sees is worked out from the last reports
-  const hint = () => host.hint(lost || (host.at() === "seat" ? (hushed ? "" : matchMedia("(hover: none)").matches ? "ลากเพื่อมองรอบ แตะ ✕ เพื่อออก" : "ลากเพื่อมองรอบห้องนักบิน กด Esc เพื่อออก") : air.lead || !air.planes.size ? "" : "แตะเครื่องบินลำไหนก็ได้เพื่อดูข้อมูล"));
-  function refresh() { layer.classList.toggle("seat", host.at() === "seat"); showCard(); hint(); list(); }
+  const hint = () => host.hint(lost || (host.at() === "seat" ? (peek ? "แวบดูห้องนักบิน ลากเพื่ออยู่ต่อ" : hushed ? "" : "ลากเพื่อมองรอบ แตะหนึ่งทีเพื่อออก") : how === "out" && air.lead && !told ? "แตะเครื่องบินอีกทีเพื่อเข้าห้องนักบิน" : air.lead || !air.planes.size ? "" : "แตะเครื่องบินลำไหนก็ได้เพื่อดูข้อมูล"));
+  function refresh() { const seat = host.at() === "seat"; layer.classList.toggle("seat", seat); $("#sky-card-close").setAttribute("aria-label", seat ? "ออกจากห้องนักบิน" : "ปิดการ์ด"); showCard(); hint(); list(); }
   host.every(1000, () => { air.park(); list(); }); host.every(500, showCard);
   host.listen(window, "keydown", (e) => { if (e.key !== "Escape" || e.defaultPrevented || $("#sky-find").open || !mine() || !air.lead) return; if (how !== "in" && how !== "map") setHow("map"); else out(); });   // one step back
 
