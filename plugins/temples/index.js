@@ -50,7 +50,7 @@ export default async function temples(host) {
   }
   // How long the shadow of the temple one looks at is now, or at the moment that the map shows
   function shade() {
-    for (const [t, b] of rows) { const p = b.nextElementSibling, s = t === lead && t.on === "city" && shadowOf(t.high, host.now(), ...map.latLon(...t.at)); p.hidden = !s; if (s) { const text = s.up ? `เงาตอนนี้ยาว${s.metres > 1000 ? "กว่า 1 กม." : ` ${s.metres} ม.`} ทอดไปทางทิศ${s.towards} (คิดบนพื้นราบ)` : s.early ? "ดวงอาทิตย์ยังไม่ขึ้น จึงยังไม่มีเงา" : "ตะวันตกแล้ว จึงไม่มีเงา"; if (p.textContent !== text) p.textContent = text; } }
+    for (const [t, b] of rows) { const p = b.nextElementSibling, s = t === lead && t.on === "city" && shadowOf(t.high, host.now(), ...map.latLon(...t.at)); p.hidden = !s; if (s) { const text = s.up ? `เงาตอนนี้ยาว${s.metres > 1000 ? "กว่า 1 กม." : ` ${s.metres} ม.`} ทอดไปทางทิศ${s.towards} (คิดบนพื้นราบ)` : s.rim ? `${s.early ? "ตะวันเพิ่งขึ้น" : "ตะวันใกล้ตก"} เงายาวจนวัดไม่ได้` : s.early ? "ดวงอาทิตย์ยังไม่ขึ้น จึงยังไม่มีเงา" : "ตะวันตกแล้ว จึงไม่มีเงา"; if (p.textContent !== text) p.textContent = text; } }
   }
   host.every(2000, shade);
   const leave = () => { lead = goal = null; close = false; paint(); shade(); };
