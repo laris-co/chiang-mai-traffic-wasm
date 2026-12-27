@@ -40,6 +40,14 @@ from OpenStreetMap, © OpenStreetMap contributors, ODbL 1.0, state of 27 Decembe
 which have scheduled flights come from OurAirports (public domain); names and heights were compared with Wikidata (CC0).
 `tools/make-region.py` is the full description of it.
 
+## The hours of the traffic: TomTom
+
+`plugins/traffic/hours.json` holds figures of the [TomTom Traffic Index](https://www.tomtom.com/traffic-index/city/chiang-mai/) 2025 for Chiang Mai, © TomTom
+International BV: how much longer a trip takes at each hour of the week, and on 3 November 2025. TomTom allows the use of its index for
+non-commercial purposes with a clear reference to TomTom International BV as the main source; anything commercial needs a written agreement
+with TomTom. **This file is not under the MIT licence.** Whoever uses the page commercially leaves it out: the number of vehicles is then
+chosen by hand, and everything else works. How many vehicles that makes is our own estimate, not TomTom's.
+
 ## The airport
 
 `plugins/airport/airport.json` is a database derived from OpenStreetMap, © OpenStreetMap contributors, ODbL 1.0 (taxiways, aprons, building

@@ -128,6 +128,7 @@ export default function solar(host) {
     return `${name} ${SIDES[Math.round(az / 45) % 8]} สูง ${Math.round(alt)}°${hid ? " หลังภูเขา" : ""} · ${s ? "กลุ่มดาว" + s.figure : "แตะอีกครั้งเพื่อบินไปหา"}`;
   }
   const hint = () => host.hint(said()); hint();
+  host.give("clock", () => (atHome() ? t : Date.now()));   // the time over the city, also for what goes by the clock down there
   host.step((dt) => {
     const seen = !page.hidden; if (seen) bring(); if (!seen && !mine()) return;
     if (live) setTime(Date.now()); else if (speed) { raw += dt * speed * 1000; t = atHome() && speed >= 86400 ? base + Math.round((raw - base) / DAY) * DAY : raw; }
