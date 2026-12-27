@@ -25,6 +25,7 @@ export default async function traffic(host) {
     <section><h2>จำนวนรถ</h2><div class="seg two fleet" role="group" aria-label="จำนวนรถ"><button data-level="0">น้อย<b></b></button><button data-level="1">กลาง<b></b></button><button data-level="2">มาก<b></b></button></div><p class="note fleet-note"></p></section>
     <section><h2>ความเร็วของเวลา</h2><div class="seg speed" role="group" aria-label="ความเร็วของเวลา"><button data-speed="1">1 เท่า</button><button data-speed="3">3 เท่า</button><button data-speed="8">8 เท่า</button></div></section>`;
   const credit = host.credit("<b>รถทั้งหมดเป็นรถสมมติ</b> · "); credit.parentNode.prepend(credit);
+  host.fact("สมมติ", "รถทุกคัน เส้นทาง และความเร็ว รถวาดใหญ่กว่าจริง ไม่มีไฟแดง และรถไม่หลบกัน");
 
   // ---------- the world: road graph, and where trips may end (world.js)
   let seed = 373;

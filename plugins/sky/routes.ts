@@ -65,7 +65,7 @@ const RAD = Math.PI / 180;
 const km = (a: Place, b: Place) => 12742 * Math.asin(Math.min(1, Math.hypot(Math.sin(((b.lat - a.lat) * RAD) / 2), Math.sqrt(Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD)) * Math.sin(((b.lon - a.lon) * RAD) / 2))));
 const course = (a: Place, b: Place) => { const w = (b.lon - a.lon) * RAD, p = a.lat * RAD, q = b.lat * RAD; return Math.atan2(Math.sin(w) * Math.cos(q), Math.cos(p) * Math.sin(q) - Math.sin(p) * Math.cos(q) * Math.cos(w)) / RAD; };
 
-// Which leg an aircraft is on: the way over the place where it is may be at most 25 % + 120 km longer than the leg itself (airways
+// Which leg an aircraft is on: the way over the place where it is may be at most 10 % + 60 km longer than the leg itself (airways
 // bend, storms are flown around), and away from both airports it must point towards the end of the leg. When more than one leg
 // fits (Bangkok - Kathmandu - Bangkok), the one with the least detour, in km, and turn to its end, in degrees, is taken.
 export function progress(stops: Place[], lat: number, lon: number, track: number): null | { leg: [number, number], done: number, from_km: number, to_km: number } {
@@ -73,7 +73,7 @@ export function progress(stops: Place[], lat: number, lon: number, track: number
   for (let i = 1; i < (stops?.length ?? 0); i++) {
     const whole = km(stops[i - 1], stops[i]), from_km = km(stops[i - 1], here), to_km = km(here, stops[i]), more = from_km + to_km - whole;
     const turn = Number.isFinite(track) ? Math.abs(((((track - course(here, stops[i])) % 360) + 540) % 360) - 180) : 0;   // not every aircraft sends its track
-    if (!(whole > 1 && more <= whole * 0.25 + 120) || (Math.min(from_km, to_km) > 60 && turn > 100)) continue;   // put so that a missing number fits nowhere
+    if (!(whole > 1 && more <= whole * 0.1 + 60) || (Math.min(from_km, to_km) > 60 && turn > 60)) continue;   // put so that a missing number fits nowhere
     if (more + turn < least) { least = more + turn; best = { leg: [i - 1, i] as [number, number], done: from_km / (from_km + to_km), from_km, to_km }; }
   }
   return best;

@@ -16,9 +16,9 @@
 <meta property="og:image:alt" content="แผนที่ 3 มิติของเชียงใหม่ มีรถสมมติวิ่งอยู่ทั่วเมือง">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f4c5c'/%3E%3Crect x='7' y='7' width='18' height='18' fill='none' stroke='%237db6c8' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='3.4' fill='%23fff'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=2333776389">
+<link rel="stylesheet" href="style.css?v=3596509358">
 <script type="importmap">{ "imports": { "three": "./lib/three.module.js", "three/webgpu": "./lib/three.webgpu.js", "three/tsl": "./lib/three.tsl.js", "three/addons/": "./lib/addons/" } }</script>
-<link rel="modulepreload" href="lib/three.core.js"><link rel="modulepreload" href="lib/three.module.js"><link rel="modulepreload" href="main.js?v=2333776389">
+<link rel="modulepreload" href="lib/three.core.js"><link rel="modulepreload" href="lib/three.module.js"><link rel="modulepreload" href="main.js?v=3596509358">
 </head>
 <body>
 <div id="app">
@@ -60,11 +60,9 @@
   </div>
   <div id="page-about" hidden>
     <header><p class="eyebrow">เดโมโอเพนซอร์ส · WebAssembly</p><h1>อะไรจริง อะไรสมมติ</h1></header>
-    <dl class="real">
-      <dt>จริง</dt><dd>ถนน ทางเดียว แม่น้ำ คูเมือง และประตูเมือง จาก OpenStreetMap ตัวอาคาร <span id="n-houses">–</span> หลัง จาก Overture Maps สีทองคือวัดและศาสนสถาน</dd>
-      <dt>จริง</dt><dd>เครื่องบินที่ส่งสัญญาณ ADS-B อยู่ตอนนี้ ตำแหน่ง ความสูง และความเร็ว</dd>
-      <dt>ประมาณ</dt><dd>ความสูงอาคาร ส่วนใหญ่ประเมินจากภาพดาวเทียมปี 2023 โดย Google Open Buildings</dd>
-      <dt>สมมติ</dt><dd>รถทุกคัน เส้นทาง และความเร็ว รถวาดใหญ่กว่าจริง ไม่มีไฟแดง และรถไม่หลบกัน</dd>
+    <dl class="real" id="facts">
+      <div><dt>จริง</dt><dd>ถนน ทางเดียว แม่น้ำ คูเมือง และประตูเมือง จาก OpenStreetMap ตัวอาคาร <span id="n-houses">–</span> หลัง จาก Overture Maps สีทองคือวัดและศาสนสถาน</dd></div>
+      <div><dt>ประมาณ</dt><dd>ความสูงอาคาร ส่วนใหญ่ประเมินจากภาพดาวเทียมปี 2023 โดย Google Open Buildings</dd></div>
     </dl>
     <section><h2>ข้างในมีอะไร</h2>
       <ul>
@@ -89,6 +87,6 @@
     <p class="note">ทำเพิ่มเองได้: หนึ่งโฟลเดอร์คือหนึ่งปลั๊กอิน ดูวิธีใน <a href="https://github.com/laris-co/chiang-mai-traffic-wasm/blob/main/PLUGINS.md" target="_blank" rel="noopener">PLUGINS.md</a></p>
   </div>
 </template>
-<script type="module" src="main.js?v=2333776389"></script>
+<script type="module" src="main.js?v=3596509358"></script>
 </body>
 </html>

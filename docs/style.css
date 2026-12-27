@@ -44,7 +44,7 @@ p { margin: 0; }
 .note { font-size: 15px; color: var(--grey); margin-top: 8px; font-variant-numeric: tabular-nums; }
 .page ul { margin: 0; padding-left: 20px; color: var(--grey); font-size: 15px; }
 .page li + li { margin-top: 4px; }
-.real { margin: 0; display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 6px 8px; font-size: 15px; }
+.real { margin: 0; display: grid; gap: 6px; font-size: 15px; } .real > div { display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 8px; }
 .real dt { font-weight: 700; }
 .real dd { margin: 0; color: var(--grey); }
 footer { display: grid; gap: 10px; border-top: 1px solid var(--rule); padding-top: 18px; font-size: 15px; }
@@ -107,7 +107,7 @@ footer p { font-size: 14px; color: var(--grey); }
   #perf { top: 66px; right: 10px; }
   #hint { bottom: 58px; }
   #houses-load { bottom: 106px; }
-  #credit span { display: none; }   /* two lines at most */
+  #credit > span:not(.by) { display: none; }   /* two lines at most; what the plugins credit always shows */
   #credit { left: 10px; right: 10px; bottom: 6px; max-width: none; }
 }
 @media (max-width: 620px), (max-aspect-ratio: 1/1) {   /* a phone held upright: the map above, the panel below it */

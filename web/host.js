@@ -30,7 +30,7 @@ function free(o) {
 }
 
 // world: { scene, camera, controls, canvas, stage, gpu, map, painted(geometry, colour, order), fly(place), range(what), over(scene, camera) }
-// at: the elements { pages, page, views, bars, layers, hint, credit, meter }   folder: where the plugins lie   store: the name under
+// at: the elements { pages, page, views, bars, layers, hint, credit, meter, facts }   folder: where the plugins lie   store: the name under
 // which this browser remembers which are on   title: the page's title   icons: { puzzle, warn } for the page of plugins
 export function makeHost({ world, at, folder, store, title, version = "", icons = {}, onError = () => {} }) {
   const pages = new Map(), views = new Map(), running = new Map(), shelf = new Map(), hints = new Map(), known = new Map();
@@ -98,7 +98,8 @@ export function makeHost({ world, at, folder, store, title, version = "", icons 
       go, open, at: () => view?.id, mine: () => mode?.owner === id,
       bar(html, pictures) { const b = put("bar", html); fill(b, pictures); r.bars.append(b); return b; },
       hint(text) { if (hints.get(id) === (text || "")) return; hints.set(id, text || ""); paint(); },
-      credit(html) { const s = document.createElement("span"); s.innerHTML = html; at.credit.append(s); undo(() => s.remove()); return s; },
+      credit(html) { const s = document.createElement("span"); s.className = "by"; s.innerHTML = html; at.credit.append(s); undo(() => s.remove()); return s; },
+      fact(kind, html) { const d = document.createElement("div"); d.innerHTML = `<dt>${kind}</dt><dd>${html}</dd>`; at.facts.append(d); undo(() => d.remove()); return d; },
       meter(html, pictures) { const d = put("more", html); fill(d, pictures); at.meter.append(d); undo(() => d.remove()); return d; },
       fill, svg, lit,
       step: (fn) => join(steps, fn), draw: (fn) => join(draws, fn), pick: (fn) => join(picks, fn),

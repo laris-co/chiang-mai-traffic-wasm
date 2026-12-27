@@ -44,6 +44,7 @@ export default async function airport(host) {
       b.children[0].textContent = s[0].call || s[0].reg || s[0].id.toUpperCase(); b.children[1].textContent = s[2]; b.onclick = () => sky.pick(s[0]);
     });
   }
+  host.give("sky wanted", () => host.mine());   // while the airport is looked at, the live sky asks as often as for its own page
   host.every(1000, now); now();
   host.draw(() => lights.update(host.camera));
   host.give("airport", { data, elevation: run.elevation });

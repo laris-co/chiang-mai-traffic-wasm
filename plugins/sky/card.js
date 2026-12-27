@@ -51,7 +51,7 @@ export function makeCard({ $, mode, close, more }) {
   function photo() {
     const p = extra.photo, f = $("#sky-card-photo"); f.hidden = !p; if (!p) return;
     const img = f.querySelector("img"); if (img.getAttribute("src") !== p.src) { img.src = p.src; img.alt = p.exact ? "ภาพถ่ายเครื่องลำนี้" : "ภาพถ่ายเครื่องรุ่นเดียวกัน"; }
-    const by = f.querySelector("a"); by.href = p.page; by.textContent = `${p.exact ? "" : "รุ่นเดียวกัน · "}ภาพ ${p.by}${p.licence ? " · " + p.licence : ""}`;
+    const [by, terms] = f.querySelectorAll("a"); by.href = p.page; by.textContent = `${p.exact ? "" : "รุ่นเดียวกัน · "}ภาพ ${p.by}`; terms.hidden = !(p.licence && p.licenceUrl); if (!terms.hidden) { terms.href = p.licenceUrl; terms.textContent = p.licence; }
   }
   $("#sky-card-photo img").onerror = () => { extra.photo = null; photo(); };   // no broken frame
   function show(a, now, km, old, over) {   // a: the aircraft or null; now: the mode it is in

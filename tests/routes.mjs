@@ -65,9 +65,9 @@ const heading = (a, b, t) => { const p = along(a, b, t), q = along(a, b, t + 1e-
 let worst = 0; for (const [a, b] of [["BKK", "CNX"], ["AMS", "BKK"], ["HKG", "DEL"], ["DEL", "EMA"], ["KTM", "BKK"]]) for (let t = 0.01; t < 0.99; t += 0.01) { const s = at(a, b), p = along(...s, t), g = progress(s, p.lat, p.lon, heading(...s, t)); worst = Math.max(worst, g ? Math.abs(g.done - t) + Math.abs(g.from_km + g.to_km - p.km) / 1000 + Math.abs(g.from_km - t * p.km) / 1000 : 1); }
 check(worst < 1e-6, "on the great circle the share flown and the kilometres are right, all the way");
 const half = along(...at("BKK", "CNX"), 0.5), up = heading(...at("BKK", "CNX"), 0.5), go = (stops, p, track) => progress(stops, p.lat, p.lon, track);
-check(go(at("BKK", "CNX"), half, up)?.leg.join() === "0,1" && go(at("BKK", "CNX"), half, up + 95) && !go(at("BKK", "CNX"), half, up + 105) && !go(at("BKK", "CNX"), half, up + 180) && go(at("BKK", "CNX"), half, up + 360 * 3) && go(at("BKK", "CNX"), half, up - 95), "halfway it must point to the end of the leg, within 100 degrees");
+check(go(at("BKK", "CNX"), half, up)?.leg.join() === "0,1" && go(at("BKK", "CNX"), half, up + 55) && !go(at("BKK", "CNX"), half, up + 65) && !go(at("BKK", "CNX"), half, up + 180) && go(at("BKK", "CNX"), half, up + 360 * 3) && go(at("BKK", "CNX"), half, up - 55), "halfway it must point to the end of the leg, within 60 degrees");
 const cnx = { lat: 18.75, lon: 98.97 }; check([0, 90, 180, 270].every((h) => go(at("BKK", "CNX"), cnx, h)?.done > 0.99 && go(at("CNX", "BKK"), cnx, h)?.done < 0.01), "near an airport any direction will do");
-const off = (deg) => go(at("BKK", "CNX"), { lat: half.lat, lon: half.lon + deg }, up); check(off(2) && !off(3.5), "214 km to the side it still fits, 374 km to the side it does not");
+const off = (deg) => go(at("BKK", "CNX"), { lat: half.lat, lon: half.lon + deg }, up); check(off(1.5) && !off(2.5), "160 km to the side it still fits, 267 km to the side it does not");
 check(!go(at("BKK", "CNX"), { lat: 22, lon: 97.9 }, 340) && !go(at("BKK", "CNX"), { lat: 50, lon: 10 }, 90), "beyond the end, or in another part of the world: it does not fit");
 const there = along(...at("BKK", "KTM"), 0.6), loop = at("BKK", "KTM", "BKK"), out = go(loop, there, heading(...at("BKK", "KTM"), 0.6)), home = go(loop, there, heading(...at("BKK", "KTM"), 0.6) + 180);
 check(out?.leg.join() === "0,1" && Math.abs(out.done - 0.6) < 1e-6 && home?.leg.join() === "1,2" && Math.abs(home.done - 0.4) < 1e-6, "Bangkok - Kathmandu - Bangkok: the direction tells there from back");
@@ -78,7 +78,7 @@ let seed = 7; const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.i
 const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], far = (p, q) => 6371 * 2 * Math.asin(Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) / 2);
 const rule = (stops, here, track) => {
   const h = vec(here), a = here.lat * R, o = here.lon * R, t = track * R, nose = [-Math.sin(a) * Math.cos(o) * Math.cos(t) - Math.sin(o) * Math.sin(t), -Math.sin(a) * Math.sin(o) * Math.cos(t) + Math.cos(o) * Math.sin(t), Math.cos(a) * Math.cos(t)];
-  return stops.slice(1).map((s, i) => { const from = vec(stops[i]), to = vec(s), whole = far(from, to), did = far(from, h), left = far(h, to), d = dot(h, to), way = to.map((c, k) => c - d * h[k]), turn = Math.acos(Math.max(-1, Math.min(1, dot(nose, way) / Math.hypot(...way)))) / R; return { i, more: did + left - whole, turn, done: did / (did + left), ok: did + left <= 1.25 * whole + 120 && (did <= 60 || left <= 60 || turn <= 100) }; }).filter((l) => l.ok).sort((p, q) => p.more + p.turn - q.more - q.turn)[0];
+  return stops.slice(1).map((s, i) => { const from = vec(stops[i]), to = vec(s), whole = far(from, to), did = far(from, h), left = far(h, to), d = dot(h, to), way = to.map((c, k) => c - d * h[k]), turn = Math.acos(Math.max(-1, Math.min(1, dot(nose, way) / Math.hypot(...way)))) / R; return { i, more: did + left - whole, turn, done: did / (did + left), ok: did + left <= 1.1 * whole + 60 && (did <= 60 || left <= 60 || turn <= 60) }; }).filter((l) => l.ok).sort((p, q) => p.more + p.turn - q.more - q.turn)[0];
 };
 let same = 0, fit = 0, other = ""; const TRIES = 200000;
 for (let n = 0; n < TRIES; n++) {
@@ -86,7 +86,7 @@ for (let n = 0; n < TRIES; n++) {
   const by = stops[Math.floor(rnd() * stops.length)], here = rnd() < 0.3 ? { lat: by.lat + rnd() * 1.4 - 0.7, lon: by.lon + rnd() * 1.4 - 0.7 } : near(size * 1.3), track = rnd() * 360, want = rule(stops, here, track), got = progress(stops, here.lat, here.lon, track);
   if (want ? got?.leg[0] === want.i && Math.abs(got.done - want.done) < 1e-6 : got === null) same++; else other ||= JSON.stringify({ stops, here, track, want, got }); if (got) fit++;
 }
-check(same === TRIES && fit > TRIES * 0.2 && fit < TRIES * 0.8, `the same rule worked out in another way: ${same} of ${TRIES} made-up places agree, ${fit} of them fit a leg ${other}`);
+check(same === TRIES && fit > TRIES * 0.1 && fit < TRIES * 0.8, `the same rule worked out in another way: ${same} of ${TRIES} made-up places agree, ${fit} of them fit a leg ${other}`);
 check([undefined, null, NaN].every((none) => Math.abs(go(at("BKK", "CNX"), half, none)?.done - 0.5) < 1e-6 && Math.abs(go(at("CNX", "BKK"), half, none)?.done - 0.5) < 1e-6), "an aircraft that sends no direction: only the place counts");
 check([[null, 1, 1, 1], [undefined, 1, 1, 1], [[], 1, 1, 1], [at("BKK"), 14, 100, 0], [at("BKK", "CNX"), undefined, 100, 0], [at("BKK", "CNX"), 14, NaN, 0], [at("BKK", "BKK"), 13.7, 100.7, 0], [[{}, {}], 14, 100, 0]].every((a) => progress(...a) === null), "with something missing: null");
 

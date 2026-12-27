@@ -28,8 +28,8 @@ const xOf = (lon: number) => (lon - 98.9859) * 111320 * Math.cos((18.7883 * Math
 const metres = (p: Plane) => (p.alt_baro === "ground" ? 0 : heightOf({ baro: p.alt_baro, geom: p.alt_geom, qnh }, zOf(p.lat)));
 
 // When a source may be asked again. The questions of a day are few (adsb.lol: 500): with 200 left it is asked once a minute, with
-// 60 left they are spread over the rest of the day
-const due = (s: Source, fast: boolean) => Math.max(s.rest, s.asked + 1000 * (s.left > 200 ? (fast ? s.fast : s.least) : s.left > 60 ? 60 : Math.max(60, s.reset / Math.max(s.left, 1))));
+// 60 left every 80 seconds, which is the most: after 90 an aircraft is gone from the map. When none are left, it waits for new ones
+const due = (s: Source, fast: boolean) => Math.max(s.rest, s.asked + 1000 * (s.left > 200 ? (fast ? s.fast : s.least) : s.left > 60 ? 60 : s.left > 2 ? 80 : s.reset));
 
 async function ask(s: Source) {
   s.asked = Date.now();
@@ -51,7 +51,7 @@ async function ask(s: Source) {
         turn: p.track_rate ?? (Number.isFinite(p.roll) && p.gs > 80 ? (Math.tan((p.roll * Math.PI) / 180) * 9.81 * 180) / Math.PI / (p.gs * 0.514444) : 0),   // a bank says how fast it turns
       } });
     }
-  } catch (e) { s.why = String((e as Error).message || e); s.rest = Math.max(s.rest, Date.now() + 30000); }
+  } catch (e) { s.why = String((e as Error).message || e); console.error(new Date().toISOString(), s.name, s.why); s.rest = Math.max(s.rest, Date.now() + 30000); }
 }
 
 // Where each aircraft comes from and goes to (routes.ts looks it up by its call sign), and on which leg it is now. No way is better
@@ -65,6 +65,7 @@ function look(call: string) {
 }
 function way(p: Plane) {
   const stops = routes.get(p.call)?.stops, on = stops ? progress(stops, p.lat, p.lon, p.ground ? NaN : p.track ?? NaN) : null; if (!stops || !on) return null;
+  if ((p.ground || p.m < 2400) && Math.min(on.from_km, on.to_km) > 80) return null;   // so low it is near one of its two airports, or the list is wrong about it
   const end = (i: number) => { const { iata, icao, th, city, name, lat, lon } = stops[i]; return { iata, icao, th, city, name, lat, lon }; };
   return { from: end(on.leg[0]), to: end(on.leg[1]) };
 }
@@ -78,7 +79,7 @@ async function sky(fast: boolean, bare: boolean) {   // age: seconds since a pos
   const last = Math.max(...sources.map((s) => s.at)), here = [...known.values()], calls = new Set(here.map((k) => k.plane.call).filter(Boolean));
   for (const call of routes.keys()) if (!calls.has(call)) routes.delete(call);
   const asked = [...calls].map(look).filter(Boolean); if (asked.length) await Promise.race([Promise.all(asked), new Promise((ok) => setTimeout(ok, 1200))]);   // the others come with the next answer
-  return new Response(JSON.stringify({ sources: sources.map((s) => s.name).filter((n) => here.some((k) => k.from === n)), old: last ? (now - last) / 1000 : null, next: Math.max(1, (Math.min(...sources.map((s) => due(s, fast))) - now) / 1000), why: sources.map((s) => s.why).filter(Boolean).join("; "), planes: here.map((k) => ({ ...k.plane, way: way(k.plane), age: (Date.now() - k.made) / 1000 })) }), { headers: head });
+  return new Response(JSON.stringify({ sources: sources.map((s) => s.name).filter((n) => here.some((k) => k.from === n)), old: last ? (now - last) / 1000 : null, next: Math.max(1, (Math.min(...sources.map((s) => due(s, fast))) - now) / 1000), why: sources.some((s) => s.why) ? "a source does not answer" : "", planes: here.map((k) => ({ ...k.plane, way: way(k.plane), age: (Date.now() - k.made) / 1000 })) }), { headers: head });
 }
 
 // What the web server answers under plugins/sky/ (tools/serve.ts)

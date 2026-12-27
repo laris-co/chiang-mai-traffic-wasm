@@ -23,13 +23,13 @@ export default async function sky(host) {
     <header><h1>เครื่องบินจริงตอนนี้</h1><p class="lead" id="sky-note"></p></header>
     <button class="sky-find" data-find><i data-icon="search"></i>ค้นหาเที่ยวบิน<kbd data-key-k>⌘K</kbd></button>
     <ul id="sky-list">${"<li hidden><button><b></b><i></i><em></em><span></span></button></li>".repeat(ROWS)}</ul>
-    <p class="note">จาก <span id="sky-from"></span> ลำที่ไม่มีสถานีรับจะไม่เห็น ระหว่างรายงานสองครั้ง engine คำนวณตำแหน่งต่อให้ ห้ามใช้เดินอากาศ</p>`;
+    <p class="note">จาก <span id="sky-from"></span> ลำที่ไม่มีสถานีรับจะไม่เห็น ระหว่างรายงานสองครั้ง engine คำนวณตำแหน่งต่อให้ ต้นทางและปลายทางค้นจากรหัสเที่ยวบินในรายการของ <a href="https://github.com/vradarserver/standing-data" target="_blank" rel="noopener">Virtual Radar Server</a> อาจไม่ตรงกับวันนี้ ห้ามใช้เดินอากาศ</p>`;
   layer.innerHTML = `
     <canvas id="sky-glass" aria-hidden="true"></canvas>
     <section id="sky-card" aria-label="เที่ยวบินที่เลือก" hidden>
       <header><b id="sky-card-sign" aria-hidden="true"></b><p id="sky-card-line"></p><h2 id="sky-card-name"></h2></header>
       <div id="sky-card-route" role="img" hidden><p id="sky-card-from"><b></b><span></span></p><p class="way"><span id="sky-card-left"></span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c0-.9-.8-1.6-1.9-1.6h-5L9.600 3H7.700l2.300 7.400H5.400L3.700 8.200H2.200l1 3.800-1 3.800h1.500l1.700-2.200H10L7.700 21h1.900l4.500-7.400h5c1.100 0 1.900-.7 1.900-1.600z"/></svg></i></p><p id="sky-card-to"><b></b><span></span></p></div>
-      <figure id="sky-card-photo" hidden><img alt="" referrerpolicy="no-referrer"><figcaption><a target="_blank" rel="noopener noreferrer"></a></figcaption></figure>
+      <figure id="sky-card-photo" hidden><img alt="" referrerpolicy="no-referrer"><figcaption><a target="_blank" rel="noopener noreferrer"></a> <a target="_blank" rel="license noopener noreferrer"></a></figcaption></figure>
       <p id="sky-card-plane"><span id="sky-card-type"></span> <b id="sky-card-reg"></b></p>
       <dl id="sky-card-facts"></dl>
       <div class="seg" role="group" aria-label="ดูลำนี้แบบไหน"><button data-mode="map"><i data-icon="eye"></i>ดู</button><button data-mode="track"><i data-icon="track"></i>ตาม</button><button data-mode="out"><i data-icon="plane"></i>ข้างเครื่อง</button><button data-mode="in"><i data-icon="seat"></i>ห้องนักบิน</button></div>
@@ -54,11 +54,12 @@ export default async function sky(host) {
   function choose(a, next = "map") { air.choose(a); how = next; host.go({ map: "radar", track: "with", out: "with", in: "seat" }[next], a); refresh(); }
   function setHow(next) { if (!air.lead || next === how) return; choose(air.lead, next); }
   function drop() { air.leave(); if (host.at() !== "radar") host.go("radar", null, true); how = "map"; refresh(); }   // the card goes, the picture stays where it is
+  const wake = () => { if (!first && asleep) { cancel?.(); ask(); } };   // somebody looks at the sky again
   const leave = (to) => { if (!["radar", "with", "seat"].includes(to)) { air.leave(); how = "map"; host.range(null); host.cover(0); refresh(); } };
 
   const NORTH = () => ({ pos: new THREE.Vector3(0, 370000 * host.wide(), 300000 * host.wide()), target: new THREE.Vector3(0, 0, 15000) });
   host.view({ id: "radar", name: "เรดาร์", icon: Radar, leave, touch: () => air.stay(),
-    enter(from, a, stay) { host.range(WIDE); if (a) host.fly(air.near(a)); else if (!stay) host.fly(NORTH()); } });
+    enter(from, a, stay) { wake(); host.range(WIDE); if (a) host.fly(air.near(a)); else if (!stay) host.fly(NORTH()); } });
   host.view({ id: "with", hidden: true, under: "radar", leave, touch: () => air.stay(), enter() { host.range(WIDE); air.join(how === "out"); }, move: (real) => air.follow(real) });
   // in the cockpit: made when somebody first sits down
   let cockpit = null, hud = null, hushed = 0;
@@ -105,7 +106,7 @@ export default async function sky(host) {
   });
 
   // ---------- the reports. The server says when to ask again; from the cockpit it is asked more often, and not at all while nobody looks
-  let fast = false, cancel = null, first = true;
+  let fast = false, cancel = null, first = true, asleep = false;
   function hurry(on) { if (fast === on) return; fast = on; if (on) { cancel?.(); ask(); } }
   async function ask() {
     if (document.hidden) return document.addEventListener("visibilitychange", () => host.alive() && ask(), { once: true });
@@ -115,11 +116,11 @@ export default async function sky(host) {
       if (!host.alive()) return;
       if (first && !r.ok) return host.missing("ใช้ได้เมื่อเปิดจากเซิร์ฟเวอร์ที่ให้ข้อมูลเครื่องบิน (bun run start) หน้านี้เป็นไฟล์เปล่า ๆ จึงไม่มี");
       const d = await r.json(); if (!Array.isArray(d.planes)) throw new Error("no list");
-      const due = Math.max(2, Math.min(d.next + 0.3, 300)) + 0.5; for (const p of d.planes) air.report(p, due); if (d.old != null) okAt = performance.now() - d.old * 1000; wait = d.next + 0.3;
-      if (first) { first = false; host.ready(); refresh(); }
+      const due = Math.max(2, Math.min(d.next + 0.3, 300)) + 0.5; for (const p of d.planes) air.report(p, due); if (d.old != null) okAt = performance.now() - d.old * 1000; wait = Math.max(d.next + 0.3, mine() || host.ask("sky wanted")?.() ? 0 : 45);   // over the city alone one report in 45 s will do: the questions of a day are few
+      if (first) { first = false; host.fact("จริง", "เครื่องบินที่ส่งสัญญาณ ADS-B อยู่ตอนนี้ ตำแหน่ง ความสูง และความเร็ว"); host.fact("ค้นมา", "ต้นทาง ปลายทาง และรูปของเครื่อง จากรหัสเที่ยวบินและทะเบียน อาจไม่ตรงกับวันนี้"); host.ready(); refresh(); }
       if (String(d.sources) !== from) name(d.sources || []);
     } catch (e) { if (!host.alive()) return; if (first) return host.missing("เซิร์ฟเวอร์ไม่ให้ข้อมูลเครื่องบิน: " + (e.message || e)); }
-    cancel?.(); cancel = host.later(Math.max(2, Math.min(wait, 300)) * 1000, ask);
+    asleep = wait >= 45; cancel?.(); cancel = host.later(Math.max(2, Math.min(wait, 300)) * 1000, ask);
   }
   ask();
   host.give("radar", () => air.high);   // is this the view from far up? The ground may then step back

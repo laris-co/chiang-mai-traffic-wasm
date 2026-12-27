@@ -170,7 +170,7 @@ const bare = new Set(), covered = (x, z) => { for (const list of bare) for (cons
 const second = [];   // pictures to be drawn on top of this frame's
 const host = makeHost({
   world: { scene, camera, controls, canvas, stage, gpu, map, painted, fly: (to) => { flight = to; }, range: (r) => { asked = r; }, cover: (points) => { cover = points; }, over: (s, c) => second.push([s, c]), param: (k) => QS.get(k), keep, reload, wide },
-  at: { pages: $("#pages"), page: $("#page"), views: $("#views"), bars: $("#bars"), layers: $("#layers"), hint: $("#hint"), credit: $("#credit"), meter: $("#perf-more") },
+  at: { pages: $("#pages"), page: $("#page"), views: $("#views"), bars: $("#bars"), layers: $("#layers"), hint: $("#hint"), credit: $("#credit"), meter: $("#perf-more"), facts: $("#facts") },
   folder: new URL("plugins/", document.baseURI), store: location.pathname + " plugins", title: "เชียงใหม่ในเบราว์เซอร์", version: STAMP, icons: { puzzle: Puzzle }, onError: (e) => errors.push(String(e?.message || e)),
 });
 host.addView({ id: "city", name: "ทั้งเมือง", icon: MapIcon, enter: () => { flight = VIEWS.city(); } });
