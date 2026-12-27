@@ -12,6 +12,8 @@
 //      its trip and its matrix
 //   paths: one block per trip, in size classes, handed back and used again (see "trips" below)
 
+export { sky_ptr, sky_put, sky_drop, sky_step } from "./sky";   // the aircraft
+
 const MAGIC: u32 = 0x31544d43;   // "CMT1"
 const NSEC: u32 = 19;
 const NONE: u32 = 0xffffffff;

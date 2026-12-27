@@ -19,6 +19,7 @@ svg.lucide { width: 18px; height: 18px; flex: none; }
 #stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #DCEBF2; }
 #panel { grid-area: panel; overflow-y: auto; padding: 28px 24px 32px; border-right: 1px solid var(--rule); display: flex; flex-direction: column; gap: 26px; }
 #c { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#hud-glass { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
 .labels { position: absolute !important; inset: 0; pointer-events: none; z-index: 1; }
 
 h1 { font-size: 30px; line-height: 1.35; margin: 4px 0 10px; font-weight: 700; text-wrap: balance; }
@@ -45,14 +46,21 @@ footer p { font-size: 14px; color: var(--grey); }
 .seg.two button { padding: 6px 4px; line-height: 1.35; font-size: 14px; }
 .seg.two b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }
 
+#panel #sky-list { list-style: none; padding: 0; margin-top: 10px; }
+#panel #sky-list li + li { margin-top: 0; }
+#sky-list button { display: grid; grid-template-columns: 1fr auto; width: 100%; min-height: 44px; text-align: left; padding: 6px 10px; border: 0; border-top: 1px solid var(--rule); background: none; line-height: 1.4; font-variant-numeric: tabular-nums; }
+#sky-list button:hover { background: var(--pale); } #sky-list button.on { background: var(--pale); box-shadow: inset 0 0 0 2px var(--blue); border-radius: 8px; }
+#sky-list b { color: var(--ink); } #sky-list i { font-style: normal; } #sky-list span { grid-column: 1 / -1; font-size: 14px; }
+
 /* over the map */
-#views, #eyes, #hud, #credit, #hint, #houses-load { position: absolute; z-index: 2; }
-#views, #eyes { left: 14px; display: flex; gap: 4px; background: rgba(255,255,255,.94); padding: 5px; border-radius: 14px; box-shadow: var(--shade); }
+#views, #eyes, #seat, #hud, #credit, #hint, #houses-load { position: absolute; z-index: 2; }
+#views, #eyes, #seat { left: 14px; display: flex; gap: 4px; background: rgba(255,255,255,.94); padding: 5px; border-radius: 14px; box-shadow: var(--shade); }
 #views { top: 14px; }
-#eyes { top: 74px; }
-#views button, #eyes button { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; font-weight: 600; font-size: 15px; white-space: nowrap; }
-#views button:hover, #eyes button:hover { background: var(--pale); }
-#views button.on, #eyes button.on { background: var(--ink); color: #fff; }
+#eyes, #seat { top: 74px; }
+#seat a { text-decoration: none; } #seat a:hover { background: var(--pale); }
+#views button, #eyes button, #seat button, #seat a { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; font-weight: 600; font-size: 15px; white-space: nowrap; }
+#views button:hover, #eyes button:hover, #seat button:hover { background: var(--pale); }
+#views button.on, #eyes button.on, #seat button.on { background: var(--ink); color: #fff; }
 #eyes.aboard [data-eye] { display: none; }   /* in the drone view the camera is what follows: only "another vehicle" is left to choose */
 #hud { top: 14px; right: 14px; }
 #fps { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: rgba(255,255,255,.94); box-shadow: var(--shade); font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -82,16 +90,22 @@ footer p { font-size: 14px; color: var(--grey); }
 .l-me { margin-top: 18px; text-align: center; line-height: 1.4; background: #fff; border-radius: 10px; padding: 4px 12px; box-shadow: 0 0 0 3px var(--blue), 0 4px 14px rgba(20,32,31,.25); white-space: nowrap; }
 .l-me b { display: block; font-size: 15px; }
 .l-me span { display: block; font-size: 13px; color: var(--grey); font-variant-numeric: tabular-nums; }
+.l-plane { line-height: 1.35; background: rgba(255,255,255,.92); border-radius: 8px; padding: 2px 9px; font-size: 12px; white-space: nowrap; }
+.l-plane b { font-size: 14px; margin-right: 6px; } .l-plane span { color: var(--grey); font-variant-numeric: tabular-nums; }
+.l-plane.on { box-shadow: 0 0 0 3px var(--blue); }
+.aboard-plane .l-plane span { display: none; }   /* from the cockpit only the names: the display already fills the glass */
+.l-ring { font-size: 12px; font-weight: 600; color: #8fc3d2; } .l-town { font-size: 13px; font-weight: 600; color: #c9dde3; } .l-home { font-size: 14px; font-weight: 700; color: #fff; }
+@media (max-width: 480px) { .l-plane:not(.on) span { display: none; } }
 .hid { visibility: hidden; }
 
 @media (max-width: 1000px), (max-aspect-ratio: 1/1) {   /* a tablet, or a phone on its side: the same page with a narrower panel */
   #app { grid-template-columns: 300px minmax(0, 1fr); }
   #panel { padding: 18px 16px 32px; gap: 22px; }
   h1 { font-size: 24px; }
-  #views, #eyes { left: 10px; }
+  #views, #eyes, #seat { left: 10px; }
   #views { top: 10px; }
-  #eyes { top: 68px; }
-  #views button, #eyes button { min-height: 44px; }
+  #eyes, #seat { top: 68px; }
+  #views button, #eyes button, #seat button, #seat a { min-height: 44px; }
   #eyes button:not(.on) span { display: none; }   /* four ways do not fit a phone with all their names: only the chosen one shows its name */
   #hud { top: 12px; right: 10px; }
   #perf { top: 66px; right: 10px; }
@@ -106,4 +120,5 @@ footer p { font-size: 14px; color: var(--grey); }
   #perf { left: 10px; width: auto; }
 }
 @media (max-width: 480px) { #views svg.lucide, #fps svg.lucide { display: none; } #views button, #fps { padding: 0 9px; } #views button { font-size: 14px; } }
+@media (max-width: 480px) { .with-sky #hud { top: 68px; } .with-sky #perf { top: 122px; } .with-sky #views button { padding: 0 7px; } #seat button svg.lucide { display: none; } #seat button, #seat a { padding: 0 9px; font-size: 14px; } #seat a { gap: 2px; } }   /* five views: the fps button goes a row down */
 @media (max-width: 400px) { #fps span { display: none; } }

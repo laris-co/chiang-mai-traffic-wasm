@@ -16,7 +16,7 @@ const tube = (front, back, len, n = 16) => new THREE.CylinderGeometry(front, bac
 const lamp = (colour, r) => new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshBasicMaterial({ color: colour }));
 
 // A twin-engine airliner, about 21 m long (a real one is near 38 m: this one is a toy). Nose towards +z, left wing towards +x.
-function makePlane() {
+export function makePlane() {
   const g = new THREE.Group();
   const white = new THREE.MeshLambertMaterial({ color: 0xf7f9f8 }), grey = new THREE.MeshLambertMaterial({ color: 0xa3aeaa }), dark = new THREE.MeshLambertMaterial({ color: 0x1b2620 }), green = new THREE.MeshLambertMaterial({ color: 0x0b5d3b });
   const put = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };

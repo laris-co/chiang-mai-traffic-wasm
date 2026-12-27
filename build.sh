@@ -9,7 +9,7 @@ mkdir -p docs/fonts
 BYTES="{\"city.json\":$(($(wc -c < web/city.json))),\"buildings.bin\":$(($(wc -c < web/buildings.bin)))}"
 bun build web/main.js --define BYTES="$BYTES" --outdir docs --minify --splitting --chunk-naming 'chunk-[name].[ext]'
 cp web/index.html web/style.css web/city.json web/buildings.bin web/og.jpg docs/
-# The traffic engine as WebAssembly: src/engine.ts (AssemblyScript) becomes docs/engine.wasm, about 6 kB, with no imports.
+# The traffic engine as WebAssembly: src/engine.ts (AssemblyScript) becomes docs/engine.wasm, about 8 kB, with no imports.
 # It is the same program as src/engine.js; `bun run check` proves that the two give the same numbers bit for bit.
 bunx asc src/engine.ts -o docs/engine.wasm -O3 --converge --noAssert --runtime stub --use abort=
 F=node_modules/@fontsource/ibm-plex-sans-thai

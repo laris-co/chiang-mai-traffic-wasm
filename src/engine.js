@@ -6,6 +6,7 @@
 // To stay equal in every language, the engine uses only + - * / sqrt floor and comparisons on 64-bit floats, in the order
 // written here. No sin, cos, atan2 or hypot: their last digit differs from one maths library to the next.
 import { SEC, readWorld } from "./pack.js";
+import { jsSky } from "./sky.js";
 
 export const VMAX = 13;        // the fastest road speed: the straight-line guess of a route must never be slower than a real road
 export const CELL = 250, LANE = 2.4, ROAM_R0 = 600, ROAM_R1 = 2200, TRIES = 30, PLAN_TRIES = 4, TURN = 9, NONE = 0xffffffff;
@@ -151,7 +152,7 @@ export function jsEngine(world, seed) {
   }
 
   return {
-    kind: "js", nv, X, Z, HX, HZ, D, NODE, PI, PLEN, TRIP, ON, MAT, ROUTE, step, route,
+    kind: "js", sky: jsSky(), nv, X, Z, HX, HZ, D, NODE, PI, PLEN, TRIP, ON, MAT, ROUTE, step, route,
     routeCost: () => lastCost, rng: () => s >>> 0, path: (i) => (paths[i] ? paths[i].subarray(0, PLEN[i]) : ROUTE.subarray(0, 0)), sync() {},
   };
 }

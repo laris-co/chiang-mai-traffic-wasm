@@ -1,7 +1,7 @@
 # Chiang Mai traffic in WebAssembly
 
 Up to 30,000 made-up vehicles find their own way through the real streets of Chiang Mai, Thailand, in your browser. The
-traffic engine is a WebAssembly file of 6 kB that imports nothing. It has a twin in plain JavaScript that gives the same
+traffic engine is a WebAssembly file of 8 kB that imports nothing. It has a twin in plain JavaScript that gives the same
 result, bit for bit.
 
 **Demo: https://laris-co.github.io/chiang-mai-traffic-wasm/** (the page is in Thai)
@@ -13,6 +13,9 @@ result, bit for bit.
 - Turn, tilt and zoom the city, with a mouse or with fingers.
 - Tap any vehicle to follow it: with a satellite and its beam, an airliner, a fighter jet or a drone. Its route is drawn in blue.
 - Press "มุมโดรน" for the view from a drone: low behind the vehicle, turning with it. Drag and zoom work there too.
+- Press "ท้องฟ้า" for the **live sky**: the real aircraft around Chiang Mai right now, on a radar screen in 3D. Tap one to fly
+  with it, and press "ห้องนักบิน" to sit in its cockpit, with the flight's real speed, height and direction on the screens.
+  This needs a server that knows the sky, see [The live sky](#the-live-sky); a plain copy of `docs/` does not show the button.
 - Choose 2,000, 10,000 or 30,000 vehicles, and let time run 1, 3 or 8 times as fast.
 - Press the fps button for the details: frames a second, the time of the script and of the engine in one frame, a switch
   between WASM and JS, and one between WebGL and WebGPU where the browser has it.
@@ -32,6 +35,7 @@ The same choices work in the address:
 | | |
 |---|---|
 | **Real** | Streets, one-way streets, street names, river, moat, parks, trees and city gates, from OpenStreetMap. The outlines of 117,289 buildings, from Overture Maps. |
+| **Real, when the live sky is on** | Aircraft that send ADS-B: position, height, speed, direction, call sign and type, from adsb.lol. One that no receiver hears is missing. Between two reports the engine works out where it is. Drawn larger than life, all with the same shape. Not for navigation. |
 | **Estimated** | The heights of the buildings. Most (107,838) are read from Google's Open Buildings 2.5D Temporal set, which estimates them from satellite pictures of 2023; 1,210 come with the outline or its number of floors; 8,241 have none and are drawn 4.5 m high. |
 | **Made up** | Every vehicle, its colour, its trip and its speed, and how many there are of each kind. This is not the traffic of Chiang Mai, and it cannot tell you where the city is congested. |
 
@@ -76,10 +80,26 @@ Google heights ┘   city.json        │  src/pack.js    all of it as one block
 - **Streets first.** The traffic starts as soon as `city.json` is in. `buildings.bin`, three quarters of the download, is
   fetched after it, and the houses appear when it arrives. Without that file the streets and the traffic still work.
 
+## The live sky
+
+`bun run start` also answers `sky.json`. The page asks for it, writes every report into the engine's memory, and the engine
+(`src/sky.js`, the same program in `src/sky.ts`) flies each aircraft on until the next report, leans it into its turn and
+writes its matrix. When a report disagrees with that, the difference melts away in a few seconds.
+
+- **[adsb.lol](https://www.adsb.lol/)** is asked at most once in 15 seconds for all visitors together (5 while somebody sits in a
+  cockpit and there are questions to spare), and not at all while nobody
+  looks. Without a key it answers 500 questions a day; near that limit the server asks more slowly. `SKY_KEY=...` sets a key.
+- **The cockpit** (`web/cockpit.js`) is a mock-up of plain shapes. The camera hangs on the matrix the engine wrote for that
+  aircraft. How far it leans is worked out from its turn and speed; the position of the throttles is only for show.
+- **The head-up display** (`web/hud.js`) is drawn in every frame. Its numbers are what the aircraft sends about itself: speeds,
+  Mach, height, selected height, pressure setting, wind, temperature, squawk. What an aircraft does not send is left out.
+- **Your own receiver:** an RTL-SDR stick, a 1090 MHz antenna and [readsb](https://github.com/wiedehopf/readsb) or tar1090.
+  `SKY_URL=http://receiver.local/tar1090/data/aircraft.json bun run start` then shows what your own antenna hears.
+
 ## Check it
 
 ```sh
-bun run check      # the arrows of the one-way streets, then engine.js against engine.wasm
+bun run check      # the one-way arrows, the aircraft, then engine.js against engine.wasm
 bun run mutants    # does the check notice a wrong engine?
 bun run bench      # how long one frame takes in each engine (several minutes)
 ```
