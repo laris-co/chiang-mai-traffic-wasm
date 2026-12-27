@@ -106,8 +106,8 @@ footer p { font-size: 14px; color: var(--grey); }
   #views button, #bars .choice button { min-height: 44px; }
   #hud { top: 12px; right: 10px; }
   #perf { top: 66px; right: 10px; }
-  #hint { bottom: 58px; }
-  #houses-load { bottom: 106px; }
+  #hint { bottom: 78px; }
+  #houses-load { bottom: 122px; }
   #credit > span:not(.by) { display: none; }   /* two lines at most; what the plugins credit always shows */
   #credit { left: 10px; right: 10px; bottom: 6px; max-width: none; }
 }
