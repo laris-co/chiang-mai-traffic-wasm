@@ -2,7 +2,7 @@
 // your own, and gives sky.json; this file asks for that, hands the reports to the aircraft on the map (aircraft.js), and puts
 // the page, the card, the search and the cockpit together.
 import * as THREE from "three";
-import { Radar, Search, X, Eye, LocateFixed, Plane, Armchair, ArrowUpRight } from "lucide";
+import { Radar, Search, X, Eye, LocateFixed, Plane, Armchair, ArrowUpRight, ChevronDown } from "lucide";
 import { jsSky, wasmSky } from "./engine.js";
 import { makeAircraft } from "./aircraft.js";
 import { makeCockpit } from "./cockpit.js";
@@ -34,6 +34,7 @@ export default async function sky(host) {
       <dl id="sky-card-facts"></dl>
       <div class="seg" role="group" aria-label="ดูลำนี้แบบไหน"><button data-mode="map"><i data-icon="eye"></i>ดู</button><button data-mode="track"><i data-icon="track"></i>ตาม</button><button data-mode="out"><i data-icon="plane"></i>ข้างเครื่อง</button><button data-mode="in"><i data-icon="seat"></i>ห้องนักบิน</button></div>
       <p id="sky-card-foot"><span id="sky-card-old"></span><a id="sky-fr24" target="_blank" rel="noopener noreferrer">Flightradar24<i data-icon="out"></i></a></p>
+      <button id="sky-card-more" aria-expanded="false" aria-controls="sky-card-facts">ตัวเลข<i data-icon="down"></i></button>
       <button id="sky-card-close" aria-label="ปิดการ์ด" title="ปิด (Esc)"><i data-icon="x"></i></button>
     </section>
     <dialog id="sky-find" aria-label="ค้นหาเที่ยวบิน">
@@ -42,7 +43,7 @@ export default async function sky(host) {
       <p id="sky-find-more" hidden><span id="sky-find-none">ไม่มีลำนี้ในรัศมี 460 กม. ตอนนี้</span> <a id="sky-find-out" target="_blank" rel="noopener noreferrer">Flightradar24<i data-icon="out"></i></a></p>
       <p class="keys"><kbd>↑</kbd><kbd>↓</kbd> เลือก <kbd>Enter</kbd> ดูลำนี้ <kbd>Shift</kbd><kbd>Enter</kbd> เข้าห้องนักบิน <kbd>Esc</kbd> ปิด</p>
     </dialog>`;
-  const pictures = { search: Search, x: X, eye: Eye, track: LocateFixed, plane: Plane, seat: Armchair, out: ArrowUpRight }; host.fill(page, pictures); host.fill(layer, pictures);
+  const pictures = { search: Search, x: X, down: ChevronDown, eye: Eye, track: LocateFixed, plane: Plane, seat: Armchair, out: ArrowUpRight }; host.fill(page, pictures); host.fill(layer, pictures);
   const credit = host.credit(""); let from = "";
   const LINKS = { "adsb.lol": '<a href="https://www.adsb.lol/" target="_blank" rel="noopener">adsb.lol</a>', "adsb.fi": '<a href="https://adsb.fi/" target="_blank" rel="noopener">adsb.fi</a>' };
   const name = (all) => { from = String(all); const html = all.map((n) => LINKS[n] || "เสารับสัญญาณของเราเอง").join(" และ "); credit.innerHTML = html && " · เครื่องบิน " + html; $("#sky-from").innerHTML = html || "–"; };   // whoever sent the reports is named
@@ -54,7 +55,8 @@ export default async function sky(host) {
   // One that stands or rolls at the airport is shown from its cockpit at once; with one that flies the wide picture goes along, until somebody sits
   // down in it. before: where one was before that, and where the way out of the cockpit leads
   function choose(a, next = a.ground ? "in" : "map") {
-    if (next === "in" && how !== "in") { before = a === air.lead ? how : "map"; air.hold(); } air.choose(a); how = next; host.go(next === "in" ? "seat" : "with", a); refresh();
+    const other = a !== air.lead; if (next === "in" && how !== "in") { before = a === air.lead ? how : "map"; air.hold(); } air.choose(a); how = next; host.go(next === "in" ? "seat" : "with", a); refresh();
+    if ((other || next === "in") && host.panel().side === "below") host.panel("fold");   // on an upright screen the card and the list leave no room for the map
   }
   function setHow(next) { if (air.lead) choose(air.lead, next); }
   const out = () => (how === "in" ? setHow(before) : drop());   // the cross: out of the cockpit first, then the card goes

@@ -17,7 +17,12 @@ svg.lucide { width: 18px; height: 18px; flex: none; }
 
 #app { display: grid; grid-template-columns: 380px minmax(0, 1fr); grid-template-areas: "panel stage"; height: 100dvh; }
 #stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #DCEBF2; }
-#panel { grid-area: panel; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--rule); background: #fff; }
+#panel { grid-area: panel; position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--rule); background: #fff; }
+/* the panel can be folded away. Beside the map its button is a small tab on its edge, below the map it is the last one in the row of tabs */
+#fold { position: absolute; z-index: 3; top: 50%; left: 100%; width: 44px; height: 88px; margin-top: -44px; padding: 0; display: grid; place-items: center start; border: 0; background: none; color: var(--grey); } #fold span { display: none; }
+#fold::before { content: ""; position: absolute; inset: 12px 20px 12px 0; border-radius: 0 10px 10px 0; background: #fff; box-shadow: var(--shade); clip-path: inset(-12px -24px -12px 0); } #fold svg { position: relative; left: 3px; transform: rotate(90deg); } #fold:hover { color: var(--ink); }
+#app[data-panel="fold"] { grid-template-columns: 0 minmax(0, 1fr); } #app[data-panel="full"] { grid-template-columns: min(760px, 62vw) minmax(0, 1fr); }
+#app[data-panel="fold"] #panel { border: 0; } #app[data-panel="fold"] #panel > :not(#fold) { visibility: hidden; overflow: hidden; } #app[data-panel="fold"] #fold svg { transform: rotate(-90deg); }
 /* the pages: a row of buttons, below it the page that is open */
 #pages { flex: none; display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 4px; padding: 12px 12px 10px; border-bottom: 1px solid var(--rule); }
 #pages button { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 60px; padding: 6px 2px; border: 0; border-radius: 12px; background: none; font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--grey); }
@@ -103,7 +108,7 @@ footer p { font-size: 14px; color: var(--grey); }
 .hid { visibility: hidden; }
 
 @media (max-width: 1000px), (max-aspect-ratio: 1/1) {   /* a tablet, or a phone on its side: the same page with a narrower panel */
-  #app { grid-template-columns: 300px minmax(0, 1fr); }
+  #app[data-panel="open"] { grid-template-columns: 300px minmax(0, 1fr); }
   #pages { padding: 8px 8px 7px; } .page { padding: 18px 16px 32px; gap: 20px; } #version { padding: 4px 16px 5px; }
   h1 { font-size: 24px; }
   #views, #bars { left: 10px; }
@@ -116,10 +121,14 @@ footer p { font-size: 14px; color: var(--grey); }
   #credit { left: 10px; right: 10px; bottom: 6px; max-width: none; }
 }
 @media (max-width: 620px), (max-aspect-ratio: 1/1) {   /* a phone held upright: the map above, the panel below it */
-  #app { grid-template-columns: minmax(0, 1fr); grid-template-rows: 60dvh minmax(0, 1fr); grid-template-areas: "stage" "panel"; }
+  #app[data-panel] { grid-template-columns: minmax(0, 1fr); grid-template-rows: 60dvh minmax(0, 1fr); grid-template-areas: "stage" "panel"; }
+  #app[data-panel="fold"] { grid-template-rows: minmax(0, 1fr) auto; } #app[data-panel="full"] { grid-template-rows: max(150px, 22dvh) minmax(0, 1fr); }
+  #app[data-panel="fold"] #panel > #pages { visibility: visible; overflow-x: auto; border-bottom: 0; } #app[data-panel="fold"] :is(#page, #version) { flex: none; height: 0; padding-block: 0; border: 0; }
+  #fold { inset: 1px 0 auto auto; width: 66px; height: 74px; margin: 0; place-items: center; align-content: center; gap: 3px; font-size: 13px; font-weight: 600; line-height: 1.3; background: #fff; box-shadow: -10px 0 12px -4px #fff; } #fold::before { content: none; } #fold span { display: block; } #fold svg { left: 0; width: 22px; height: 22px; transform: none; } #app[data-panel="fold"] #fold svg { transform: rotate(180deg); }
   #panel { border-right: 0; border-top: 1px solid var(--rule); }
-  #pages { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(66px, auto); overflow-x: auto; scrollbar-width: none; } #pages button { white-space: nowrap; }   /* one row that can be pushed aside */
+  #pages { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(66px, auto); overflow-x: auto; scrollbar-width: none; padding-right: 74px; touch-action: pan-x; } #pages button { white-space: nowrap; }   /* one row that can be pushed aside */
   #perf { left: 10px; width: auto; }
 }
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) { #fold { top: 108px; } }   /* a phone on its side: over the card of a flight, not on it */
 @media (max-width: 480px) { #views { max-width: calc(100% - 72px); } #views svg.lucide, #fps svg.lucide { display: none; } #views button, #fps { padding: 0 9px; } #views button { font-size: 14px; } }
 @media (max-width: 400px) { #fps span { display: none; } }

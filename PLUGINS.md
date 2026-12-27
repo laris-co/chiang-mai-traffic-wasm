@@ -93,6 +93,7 @@ Metres everywhere: x to the east, y up, z to the south, (0, 0) the middle of the
 | `range({ far, fog, max, near, haze, sun })`, `range(null)` | the camera may go further out than the city needs; `haze` is the colour in which the distance disappears, `sun` where the light comes from: `[x, y, z, strength]` |
 | `time(ms)`, `now()` | the view that is on shows this moment (`null`: the present); the moment that is shown. What goes by the clock, like the number of vehicles, uses `now()` |
 | `cover(points)` | something of its own covers the lower part of the map: the picture moves up by so many points |
+| `panel(want)` | without `want`: `{ is, side }`, the panel is `"open"`, `"fold"` (folded away) or `"full"` (most of the page), and lies `"left"` of the map or `"below"` it on an upright screen. With one of the three words it asks for that and gives `true` or `false`. Only while its own page or view is on, and what the person has done by hand stays until they touch something else |
 | `missing(text)`, `ready()` | it cannot work here (its page goes away, the list says why); now it can |
 | `param(name)`, `keep(name, value)`, `reload(name, value)` | the address: read, write, write and load again |
 | `remove(object)`, `fill(element, icons)`, `svg(icon)`, `lit(button, on)`, `wide()`, `alive()` | take one thing out of the scene and free it; put icons in place of `<i data-icon="…">`; an icon; mark a button; how much further away a narrow picture is taken from; is the plugin still on? |

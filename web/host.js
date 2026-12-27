@@ -50,11 +50,11 @@ export function makeHost({ world, at, folder, store, title, version = "", icons 
     p.button = button(p.icon, p.name); p.button.onclick = () => open(p.id); pages.set(p.id, p); paint(); return p;
   }
   function dropPage(id) { const p = pages.get(id); if (!p) return; pages.delete(id); p.el.remove(); p.button.remove(); }
-  function open(id, write = true) {
+  function open(id, write = true, shown = write) {   // shown: somebody wants to see this page, so the panel comes back if it is folded
     const p = pages.get(id); if (!there().includes(p)) return false;
     const fresh = page !== p; page = p; if (write || want === id) want = "";   // want: the page the address asks for, whose plugin may still be on its way
     if (write && location.hash !== "#" + id) history.pushState(null, "", "#" + id);
-    document.title = p.name + " · " + title; if (fresh) at.page.scrollTop = 0;
+    document.title = p.name + " · " + title; if (fresh) { world.panel?.turned(shown); at.page.scrollTop = 0; }
     if (p.views.length && mode !== p) { mode = p; if (!view || view.owner !== p.owner) go(p.views[0]); }   // another page of the map begins with its first view
     paint(); return true;
   }
@@ -81,7 +81,7 @@ export function makeHost({ world, at, folder, store, title, version = "", icons 
     const from = view; if (from && from !== v) { guard(from.owner, () => from.leave?.(id)); if (view !== from) return go(id, ...more); }   // its plugin broke and is gone: begin again
     if (from?.owner !== v.owner) clock = null; view = v; world.controls.enabled = !v.drag; world.scene.visible = !v.alone; world.grip?.(Boolean(v.move)); world.fly(null);   // alone: the view brings a scene of its own, and the map is not drawn at all
     if (!mode?.views.includes(id)) mode = [...pages.values()].find((p) => p.views.includes(id) && !p.missing) || mode;
-    if (page && mode !== page && page.views.length) open(mode.id);   // the panel goes along, unless it shows a page that has no views
+    if (page && mode !== page && page.views.length) open(mode.id, true, false);   // the panel goes along, unless it shows a page that has no views
     guard(v.owner, () => v.enter?.(from?.id, ...more)); paint(); return true;
   }
   const fallback = () => { const p = there().find((q) => q.views.length && !(q.spare)) || there().find((q) => q.views.length); if (!p) return; mode = p; go(p.views[0]); };
@@ -100,6 +100,7 @@ export function makeHost({ world, at, folder, store, title, version = "", icons 
       watch: (answer, words) => (words && alive() && world.loading ? world.loading.watch(answer, words) : answer), busy(words) { const t = alive() && world.loading ? world.loading.busy(words) : { part() {}, done() {} }; undo(t.done); return t; },
       view: (v) => (!alive() ? null : typeof v === "string" ? useView(p, v) : addView(p, { ...v, owner: id })),
       time(ms) { if (view?.owner === id) clock = ms; }, now: () => clock ?? Date.now(),
+      panel(to) { const p = world.panel; if (to === undefined) return { is: p?.is ?? "open", side: p?.side ?? "left" }; return Boolean(p && alive() && (page?.owner === id || view?.owner === id) && p.ask(to)); },   // only while its page or its view is on
       go, open, at: () => view?.id, mine: () => mode?.owner === id,
       bar(html, pictures) { const b = put("bar", html); fill(b, pictures); r.bars.append(b); return b; },
       hint(text) { if (!alive() || hints.get(id) === (text || "")) return; hints.set(id, text || ""); paint(); },

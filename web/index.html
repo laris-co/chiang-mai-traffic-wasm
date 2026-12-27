@@ -21,7 +21,7 @@
 <link rel="modulepreload" href="lib/three.core.js"><link rel="modulepreload" href="lib/three.module.js"><link rel="modulepreload" href="main.js">
 </head>
 <body>
-<div id="app">
+<div id="app" data-panel="open">
   <main id="stage">
     <canvas id="c" role="img" aria-label="แผนที่ 3 มิติของเชียงใหม่"></canvas>
     <div id="layers"></div>
@@ -49,6 +49,7 @@
 
   <aside id="panel">
     <nav id="pages" aria-label="หน้า"></nav>
+    <button id="fold" aria-controls="page" aria-expanded="true"><i data-lucide="chevron-down"></i><span></span></button>
     <div id="page"><div id="first" class="page"><header><h1>เชียงใหม่ในเบราว์เซอร์</h1><p class="lead">แผนที่สามมิติของเมือง รถสมมติบนถนนจริง และเครื่องบินจริงบนฟ้า</p><p class="made-up">รถทั้งหมดเป็นรถสมมติ</p></header></div></div>
     <p id="version" title="รุ่นของหน้านี้"></p>
   </aside>

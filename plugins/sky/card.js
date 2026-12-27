@@ -41,7 +41,7 @@ export function facts(a, km, over = null) {   // over: metres over the ground ri
 export function makeCard({ $, mode, close, more }) {
   const box = $("#sky-card"), list = $("#sky-card-facts"); let shown = null, call = "", extra = {};
   for (const b of box.querySelectorAll("[data-mode]")) b.onclick = () => mode(b.dataset.mode);
-  $("#sky-card-close").onclick = close;
+  $("#sky-card-close").onclick = close; const more_ = $("#sky-card-more"); more_.onclick = () => more_.setAttribute("aria-expanded", String(box.classList.toggle("all")));   // on a small screen the card is short: the numbers come when somebody asks for them
   function route(a) {
     const line = $("#sky-card-route"); line.hidden = !a.way; if (!a.way) return;
     const { from, to } = a.way, gone = away(from.lat, from.lon, a.lat, a.lon), rest = away(a.lat, a.lon, to.lat, to.lon), done = Math.round((gone / (gone + rest || 1)) * 100);
@@ -66,7 +66,7 @@ export function makeCard({ $, mode, close, more }) {
       photo(); more(a, (part) => { if (shown !== a || call !== was) return; Object.assign(extra, part); photo(); });
     }
     for (const b of box.querySelectorAll("[data-mode]")) { b.classList.toggle("on", b.dataset.mode === now); b.setAttribute("aria-pressed", String(b.dataset.mode === now)); }
-    route(a); $("#sky-card-old").textContent = old < 100 ? `ข้อมูลเมื่อ ${Math.round(old)} วินาทีก่อน` : `สัญญาณสุดท้ายเมื่อ ${Math.round(old / 60)} นาทีก่อน${a.ground ? " จอดแล้วมักปิดเครื่องส่ง" : ""}`;
+    route(a); box.classList.toggle("stale", old >= 100); $("#sky-card-old").textContent = old < 100 ? `ข้อมูลเมื่อ ${Math.round(old)} วินาทีก่อน` : `สัญญาณสุดท้ายเมื่อ ${Math.round(old / 60)} นาทีก่อน${a.ground ? " จอดแล้วมักปิดเครื่องส่ง" : ""}`;
     const rows = facts(a, km, over);
     while (list.children.length < rows.length) { const d = document.createElement("div"); d.innerHTML = "<dt></dt><dd></dd><dd></dd>"; list.append(d); }
     [...list.children].forEach((d, i) => { d.hidden = !rows[i]; if (rows[i]) rows[i].forEach((t, k) => { d.children[k].textContent = t; }); });

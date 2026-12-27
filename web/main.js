@@ -10,16 +10,17 @@ import * as THREE from "three";
 import { MapControls } from "three/addons/controls/MapControls.js";
 import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { createIcons, Map as MapIcon, Castle, Gauge, CodeXml, ArrowUpRight, Info, Puzzle, MapPin, Footprints } from "lucide";
+import { createIcons, Map as MapIcon, Castle, ChevronDown, Gauge, CodeXml, ArrowUpRight, Info, Puzzle, MapPin, Footprints } from "lucide";
 import { makeRenderer } from "./gpu.js";
 import { readBuildings, makeBuildings } from "./buildings.js";
 import { arrow, arrows } from "./arrows.js";
 import { makeHost } from "./host.js";
 import { makeLoading } from "./loading.js";
+import { makePanel } from "./panel.js";
 
 const $ = (s) => document.querySelector(s), clamp = THREE.MathUtils.clamp;
 $("#page").append(document.importNode($("#about").content, true));
-createIcons({ icons: { Gauge, CodeXml, ArrowUpRight, MapPin, Footprints } });
+createIcons({ icons: { ChevronDown, Gauge, CodeXml, ArrowUpRight, MapPin, Footprints } });
 const errors = [];
 addEventListener("error", (e) => errors.push(e.message));
 addEventListener("unhandledrejection", (e) => errors.push(String(e.reason)));
@@ -27,6 +28,22 @@ const QS = new URLSearchParams(location.search);
 // A choice that needs no reload is written into the address, so a reload, a shared link and the other switches keep it
 const keep = (key, value) => { const q = new URLSearchParams(location.search); if (value !== "") q.set(key, value); else q.delete(key); const t = q.toString().replace(/%2C/g, ","); history.replaceState(null, "", location.pathname + (t ? "?" + t : "") + location.hash); };
 const reload = (key, value) => { const q = new URLSearchParams(location.search); if (value) q.set(key, value); else q.delete(key); location.search = q.toString(); };
+
+// ---------- the panel: it can be folded away, by its button, by a tap on the tab that is open, and by pulling the row of tabs down
+const upright = matchMedia("(max-width: 620px), (max-aspect-ratio: 1/1)"), PANEL = location.pathname + " panel";   // the same line as in style.css: there the panel lies below the map
+let read = 0;   // how far down one had read when it was folded
+const showPanel = (is) => {
+  const page = $("#page"), b = $("#fold"), shut = is === "fold", word = shut ? "เปิดแผง" : "พับแผง"; if (shut) read = page.scrollTop; $("#app").dataset.panel = is; if (!shut) page.scrollTop = read;
+  b.setAttribute("aria-expanded", String(!shut)); b.setAttribute("aria-label", word); b.title = word; b.querySelector("span").textContent = shut ? "เปิด" : "พับ";
+};
+const panel = makePanel({ below: () => upright.matches, show: showPanel, keep: (is) => { try { sessionStorage.setItem(PANEL, is); } catch { /* a private window */ } }, was: (() => { try { return sessionStorage.getItem(PANEL) || ""; } catch { return ""; } })() }); showPanel(panel.is);
+{
+  let from = null, pulled = false; const row = $("#pages"), b = $("#fold"), all = { capture: true };
+  addEventListener("pointerdown", () => panel.touch(), all); addEventListener("keydown", () => panel.touch(), all);
+  for (const e of [row, b]) e.addEventListener("pointerdown", (d) => { from = [d.clientX, d.clientY]; pulled = false; });
+  addEventListener("pointerup", (u) => { if (!from) return; const x = u.clientX - from[0], y = u.clientY - from[1]; from = null; if (upright.matches && Math.abs(y) > 28 && Math.abs(y) > Math.abs(x)) { pulled = true; panel.pull(y > 0); } }); addEventListener("pointercancel", () => { from = null; });
+  addEventListener("click", (c) => { if (pulled) { pulled = false; if (row.contains(c.target) || b.contains(c.target)) { c.stopPropagation(); return; } } if (b.contains(c.target)) return panel.toggle(); const t = row.contains(c.target) && c.target.closest("button"); if (t) panel.tab(t.hasAttribute("aria-current")); }, all);   // before the page is changed: is it the tab that is open already?
+}
 
 // ---------- the files
 const loading = makeLoading($("#load"));
@@ -182,7 +199,7 @@ const bare = new Set(), covered = (x, z, outline) => {   // a house in the shape
 };
 const second = [];   // pictures to be drawn on top of this frame's
 const host = makeHost({
-  world: { scene, camera, controls, canvas, stage, gpu, map, painted, fly: (to) => { flight = to; }, range: (r) => { asked = r; }, grip, cover: (points) => { cover = points; stage.style.setProperty("--cover", Math.max(0, points) + "px"); }, loading, over: (s, c, by) => second.push([s, c, by]), param: (k) => new URLSearchParams(location.search).get(k), keep, reload, wide },
+  world: { scene, camera, controls, canvas, stage, gpu, map, painted, fly: (to) => { flight = to; }, range: (r) => { asked = r; }, grip, cover: (points) => { cover = points; stage.style.setProperty("--cover", Math.max(0, points) + "px"); }, loading, panel, over: (s, c, by) => second.push([s, c, by]), param: (k) => new URLSearchParams(location.search).get(k), keep, reload, wide },
   at: { pages: $("#pages"), page: $("#page"), views: $("#views"), bars: $("#bars"), layers: $("#layers"), hint: $("#hint"), credit: $("#credit"), meter: $("#perf-more"), facts: $("#facts") },
   folder: new URL("plugins/", document.baseURI), store: location.pathname + " plugins", title: "เชียงใหม่ในเบราว์เซอร์", version: STAMP, icons: { puzzle: Puzzle }, onError: (e) => errors.push(String(e?.message || e)),
 });
