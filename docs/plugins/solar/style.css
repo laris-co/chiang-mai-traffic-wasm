@@ -6,6 +6,7 @@
 
 .solar-chart svg { display: block; width: 100%; max-width: 340px; margin: 0 auto; }
 .solar-chart circle.day { fill: #cfe6f2; } .solar-chart circle.dusk { fill: #46657c; } .solar-chart circle.night { fill: #13232d; } .solar-chart circle.ring { fill: none; stroke: #8fa6af; stroke-opacity: .45; }
+.solar-chart .star { fill: none; stroke: #f4f7ff; stroke-linecap: round; }
 .solar-chart text { font-size: 12px; font-weight: 600; } .solar-chart .side { font-size: 14px; fill: var(--grey); }
 .solar-chart g g { cursor: pointer; } .solar-chart g g circle { stroke: #14201F; stroke-opacity: .55; stroke-width: 1; } .solar-chart g g.on circle { stroke: var(--blue); stroke-opacity: 1; stroke-width: 3; }
 .solar-chart g g text { fill: var(--ink); } .solar-chart .dusk ~ g text, .solar-chart .night ~ g text { fill: #eef5f7; }

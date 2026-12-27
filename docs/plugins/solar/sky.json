@@ -1,11 +1,11 @@
 {
   "name": "sky-engine",
-  "version": "26.12.27-alpha.1123",
+  "version": "26.12.27-alpha.1143",
   "abi": 1,
   "target": "wasm",
   "artifact": {
     "path": "sky.box",
-    "sha256": "64d264114922b9eba7bfec26c6a44d374dbd288e5d5a4c35cb2f2ccc88d5ebff",
+    "sha256": "d4ca4eb66890de2064b26232b722a084f8ef3c4edfc29d62dcfadb854d19d84e",
     "bytes": 111518
   },
   "opens_with": "key.js",

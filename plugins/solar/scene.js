@@ -35,11 +35,35 @@ function glow() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-export function makeScene({ canvas, layer, sky, onPick }) {
+// stars.bin (tools/make-stars.py) -> [{ at: unit vector on the equator of J2000, mag, colour: [r, g, b] }], the brightest first
+const TINTS = [[-0.35, 160, 190, 255], [0, 206, 220, 255], [0.4, 246, 246, 255], [0.65, 255, 244, 230], [1.05, 255, 218, 178], [1.6, 255, 184, 116]];
+export function readStars(file) {
+  const d = new DataView(file), out = [];
+  for (let i = 0; i + 6 <= d.byteLength; i += 6) {
+    const a = (d.getUint16(i, true) / 65536) * 2 * Math.PI, b = ((d.getInt16(i + 2, true) / 32767) * Math.PI) / 2, c = d.getUint8(i + 5), bv = c === 255 ? 0.4 : c / 64 - 0.5;
+    let k = 1; while (k < TINTS.length - 1 && bv > TINTS[k][0]) k++; const p = TINTS[k - 1], q = TINTS[k], t = Math.max(0, Math.min(1, (bv - p[0]) / (q[0] - p[0])));
+    out.push({ at: [Math.cos(b) * Math.cos(a), Math.cos(b) * Math.sin(a), Math.sin(b)], mag: d.getUint8(i + 4) / 32 - 2, colour: [1, 2, 3].map((j) => (p[j] + (q[j] - p[j]) * t) / 255) });
+  }
+  return out;
+}
+// All of them as one mesh round the eye: little six-sided discs, larger and brighter for a bright star. (Points would be one pixel each with WebGPU)
+function starMesh(stars) {
+  const pos = [], col = [], n = new THREE.Vector3(), u = new THREE.Vector3(), v = new THREE.Vector3(), C = new THREE.Color();
+  for (const s of stars) {
+    n.copy(toScene(s.at, true)); u.set(0, 1, 0).cross(n); if (u.lengthSq() < 1e-6) u.set(1, 0, 0); u.normalize(); v.crossVectors(n, u);
+    const r = Math.max(0.00062, 0.0019 * 10 ** (-0.13 * s.mag)), light = Math.min(1, 10 ** (-0.16 * (s.mag - 1.6))); C.setRGB(...s.colour, THREE.SRGBColorSpace).multiplyScalar(light);
+    const corner = (k) => { const a = (k * Math.PI) / 3; pos.push(n.x + (u.x * Math.cos(a) + v.x * Math.sin(a)) * r, n.y + (u.y * Math.cos(a) + v.y * Math.sin(a)) * r, n.z + (u.z * Math.cos(a) + v.z * Math.sin(a)) * r); col.push(C.r, C.g, C.b); };
+    for (const [a, b, c] of [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 5]]) { corner(a); corner(b); corner(c); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, depthTest: false, depthWrite: false })); m.frustumCulled = false; m.renderOrder = -9; return m;
+}
+
+export function makeScene({ canvas, layer, sky, stars, onPick }) {
   const scene = new THREE.Scene(), eye = new THREE.PerspectiveCamera(FOV, 1, 0.01, 1000), round = new OrbitControls(eye, canvas);
   Object.assign(round, { enabled: false, enableDamping: true, enablePan: false, minDistance: 2e-4, maxDistance: 140 });
   const world = new THREE.Group(); scene.add(world);   // moved so that what one looks at is at 0: near a planet every digit counts
-  const dark = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: 0x050a11, side: THREE.BackSide, depthTest: false, depthWrite: false })); dark.renderOrder = -10; scene.add(dark);   // space: round the eye, behind everything
+  const dark = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: 0x050a11, side: THREE.BackSide, depthTest: false, depthWrite: false })); dark.renderOrder = -10; const far0 = starMesh(stars); scene.add(dark, far0);   // space and the stars: round the eye, behind everything
   scene.add(new THREE.AmbientLight(0xffffff, 0.16)); const lamp = new THREE.PointLight(0xffffff, 3, 0, 0); world.add(lamp);
   const ball = new THREE.SphereGeometry(1, 48, 32), bodies = LOOK.map((l, n) => {
     const m = n ? new THREE.MeshLambertMaterial(l.bands ? { map: bands(l.bands) } : { color: l.colour }) : new THREE.MeshBasicMaterial({ color: l.colour }), mesh = new THREE.Mesh(ball, m), name = document.createElement("button");
@@ -81,7 +105,7 @@ export function makeScene({ canvas, layer, sky, onPick }) {
       glide.t = Math.min(1, glide.t + dt / 1.1); const k = glide.t * glide.t * (3 - 2 * glide.t); at.lerpVectors(glide.at, goal, k);
       const start = V.copy(glide.from).sub(glide.at), d0 = Math.max(start.length(), 1e-6), d = Math.exp(Math.log(d0) * (1 - k) + Math.log(glide.far) * k); start.normalize().lerp(glide.dir, k).normalize(); eye.position.copy(start.multiplyScalar(d)); round.target.set(0, 0, 0); if (glide.t === 1) glide = null;
     } else at.copy(goal);
-    round.update(); const far = eye.position.length(); eye.near = far * 0.002; eye.far = far * 60 + 200; eye.updateProjectionMatrix(); eye.updateMatrixWorld(); dark.position.copy(eye.position); dark.scale.setScalar(eye.far * 0.9);
+    round.update(); const far = eye.position.length(); eye.near = far * 0.002; eye.far = far * 60 + 200; eye.updateProjectionMatrix(); eye.updateMatrixWorld(); dark.position.copy(eye.position); dark.scale.setScalar(eye.far * 0.9); far0.position.copy(eye.position); far0.scale.setScalar(eye.far * 0.8);
     world.position.copy(at).negate(); const kept = [], sunPx = 26;
     for (const b of bodies) {
       const d = V.copy(b.place).sub(at).distanceTo(eye.position), one = points(d, h), r = Math.max(b.au, b.px * one); b.mesh.position.copy(b.place); b.mesh.scale.setScalar(r); b.shown = r;

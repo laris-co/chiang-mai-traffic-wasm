@@ -12,7 +12,7 @@
     "build": "./build.sh",
     "start": "bun tools/serve.ts",
     "calver": "bun tools/calver.ts",
-    "check": "bun tests/arrows.mjs && bun tests/plugins.mjs && bun tests/sky.mjs && bun tests/types.mjs && bun tests/sky-view.mjs && bun tests/find.mjs && bun tests/routes.mjs && bun tests/photo.mjs && bun tests/terrain.mjs && bun tests/check.mjs docs/plugins/traffic/engine.wasm",
+    "check": "bun tests/arrows.mjs && bun tests/plugins.mjs && bun tests/sky.mjs && bun tests/types.mjs && bun tests/sky-view.mjs && bun tests/find.mjs && bun tests/routes.mjs && bun tests/photo.mjs && bun tests/terrain.mjs && bun tests/solar.mjs && bun tests/check.mjs docs/plugins/traffic/engine.wasm",
     "mutants": "bun tests/mutants.mjs",
     "bench": "bun tests/bench.mjs docs/plugins/traffic/engine.wasm"
   },
