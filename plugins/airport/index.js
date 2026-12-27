@@ -13,7 +13,7 @@ export default async function airport(host) {
   drawGround(data, host.painted);
   const lights = makeLights(data); host.group.add(lights.group);
   const houses = makeAirportBuildings(data); host.group.add(houses);
-  const back = map.without(data.buildings.map((b) => b.p));
+  const back = [map.without([data.outline]), map.without(data.buildings.map((b) => b.p), true)];   // the plain houses on the airport's ground, and those that reach into its buildings
 
   page.innerHTML = `
     <header><h1>สนามบินเชียงใหม่</h1><p class="lead">รันเวย์ ${run.name} ยาว ${n0(Math.hypot(sx - nx, sz - nz))} ม. กว้าง ${run.width} ม. ทางขับ หลุมจอด และอาคารตามผังจริง</p></header>
@@ -49,5 +49,5 @@ export default async function airport(host) {
   host.draw(() => lights.update(host.camera));
   host.give("airport", { data, elevation: run.elevation });
   Object.assign(host.expose, { data, lights, houses });
-  return back;
+  return () => { for (const b of back) b(); };
 }

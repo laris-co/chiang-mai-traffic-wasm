@@ -33,7 +33,7 @@ function tone(h, out) {
 // split = false: the corners of a building are shared by its walls and its roof, and the graphics card finds the flat sides
 // itself (flatShading), which takes the least memory. split = true: every side has corners and a direction of its own. WebGPU
 // needs that: there three.js reads the slope between neighbouring points wrongly along the edges, which shows as dark dots.
-// covered(x, z): something better stands there, a building with its middle at that place is left out. redo(outlines) makes the
+// covered(x, z, outline): something better stands there, the building with its middle at that place is left out; outline() gives its corners. redo(outlines) makes the
 // squares under those outlines again, after the answer of covered() has changed.
 export function makeBuildings(data, scene, { cx = 0, cz = 0, split = false, covered = null } = {}) {
   const { n, start, xz, height, flag } = data, squares = new Map(), paint = new Color();
@@ -44,8 +44,9 @@ export function makeBuildings(data, scene, { cx = 0, cz = 0, split = false, cove
   }
   const todo = [...squares.values()].sort((a, b) => b.d - a.d), material = new MeshLambertMaterial({ vertexColors: true, flatShading: !split });
   const middle = (i) => { let x = 0, z = 0; const n = start[i + 1] - start[i]; for (let k = start[i]; k < start[i + 1]; k++) { x += xz[k * 2]; z += xz[k * 2 + 1]; } return [x / n, z / n]; };
+  const outline = (i) => Array.from({ length: start[i + 1] - start[i] }, (_, k) => [xz[(start[i] + k) * 2], xz[(start[i] + k) * 2 + 1]]);
   function square(s) {
-    const list = covered ? s.list.filter((i) => !covered(...middle(i))) : s.list; if (!list.length) return;
+    const list = covered ? s.list.filter((i) => !covered(...middle(i), () => outline(i))) : s.list; if (!list.length) return;
     let corners = 0; for (const i of list) corners += start[i + 1] - start[i];
     const most = corners * (split ? 5 : 2), pos = new Float32Array(most * 3), col = new Uint8Array(most * 4), nor = split ? new Int8Array(most * 4) : null, idx = new (most > 65535 ? Uint32Array : Uint16Array)(corners * 9);
     let v = 0, o = 0, r = 0, g = 0, b = 0;   // points and index numbers written so far; the colour of the building at hand

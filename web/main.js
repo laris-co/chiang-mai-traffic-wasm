@@ -169,9 +169,16 @@ const map = {
   city, box: city.box, K, CX, CZ, ground: around, strip,
   xz: (lat, lon) => [(lon - city.origin[1]) * 111320 * Math.cos((city.origin[0] * Math.PI) / 180), (city.origin[0] - lat) * 110640],
   latLon: (x, z) => [city.origin[0] - z / 110640, city.origin[1] + x / (111320 * Math.cos((city.origin[0] * Math.PI) / 180))],
-  without(outlines) { bare.add(outlines); if (town) town.redo(outlines); return () => { bare.delete(outlines); if (town) town.redo(outlines); }; },   // no plain houses inside these outlines: something better stands there
+  without(outlines, touch = false) { const e = { outlines, touch }; bare.add(e); if (town) town.redo(outlines); return () => { bare.delete(e); if (town) town.redo(outlines); }; },   // no plain houses with their middle inside these outlines: something better stands there. touch: nor any that reaches into them
 };
-const bare = new Set(), covered = (x, z) => { for (const list of bare) for (const p of list) { let s = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > z !== p[j][1] > z && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) s = !s; if (s) return true; } return false; };
+const inside = (p, x, z) => { let s = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > z !== p[j][1] > z && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) s = !s; return s; };
+const bare = new Set(), covered = (x, z, outline) => {   // a house in the shape of an L may have its middle outside of what it stands in: with touch the middles of its triangles count too
+  for (const e of bare) {
+    if (e.outlines.some((p) => inside(p, x, z))) return true;
+    if (e.touch && (e.near ??= e.outlines.flat().reduce(([a, b, c, d], [x, z]) => [Math.min(a, x), Math.min(b, z), Math.max(c, x), Math.max(d, z)], [1e9, 1e9, -1e9, -1e9])) && x > e.near[0] - 60 && z > e.near[1] - 60 && x < e.near[2] + 60 && z < e.near[3] + 60) { const p = outline(); if (THREE.ShapeUtils.triangulateShape(p.map((q) => new THREE.Vector2(...q)), []).some((t) => { const cx = (p[t[0]][0] + p[t[1]][0] + p[t[2]][0]) / 3, cz = (p[t[0]][1] + p[t[1]][1] + p[t[2]][1]) / 3; return e.outlines.some((o) => inside(o, cx, cz)); })) return true; }
+  }
+  return false;
+};
 const second = [];   // pictures to be drawn on top of this frame's
 const host = makeHost({
   world: { scene, camera, controls, canvas, stage, gpu, map, painted, fly: (to) => { flight = to; }, range: (r) => { asked = r; }, cover: (points) => { cover = points; }, over: (s, c, by) => second.push([s, c, by]), param: (k) => new URLSearchParams(location.search).get(k), keep, reload, wide },
