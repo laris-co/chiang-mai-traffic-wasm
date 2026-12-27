@@ -41,7 +41,7 @@ The same choices work in the address:
 | Address | What it does |
 |---|---|
 | `#sky` | opens that page |
-| `?plugins=traffic,sky` | only these plugins, for this visit: `traffic`, `sky`, `airport`, `satellite`, `sun`, `solar` |
+| `?plugins=traffic,sky:layer` | only these plugins, for this visit; `:layer` keeps one on the map without a tab in the menu: `traffic`, `sky`, `airport`, `satellite`, `sun`, `solar` |
 | `?photo=city` | the satellite picture under the streets as well |
 | `?cars=30000` | how many vehicles, 1 to 30,000 |
 | `?engine=js` | the JavaScript engine instead of WebAssembly |
