@@ -4,17 +4,19 @@
   uv run --no-project --with rasterio --with numpy --with pillow python -I tools/make-terrain.py raw/ web/city.json plugins/satellite/
 
 The colours come from the pictures of make-satellite.py, so that runs first, with raw/satellite/ as its folder. After that this needs
-some 200 MB from the network, and keeps them in raw/terrain/. "heights" or "picture" as a last word makes only that half.
+some 200 MB from the network, and keeps them in raw/terrain/. "heights" or "picture" as a last word makes only that half. (mid.jpg and
+wide.jpg are only for this: the page does not show them. They may be moved to raw/satellite/, where they are found too.)
 
 One grid carries everything: RAYS lines run out from the middle of the old city, RINGS rings lie across them. Ring 0 is the border of
 the city map itself, a rectangle; from there on the rings grow rounder and wider, and the last one is a circle of 460 km. A cell is as
 wide as it is long and grows with the distance: 50 m beside the city, 170 m at 20 km, 500 m at 60 km, 3.8 km at the rim. So one mesh
-and one picture are enough, without a seam anywhere, and the hole for the city has the right shape by itself.
+and one picture are enough, without a seam anywhere, and the hole for the city has the right shape by itself. Above its other rows the
+picture has a plain one of the city, for the view from far up.
 
 (Two axes that both stretch by a sinh would be simpler to write down. But north, south, east and west of the city their cells are
 slivers, and so are the pixels of the picture: 200 km out more than forty times as long as wide. Measured with as many points, that
 surface is 1.3 to 1.6 times as far off the true one, at every distance.)"""
-import gzip, io, json, math, os, sys, time
+import gzip, hashlib, io, json, math, os, sys, time
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import rasterio
@@ -126,22 +128,24 @@ if "heights" in parts:
     say(f"terrain.bin.gz: {os.path.getsize(os.path.join(out, 'terrain.bin.gz')):,} bytes; heights from {h.min():.0f} to {h.max():.0f} m over the map")
 
 
-# ---------- the picture. make-satellite.py has joined hundreds of scenes of Sentinel-2 to three calm, cloudless ones. Their colours are
-# taken as they are; what is finer than their pixels comes from the scenes themselves, as far as the grid can show it
+# ---------- the picture. make-satellite.py has joined hundreds of scenes of Sentinel-2 to three calm ones. Their colours are taken as they
+# are, but for the last small clouds; what is finer than their pixels comes from the scenes themselves, as far as the grid can show it
 W, H = 5120, 3328   # pixels: along the ring (74 m at 60 km) and outwards
-MOST = {"ground.jpg": 3_300_000, "ground-small.jpg": 900_000}   # bytes
-SUN = (155.3, 44.6)   # where it stood over Chiang Mai when the satellite came by: degrees from north, degrees up (the catalogue says it of every scene)
-RELIEF = 1.25       # how strongly the slopes are lit and shaded in the picture. 1 is what the sun does; the rest makes up for what the scenes have too little (see light)
+TOWN, PAST = 512, 250   # and above them rows with a plain picture of the city, as far as PAST metres beyond the border of its map. The radar view needs it: there the white map would swallow the white aircraft
+MOST = {"ground.jpg": 3_500_000, "ground-small.jpg": 960_000}   # bytes
+SUN = (228.4, 51.2)   # degrees from north, degrees up: where the light of the page comes from (web/main.js). One sun for the picture and for the mesh, else one takes away what the other gives. The satellite had it at 155 and 45, but the scenes do not show that (see light)
+RELIEF = 1.0        # how strongly the slopes are lit and shaded in the picture. 1 is what the sun does
 EAST, SOUTH = 1.8, 1.1   # metres: how far the scenes lie beside the map, as make-satellite.py measures it on the runway
 BANDS = ("B04", "B03", "B02")   # red, green, blue
+CLOUD = (3, 8, 9, 10, 11)   # what the scenes' own map ("SCL") calls the shadow of a cloud, a cloud perhaps, a cloud surely, thin high cloud, and snow, which here is always fog
 S2 = "/vsicurl/https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/"
 
 SHARE = 1 - math.exp(-3.6)
 def tone(c):   # from the share of light that the ground sends back to the colours of a screen, 0 to 1: the curve of make-satellite.py
     c = (1 - np.exp(-3.6 * np.maximum(c, 0))) / SHARE; c = np.where(c <= 0.0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - 0.055)
     grey = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; return np.clip(grey + (c - grey) * 1.08, 0, 1)
-def shares(name):   # and back
-    c = np.asarray(Image.open(os.path.join(out, name)).convert("RGB")).transpose(2, 0, 1) / 255; grey = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; c = np.clip(grey + (c - grey) / 1.08, 0, 1)
+def shares(name):   # and back. mid.jpg and wide.jpg are not a part of the page: they may lie with the scenes, too
+    file = next(f for f in (os.path.join(d, name) for d in (out, os.path.join(raw, "satellite"))) if os.path.exists(f)); c = np.asarray(Image.open(file).convert("RGB")).transpose(2, 0, 1) / 255; grey = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; c = np.clip(grey + (c - grey) / 1.08, 0, 1)
     c = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4); return (-np.log(1 - np.minimum(c, 0.995) * SHARE) / 3.6).astype("f4")
 
 def box(a, r):   # the mean of (2r + 1)² pixels
@@ -163,28 +167,62 @@ def scene(name, metres, half=None):
                 np.savez_compressed(file + ".part.npz", data=f.read(1, window=part), lies=np.array(f.window_transform(part)[:6]), crs=f.crs.to_epsg())
             os.replace(file + ".part.npz", file)
         return np.load(file)
-    return [band(b) for b in BANDS]
+    clouds = os.path.join(raw, "satellite", f"{name}-SCL-3.npz")   # its own map of clouds, 320 m a pixel
+    return [*(band(b) for b in BANDS), np.load(clouds) if os.path.exists(clouds) else None]
+
+def onto(n, half, big, f):
+    """A scene on a picture of n x n pixels, half metres to each side: which part of it the scene covers, in steps of big pixels; its colours
+    as shares of the light, where it has any, where it is no cloud; and lay(), which puts one of these onto that part, k times as fine."""
+    s, at, crs = 2 * half / n, Affine(*f[0]["lies"]), f"EPSG:{f[0]['crs']}"; w, so, e, no = transform_bounds(crs, "EPSG:4326", at.c, at.f - 109800, at.c + 109800, at.f)   # a scene is a square of 109.8 km
+    c0, c1 = (int(np.clip(math.floor(((v - LON) * KX - EAST + half) / (s * big)) + m, 0, n // big)) * big for v, m in ((w, 0), (e, 1))); r0, r1 = (int(np.clip(math.floor(((LAT - v) * KZ - SOUTH + half) / (s * big)) + m, 0, n // big)) * big for v, m in ((no, 0), (so, 1)))
+    if c1 - c0 < 8 or r1 - r0 < 8: return None   # it lies outside
+    def lay(b, how, k=1, t=at):
+        to = Affine(s / k / KX, 0, LON + (EAST - half) / KX, 0, -s / k / KZ, LAT - (SOUTH - half) / KZ) * Affine.translation(c0 * k, r0 * k); r = np.zeros(((r1 - r0) * k, (c1 - c0) * k), "f4")
+        reproject(b.astype("f4"), r, src_transform=t, src_crs=crs, dst_transform=to, dst_crs="EPSG:4326", resampling=how); return r
+    a = np.stack([b["data"] for b in f[:3]]).astype("f4") / 1e4; cloud = np.zeros((r1 - r0, c1 - c0), bool) if f[3] is None else lay(box(np.isin(f[3]["data"], CLOUD).astype("f4"), 1), Resampling.average, 1, Affine(*f[3]["lies"])) > 0.02
+    return (r0, r1, c0, c1), a, (a > 0).all(0), cloud, lay
+
+def calm(coarse, half, scenes):
+    """The coarse picture without the clouds that are smaller than its pixels. Every place was seen on several mornings, each with its clouds
+    somewhere else. Brought to the light of the coarse picture and put in order, the one in the middle shows the ground (of two in the
+    middle the darker one: a cloud is bright). Where the picture is brighter than that, it takes that colour."""
+    n, m = coarse.shape[1], 128; out, gone = coarse.copy(), np.zeros((n, n), bool)
+    def one(job):
+        got = onto(n, half, 1, scene(*job))
+        if not got: return None
+        (r0, r1, c0, c1), a, full, cloud, lay = got; base = coarse[:, r0:r1, c0:c1]; c = np.stack([lay(b, Resampling.average) for b in a]); good = there = (box((lay(full, Resampling.average) > 0.999).astype("f4"), 1) > 0.999) & ~cloud
+        for _ in range(2): k = np.maximum(box(good.astype("f4"), 12), 1e-3); tint = box((c - base) * good, 12) / k; good = there & (np.abs((c - tint - base).mean(0)) < 0.02 + 0.3 * base.mean(0))   # the light of some 11 km around; the second time without what stands out
+        return (r0, r1, c0, c1), np.concatenate([c - tint, (there * k * np.exp(-(tint.mean(0) / 0.012) ** 2))[None]]).astype("f4")   # and how far one can trust it: little in haze, or between large clouds
+    looks = [r for r in pool.map(one, scenes) if r]
+    def some(at):   # a square of m x m pixels, from all that touch it
+        a, b = at; here = []
+        for (r0, r1, c0, c1), c in looks:
+            u, v, x, y = max(r0, a), min(r1, a + m), max(c0, b), min(c1, b + m)
+            if u < v and x < y: h = np.zeros((4, m, m), "f4"); h[:, u - a:v - a, x - b:y - b] = c[:, u - r0:v - r0, x - c0:y - c0]; here.append(h)
+        if not here: return
+        here = np.stack(here); trust = here[:, 3]; g = np.where(trust > 0.02, here[:, :3].mean(1), 9); order = np.argsort(g, 0); sure = np.take_along_axis(np.where(g < 9, trust, 0), order, 0).cumsum(0); all_ = sure[-1]
+        low = np.take_along_axis(np.take_along_axis(g, order, 0), (sure >= 0.499 * all_).argmax(0)[None], 0)[0]   # the one in the middle, counted by their trust
+        w = trust * np.exp(-((g - low) / (0.003 + 0.05 * low)) ** 2); ground = (here[:, :3] * w[:, None]).sum(0) / np.maximum(w.sum(0), 1e-9)   # and what is like it, so that there is less noise
+        now = coarse[:, a:a + m, b:b + m]; k = np.where(all_ > 0.6, smooth((now.mean(0) - 1.08 * low - 0.004) / 0.006), 0); out[:, a:a + m, b:b + m] = now + (ground - now) * k; gone[a:a + m, b:b + m] = k > 0.5
+    list(pool.map(some, [(a, b) for a in range(0, n, m) for b in range(0, n, m)])); say(f"{gone.mean():.1%} of the wide picture was brighter than on its other mornings, {len(looks)} scenes in all: it takes their colour there")
+    return out
 
 def sharpen(coarse, half, k, rough, scenes):
     """The coarse picture (half: metres from its middle to an edge) with k times as many pixels. Its colours stay as they are on squares of
     rough x rough of its pixels; what is finer comes from the scenes. (Not less than 2 x 2: a JPEG has the colours only that fine.)
-    Of several scenes the one that looks most like the coarse picture counts most, so clouds have no say."""
-    n = coarse.shape[1]; s = 2 * half / n / k; big = k * rough; base = up(coarse, k); plain = up(down(coarse, rough), big) - base; total, weight = np.zeros((3, n * k, n * k), "f4"), np.zeros((n, n), "f4")
+    Of several scenes the one that looks most like the coarse picture counts most, and none counts where it has a cloud."""
+    n = coarse.shape[1]; big = k * rough; base = up(coarse, k); plain = up(down(coarse, rough), big) - base; total, weight = np.zeros((3, n * k, n * k), "f4"), np.zeros((n, n), "f4")
     def one(job):
-        f = scene(*job); at, crs = Affine(*f[0]["lies"]), f"EPSG:{f[0]['crs']}"; w, so, e, no = transform_bounds(crs, "EPSG:4326", at.c, at.f - 109800, at.c + 109800, at.f)   # a scene is a square of 109.8 km
-        c0, c1 = (int(np.clip(math.floor(((v - LON) * KX - EAST + half) / (s * big)) + m, 0, n // rough)) * rough for v, m in ((w, 0), (e, 1))); r0, r1 = (int(np.clip(math.floor(((LAT - v) * KZ - SOUTH + half) / (s * big)) + m, 0, n // rough)) * rough for v, m in ((no, 0), (so, 1)))
-        if c1 - c0 < 8 or r1 - r0 < 8: return None   # it lies outside
-        a = np.stack([b["data"] for b in f]).astype("f4") / 1e4; full = (a > 0).all(0)   # the share of the light that the ground sends back
-        to = Affine(s / KX, 0, LON + (EAST - half) / KX, 0, -s / KZ, LAT - (SOUTH - half) / KZ) * Affine.translation(c0 * k, r0 * k)
-        def warp(b, how): r = np.zeros(((r1 - r0) * k, (c1 - c0) * k), "f4"); reproject(b.astype("f4"), r, src_transform=at, src_crs=crs, dst_transform=to, dst_crs="EPSG:4326", resampling=how); return r
-        fine = np.stack([warp(b, Resampling.cubic) for b in a]); whole = box((down(warp(full, Resampling.bilinear), big) > 0.999).astype("f4"), 1) > 0.999; there = np.repeat(np.repeat(whole, rough, 0), rough, 1).astype("f4")
+        got = onto(n, half, rough, scene(*job))
+        if not got: return None
+        (r0, r1, c0, c1), a, full, cloud, lay = got; fine = np.stack([lay(b, Resampling.cubic, k) for b in a]); whole = box((down(lay(full, Resampling.bilinear, k), big) > 0.999).astype("f4"), 1) > 0.999; there = (np.repeat(np.repeat(whole, rough, 0), rough, 1) & ~cloud).astype("f4")
         shown = coarse[:, r0:r1, c0:c1].mean(0); d = (down(fine, k).mean(0) - shown) * there; d = box(d - box(d, 12) / np.maximum(box(there, 12), 1e-3), 1)
         like = np.exp(-3 * (d / (0.004 + 0.05 * shown)) ** 2) * there   # judged by the brightness alone: a cloud is bright in every colour, and the colours of a JPEG are rough
         return (r0, r1, c0, c1), fine - up(down(fine, big), big), like
     for r in pool.map(one, scenes):
         if r is None: continue
         (r0, r1, c0, c1), detail, like = r; place = (slice(None), slice(r0 * k, r1 * k), slice(c0 * k, c1 * k)); total[place] += (detail + plain[place]) * np.repeat(np.repeat(like, k, 0), k, 1); weight[r0:r1, c0:c1] += like
-    say(f"{2 * half / 1000:.0f} km at {s:.0f} m a pixel, from {len(scenes)} scenes; no finer detail in {(weight < 0.05).mean():.1%} of it")
+    say(f"{2 * half / 1000:.0f} km at {2 * half / n / k:.0f} m a pixel, from {len(scenes)} scenes; no finer detail in {(weight < 0.05).mean():.1%} of it")
     return np.maximum(base + total / np.repeat(np.repeat(np.maximum(weight, 0.05), k, 0), k, 1), 0.3 * base)
 
 def pyramid(a, times):
@@ -204,46 +242,66 @@ def light(x, z, metres):
     lit = np.maximum((-gx * math.sin(az) * math.cos(el) + gz * math.cos(az) * math.cos(el) + math.sin(el)) / np.sqrt(gx * gx + gz * gz + 1), 0) / math.sin(el)
     return (0.35 + 0.65 * lit) ** RELIEF
 
-sentinel = json.load(open(os.path.join(out, "satellite.json")))
+sentinel = json.load(open(os.path.join(out, "satellite.json"))); PLAN = [round(v, 1) for v in (X0 - PAST, Z0 - PAST, X1 + PAST, Z1 + PAST)]
 if "picture" in parts:
     from rasterio.transform import Affine
     from rasterio.warp import Resampling, reproject, transform_bounds
     from rasterio.windows import from_bounds
     pool = ThreadPoolExecutor(8); dem = [level(*l) for l in LEVELS]; mid, wide = shares("mid.jpg"), shares("wide.jpg")
     home = next(l for l in sentinel["layers"] if l["file"] == "mid.jpg")["source"].split(", "); kept = os.path.join(raw, "satellite"); region = sorted(f[:-10] for f in os.listdir(kept) if f.endswith("-B02-3.npz") and all(os.path.exists(os.path.join(kept, f.replace("B02", b))) for b in BANDS)) if os.path.isdir(kept) else []   # without what make-satellite.py keeps, the far part stays as sharp as wide.jpg
+    if region: wide = calm(wide, 460000, [(i, 160) for i in region])
     pixel = 920000 / wide.shape[1]; north = sharpen(middle(wide, 690), 690 * pixel, 3, 2, [(i, 160) for i in region])   # beyond 310 km a pixel of the picture is as wide as one of wide.jpg
     valley = sharpen(middle(north, 700), 700 * pixel / 3, 2, 2, [(i, 80, 106000) for i in home])
     basin = sharpen(mid, 60000, 3, 4, [(i, 20, 60200) for i in home])
     near = sharpen(middle(mid, 272), 16320, 6, 4, [(i, 10, 16600) for i in home if i[7:9] in ("MA", "NA")])
     sources = [(pyramid(a, 1), half) for a, half in ((wide, 460000), (north, 690 * pixel), (valley, 700 * pixel / 3), (basin, 60000), (near, 16320))]
-    picture, shade = np.zeros((3, H, W), "f4"), np.zeros((H, W), "f4")
+    picture, shade = np.zeros((3, TOWN + H, W), "f4"), np.zeros((TOWN + H, W), "f4")
+    def places(col, row):   # what lies there, in whole or broken numbers of pixels; all rows in the same part
+        if row.max() < TOWN: return np.broadcast_arrays(PLAN[0] + col / W * (PLAN[2] - PLAN[0]), PLAN[1] + row / TOWN * (PLAN[3] - PLAN[1]))
+        return lies(col / W * RAYS, (row - TOWN) / H * RINGS)
     def some(a):   # 32 rows, each pixel from two by two places
-        rows = np.arange(a, min(a + 32, H)); x, z = lies((np.arange(W) + 0.5) / W * RAYS, (rows + 0.5)[:, None] / H * RINGS); metres = float(np.median(np.hypot(x, z))) * turn / W; total = 0
+        rows = np.arange(a, a + 32); x, z = places(np.arange(W) + 0.5, (rows + 0.5)[:, None]); metres = (PLAN[3] - PLAN[1]) / TOWN if a < TOWN else float(np.median(np.hypot(x, z))) * turn / W; total = 0
         away = np.hypot(np.maximum(np.maximum(X0 - x, x - X1), 0), np.maximum(np.maximum(Z0 - z, z - Z1), 0)); shade[rows] = 1 + (light(x, z, metres) - 1) * smooth(away / SOFT)
         for p in (0.25, 0.75):
             for q in (0.25, 0.75):
-                x, z = lies((np.arange(W) + p) / W * RAYS, (rows + q)[:, None] / H * RINGS); m = np.maximum(np.abs(x), np.abs(z)); c = 0
+                x, z = places(np.arange(W) + p, (rows + q)[:, None]); m = np.maximum(np.abs(x), np.abs(z)); c = 0
                 for i, (copies, half) in enumerate(sources):   # the finest that covers the place, passing softly into the next one
                     if i and m.min() > half: continue
                     s = sample(copies, half, x, z, metres / 2); c = s if not i else c + (s - c) * smooth((half * 0.99 - m) / (half * 0.1))
                 total = total + c
         picture[:, rows] = total / 4
-    list(pool.map(some, range(0, H, 32))); picture *= shade
-    last = H * 97 // 100; far = np.pad(picture[:, last:], ((0, 0), (0, 0), (400, 400)), mode="wrap").cumsum(2, dtype="f8"); far = ((far[:, :, 800:] - far[:, :, :-800])[:, :, :W] / 800).astype("f4")   # the last row goes on beyond the rim: there it is a mean along the ring, else every bright field became a ray
-    picture[:, last:] += (far - picture[:, last:]) * smooth(np.arange(H - last) / (H - last - 1) * 1.2)[None, :, None]; say("the picture is sampled")
+    list(pool.map(some, range(0, TOWN + H, 32))); picture *= shade
+    last = TOWN + H * 97 // 100; far = np.pad(picture[:, last:], ((0, 0), (0, 0), (400, 400)), mode="wrap").cumsum(2, dtype="f8"); far = ((far[:, :, 800:] - far[:, :, :-800])[:, :, :W] / 800).astype("f4")   # the last row goes on beyond the rim: there it is a mean along the ring, else every bright field became a ray
+    picture[:, last:] += (far - picture[:, last:]) * smooth(np.arange(TOWN + H - last) / (TOWN + H - last - 1) * 1.2)[None, :, None]; say("the picture is sampled")
     for name, most in MOST.items():
         im = Image.fromarray((tone(picture if name == "ground.jpg" else down(picture, 2)) * 255 + 0.5).astype("u1").transpose(1, 2, 0)); lo, hi, best = 30, 95, None
         while lo <= hi:   # the best quality that stays under so many bytes
-            q = (lo + hi) // 2; f = io.BytesIO(); im.save(f, "JPEG", quality=q, optimize=True, progressive=True)
+            q = (lo + hi) // 2; f = io.BytesIO(); im.save(f, "JPEG", quality=q, optimize=True, progressive=True, comment=f"{sentinel['credit']}. Light and shade {CREDIT}. {LIABLE}.".encode())   # the sentences that the two licences want stand in the file itself, too
             if f.tell() < most: best, lo = (q, f.getvalue()), q + 1
             else: hi = q - 1
         with open(os.path.join(out, name), "wb") as f: f.write(best[1])
         say(f"{name}: {im.size[0]} x {im.size[1]}, quality {best[0]}, {len(best[1]):,} bytes")
 
+    # Does the finished picture lie on the mountains? Water sends back hardly any red. Wherever a square of 48 x 48 pixels holds a shore of a lake or
+    # of the sea, the picture is moved by up to 4 pixels each way until it fits the elevation model's own map of water best
+    seen = np.asarray(Image.open(os.path.join(out, "ground.jpg")).convert("RGB")).astype("f4")[:, :, 0]; wet = np.concatenate([water(*places(np.arange(W) + 0.5, (np.arange(a, a + 256) + 0.5)[:, None])) for a in range(TOWN, TOWN + H, 256)]); fits = []
+    for a in range(48, H - 95, 48):
+        for b in range(48, W - 95, 48):
+            w = wet[a:a + 48, b:b + 48].astype("f4")
+            if 0.15 < w.mean() < 0.85: fits.append(max((-np.corrcoef(w.ravel(), seen[TOWN + a + i:TOWN + a + i + 48, b + j:b + j + 48].ravel())[0, 1], i, j) for i in range(-4, 5) for j in range(-4, 5)))
+    good = np.array([f[1:] for f in fits if f[0] > 0.6]); off = np.median(good, 0); plan = sample([shares("near.jpg")], 9000, *places(np.arange(W) + 0.5, (np.arange(TOWN) + 0.5)[:, None]), 10)[0]; same = np.corrcoef(plan.ravel(), seen[:TOWN].ravel())[0, 1]
+    say(f"{len(good)} shores in the picture lie {off[0]:+.0f} pixels outwards and {off[1]:+.0f} along the ring from where the elevation model has them; the plan of the city is like near.jpg to {same:.2f}")
+    if len(good) < 10 or np.abs(off).max() > 1 or same < 0.8: sys.exit("The picture does not lie where the mountains are.")
+
+sums = {}
+for name in ("terrain.bin.gz", *MOST):   # the page puts them into the addresses, so that a browser never mixes files of two builds
+    if os.path.exists(os.path.join(out, name)):
+        with open(os.path.join(out, name), "rb") as f: sums[name] = hashlib.sha256(f.read()).hexdigest()[:10]
 with open(os.path.join(out, "terrain.json"), "w") as f:
-    json.dump({"rays": RAYS, "rings": RINGS, "corners": FIRST[:4], "box": [X0, Z0, X1, Z1], "reach": REACH, "ease": EASE, "base": BASE, "step": STEP,
+    json.dump({"rays": RAYS, "rings": RINGS, "corners": FIRST[:4], "box": [X0, Z0, X1, Z1], "reach": REACH, "ease": EASE, "base": BASE, "step": STEP, "sums": sums,
         "grid": "Ring 0 is the border of the box. Ray corners[0] goes through its north-east corner, corners[1] south-east, [2] south-west, [3] north-west; the angles between two corners are even. A point lies (edge + ease) * ((reach + ease) / (edge + ease)) ^ (ring / rings) - ease metres from (0, 0), edge being where its ray leaves the box.",
         "packing": "rings + 1 rows of rays numbers, each minus the mean (rounded down) of the one before it and the one above it (0 where there is none), folded (0, -1, 1, -2, ... are 0, 1, 2, 3, ...), 16 bit: all low bytes, then all high bytes; gzip. A number is a height over base, in steps.",
-        "credit": CREDIT, "liability": LIABLE, "licence": "Copernicus WorldDEM-30, Full, Free & Open: https://copernicus-dem-30m.s3.amazonaws.com/readme.html",
-        "picture": {"files": {"ground.jpg": [W, H], "ground-small.jpg": [W // 2, H // 2]}, "lies": "Left to right along the rays, from ray 0 to ray 0 again; top to bottom along the rings, from the border of the box to the rim. Both even.",
+        "credit": CREDIT, "liability": LIABLE, "licence": "Copernicus WorldDEM-30, Full, Free & Open: https://copernicus-dem-30m.s3.amazonaws.com/readme.html. Not the licence of the code around it: whoever passes on terrain.bin.gz or the pictures, changed or not, keeps the two sentences above with them.",
+        "picture": {"files": {"ground.jpg": [W, TOWN + H], "ground-small.jpg": [W // 2, (TOWN + H) // 2]}, "rows": {"city": TOWN, "land": H}, "city": PLAN,
+                    "lies": "The rows of the land: left to right along the rays, from ray 0 to ray 0 again; top to bottom along the rings, from the border of the box to the rim. Both even. Above them the rows of the city: a plain picture of the box in city, stretched to the full width, north at the top.",
                     "credit": sentinel["credit"], "licence": sentinel["layers"][0]["licence"], "source": "Sentinel-2, the scenes in satellite.json; light and shade of the slopes from the elevation model"}}, f, indent=1, ensure_ascii=False)

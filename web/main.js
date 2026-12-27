@@ -222,11 +222,10 @@ function byKeys(real) {
   if (!along) { const mx = ((off.z * x + off.x * z) / l) * v, mz = ((-off.x * x + off.z * z) / l) * v; for (const p of [camera.position, controls.target]) { p.x += mx; p.z += mz; } }
   round.theta += (turn + (along ? x : 0)) * 1.3 * real; round.phi = clamp(round.phi + (tilt + (along ? z : 0)) * 0.8 * real, 0.05, controls.maxPolarAngle); round.radius = clamp(round.radius * Math.exp(away * 1.4 * real), controls.minDistance, controls.maxDistance); camera.position.setFromSpherical(round).add(controls.target);
 }
-// Over the mountains the point one looks at lies on the ground, and the camera stays above it
+// Over the mountains the point one looks at lies on the ground. (That the camera stays above it is the business of the plugin with the ground)
 function overGround(real) {
   const land = host.asked("ground"); if (!land || flight || host.still) return;
   if (controls.enablePan) { const d = (land.heightAt(controls.target.x, controls.target.z) - controls.target.y) * (1 - Math.exp(-real / 0.25)); controls.target.y += d; camera.position.y += d; }
-  const foot = land.heightAt(camera.position.x, camera.position.z); if (foot) camera.position.y = Math.max(camera.position.y, foot + 120);   // in the city the ground is 0, and the drone may fly low
 }
 
 // ---------- the meter: frames a second on the map; a click opens the details and the switches
