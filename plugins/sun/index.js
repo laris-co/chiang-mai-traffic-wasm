@@ -98,6 +98,7 @@ export default async function sun(host) {
   // ---------- one place: what stands there and what it gets
   layer.innerHTML = '<div id="sun-card" hidden role="region" aria-label="แดดของจุดที่แตะ"><button class="sun-close" aria-label="ปิด"><i data-icon="x"></i></button><b></b><p class="sun-what"></p><dl></dl><svg class="sun-bars" viewBox="0 0 240 58" aria-hidden="true"></svg><p class="sun-cell"></p></div>'; host.fill(layer, { x: X }); const card = layer.querySelector("#sun-card"); let spot = null;
   const pin = new THREE.Mesh(new THREE.RingGeometry(5, 8, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2b7de9, side: THREE.DoubleSide, depthTest: false, fog: false })); pin.renderOrder = 5; pin.visible = false; host.group.add(pin);
+  new ResizeObserver(() => { if (spot && !card.hidden) host.cover(card.offsetHeight / 2); }).observe(card);   // the panel was folded, or the screen was turned: the card is another size
   const close = () => { spot = null; card.hidden = true; pin.visible = false; host.cover(0); hint(); }; card.querySelector(".sun-close").onclick = close;
   async function look(x, z, ray) {
     await bring(); const today = dayOf(nasa, date), year = yearOf(nasa, new Date(t).getUTCFullYear()), r = await ask("spot", { x, z, ray, days: [today, ...year] }); if (!host.alive() || !home() || !on()) return; if (r.outside) return close();

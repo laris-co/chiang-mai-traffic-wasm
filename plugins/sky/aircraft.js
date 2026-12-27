@@ -57,7 +57,7 @@ export function makeAircraft({ host, engine, onList, onGone }) {
     // How high the ground lies under it. The engine counts every height from there: on all airports the wheels stand on the ground, and nobody flies
     // inside a hill or sinks into the lowlands. When the real ground comes after the aircraft, those that stand are put on it at once
     const foot = host.ask("ground")?.heightAt(x, z) ?? 0, i = a.slot * 3 + 1, rolls = !fresh && p.ground && !landed; if (rolls && Math.abs(foot - a.foot) > 5) a.tail = []; a.foot = foot;
-    s.IN.set([x, p.ground ? 0 : Math.max(0, p.m - foot), z, hx, hz, v, p.ground || p.age > 100 ? 0 : (p.fpm ?? 0) * 0.00508, p.ground || p.age > 100 ? 0 : (p.turn * Math.PI) / 180, p.age, push, due, p.ground ? 1 : 0, lengthOf(p.type, p.kind) / LONG, FOOT], a.slot * IN_SIZE);
+    s.IN.set([x, p.ground ? 0 : Math.max(0, p.m - foot), z, hx, hz, v, p.ground || p.age > 100 ? 0 : (p.fpm ?? 0) * 0.00508, p.ground || p.age > 100 ? 0 : ((p.turn ?? 0) * Math.PI) / 180, p.age, push, due, p.ground ? 1 : 0, lengthOf(p.type, p.kind) / LONG, FOOT], a.slot * IN_SIZE);
     s.POS[i] = rolls ? 0 : s.POS[i] - foot; s.put(a.slot, fresh || stood ? 1 : 0); s.POS[i] += foot;   // the stand was a guess: it does not slide from there, it is where it says
   }
   function forget(a) { S().drop(a.slot); slots[a.slot] = null; planes.delete(a.id); host.remove(a.tag); if (lead === a) { lead = null; onGone(a); } }

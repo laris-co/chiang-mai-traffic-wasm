@@ -143,6 +143,7 @@ writes its matrix. When a report disagrees with that, the difference melts away 
 ```sh
 bun run check      # the plugins, the aircraft, the search, the ground, the solar system, then engine.js against engine.wasm
 bun run mutants    # does the check notice a wrong engine?
+bun tests/layout.mjs   # needs Google Chrome: every page and state on 14 screens. Is anything cut, on something else, or with a scroll bar it should not have?
 bun run bench      # how long one frame takes in each engine (several minutes)
 ```
 

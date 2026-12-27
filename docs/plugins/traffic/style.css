@@ -11,3 +11,4 @@
 .hours input { display: block; width: 100%; height: 34px; margin: 0; accent-color: var(--main); cursor: pointer; } .page .hours-scale { display: flex; justify-content: space-between; margin: -4px 0 12px; font-size: 12px; color: var(--grey); } .hours-scale i { font-style: normal; }
 .days { grid-auto-columns: auto; gap: 2px; } .days button { font-size: 14px; white-space: nowrap; } .hours-live { width: 100%; min-height: 44px; margin-top: 8px; border: 1.5px solid var(--main); border-radius: 12px; background: #fff; font-weight: 600; color: var(--main); } .hours-live:hover { background: var(--pale); }
 .hours .note { margin-top: 10px; font-size: 14px; }
+@media (max-width: 350px) { .eyes button span { display: none; } }

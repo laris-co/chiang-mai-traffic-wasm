@@ -54,7 +54,7 @@ export function makeHost({ world, at, folder, store, title, version = "", icons 
   // A tab that is a switch as well (host.toggle): the first tap opens its page and puts its layer on the map, each tap after that takes it off or puts it on
   // again. The layer stays when another page is opened
   function flip(p, on) { if (!p.power || p.power.on === on) return; p.power.on = on; guard(p.owner, () => p.power.change(on)); paint(); }
-  function press(p) { if (p.power) flip(p, page === p ? !p.power.on : true); if (page !== p) open(p.id); }
+  function press(p) { if (p.power) flip(p, page === p ? !p.power.on : true); if (page !== p) open(p.id, true, false); }   // whether the panel opens for it, the panel knows itself: panel.tab()
   function dropPage(id) { const p = pages.get(id); if (!p) return; pages.delete(id); p.el.remove(); p.button.remove(); }
   function open(id, write = true, shown = write) {   // shown: somebody wants to see this page, so the panel comes back if it is folded
     const p = pages.get(id); if (!there().includes(p)) return false;
@@ -64,15 +64,20 @@ export function makeHost({ world, at, folder, store, title, version = "", icons 
     if (p.views.length && mode !== p) { mode = p; if (!view || view.owner !== p.owner) go(p.views[0]); }   // another page of the map begins with its first view
     paint(); return true;
   }
+  // On a phone both rows are longer than the screen: what is on is pushed into sight. room: how much of the row the button of the panel covers
+  const inSight = (row, b, room) => { if (!b || row.scrollWidth <= row.clientWidth) return; const l = b.offsetLeft - 8, r = b.offsetLeft + b.offsetWidth + 8 + room; if (l < row.scrollLeft) row.scrollLeft = l; else if (r > row.scrollLeft + row.clientWidth) row.scrollLeft = r - row.clientWidth; };
+  let tabOn = null, viewOn = null; const sight = () => { inSight(at.pages, tabOn?.button, 84); inSight(at.views, viewOn?.button, 0); };
+  if (globalThis.ResizeObserver) { const sizes = new ResizeObserver(sight); sizes.observe(at.pages); sizes.observe(at.views); }   // the panel was folded, the screen was turned
   function paint() {
     const all = there();
     for (const p of pages.values()) {
-      p.button.hidden = !all.includes(p); p.el.hidden = p !== page; if (p === page) p.button.setAttribute("aria-current", "page"); else p.button.removeAttribute("aria-current"); if (p.power) p.button.setAttribute("aria-pressed", String(p.power.on));
+      p.button.hidden = !all.includes(p); p.el.hidden = p !== page; if (p === page) p.button.setAttribute("aria-current", "page"); else p.button.removeAttribute("aria-current"); if (p.power) p.button.setAttribute("aria-pressed", String(p.power.on)); p.button.toggleAttribute("data-reads", !p.views.length && !p.power);   // reads: a page of words, with nothing on the map
     }
     const row = all.map((p) => p.button); if (row.some((b, i) => at.pages.children[i] !== b)) at.pages.replaceChildren(...row); at.pages.style.setProperty("--n", row.length > 5 ? Math.ceil(row.length / 2) : row.length);
     const seen = (mode?.views || []).map((id) => views.get(id)).filter((v) => v && !v.hidden);
     if (seen.length !== at.views.children.length || seen.some((v, i) => at.views.children[i] !== v.button)) at.views.replaceChildren(...seen.map((v) => v.button));
     at.views.hidden = seen.length < 2; for (const v of seen) lit(v.button, v === view || v.id === view?.under);
+    const now = seen.find((v) => v === view || v.id === view?.under); if (page !== tabOn || now !== viewOn) { tabOn = page; viewOn = now; sight(); }
     for (const r of running.values()) r.bars.hidden = mode?.owner !== r.id;
     const h = hints.get(mode?.owner) || ""; at.hint.hidden = !h; if (h) at.hint.textContent = h;
   }

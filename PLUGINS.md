@@ -96,8 +96,8 @@ Metres everywhere: x to the east, y up, z to the south, (0, 0) the middle of the
 | `toggle(change)` | its tab is a switch as well, with a small one in its corner. The first tap opens the page and calls `change(true)`: put your layer on the map. Each further tap on the open tab switches it off or on. The layer stays while the visitor looks at other pages. Gives a function that switches it from inside: `const flip = host.toggle(change); flip(true)` |
 | `menu(show)` | `false`: from now on this plugin is only a layer on the map, without a tab; `true`: it has one. Without `show` it says how it is. What the visitor has chosen in the list counts more. A view of such a plugin still works, by a tap on the map or by `go` |
 | `calm()` | `true`: this visitor wants the camera to be there at once, without a glide (their computer asks for less motion, or they have chosen it on the page "ข้อมูล") |
-| `cover(points)` | something of its own covers the lower part of the map: the picture moves up by so many points |
-| `panel(want)` | without `want`: `{ is, side }`, the panel is `"open"`, `"fold"` (folded away) or `"full"` (most of the page), and lies `"left"` of the map or `"below"` it on an upright screen. With one of the three words it asks for that and gives `true` or `false`. Only while its own page or view is on, and what the person has done by hand stays until they touch something else |
+| `cover(points)` | something of its own, twice as many points high, covers the lower part of the map: the picture moves up by so many points, and the hint and the pills stand above it. `0` when it is gone |
+| `panel(want)` | without `want`: `{ is, side }`, the panel is `"open"`, `"fold"` (folded away) or `"full"` (most of the page), and lies `"left"` of the map or `"below"` it on an upright screen. Beside the map it begins open; below it, where it would take the map's place, it begins folded, and a tap on a tab shows its place on the map without opening it (a page without any view opens it). With one of the three words it asks for that and gives `true` or `false`. Only while its own page or view is on, and what the person has done by hand stays until they touch something else |
 | `missing(text)`, `ready()` | it cannot work here (its page goes away, the list says why); now it can |
 | `param(name)`, `keep(name, value)`, `reload(name, value)` | the address: read, write, write and load again |
 | `remove(object)`, `fill(element, icons)`, `svg(icon)`, `lit(button, on)`, `wide()`, `alive()` | take one thing out of the scene and free it; put icons in place of `<i data-icon="…">`; an icon; mark a button; how much further away a narrow picture is taken from; is the plugin still on? |
@@ -121,6 +121,8 @@ What makes that a fair thing to ask of a visitor (`plugins/solar/engine.js` is a
 - **The file is the one that was released.** The page compares its SHA-256 with the sheet before it starts it, and `<name>_abi()` with the number
   it was written for.
 - **It is checked from outside.** A test compares its answers with a source anybody can ask.
+- **Nothing of it lies on anything else.** `bun tests/layout.mjs` opens every page, view and card in Google Chrome on 14 screens, with scroll bars that take
+  room as they do on a computer with a mouse, and names what is cut, broken in two lines or on top of something else.
 - **A lock, if you want one.** `sky.box` is the program under AES-256-GCM (`box.js`). A page that opens it for everybody carries the key, so this
   keeps the file from being read at a glance, not from somebody who wants to. Where only some may use it, lock it with words and ask for them.
 
