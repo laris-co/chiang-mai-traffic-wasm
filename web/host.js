@@ -128,7 +128,7 @@ export function makeHost({ world, at, folder, store, title, version = "", icons 
       step: (fn) => join(steps, fn), draw: (fn) => join(draws, fn), pick: (fn) => join(picks, fn),
       label(cls, x, y, z, keep) { const e = document.createElement("div"); e.className = cls; const o = new CSS2DObject(e); o.position.set(x, y, z); r.group.add(o); if (keep) { keeps.add(o); undo(() => keeps.delete(o)); } return o; },
       painted(geometry, colour, rank) { const m = world.painted(geometry, colour, rank); r.group.add(m); return m; },
-      remove: free,
+      remove(o) { o.traverse((c) => keeps.delete(c)); free(o); },
       every(ms, fn) { const t = setInterval(() => guard(id, fn), ms); undo(() => clearInterval(t)); return () => clearInterval(t); },
       later(ms, fn) { const t = setTimeout(() => guard(id, fn), ms); undo(() => clearTimeout(t)); return () => clearTimeout(t); },
       listen(target, type, fn, how) { const f = (e) => guard(id, () => fn(e)); target.addEventListener(type, f, how); undo(() => target.removeEventListener(type, f, how)); },

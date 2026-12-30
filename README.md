@@ -32,6 +32,7 @@ result, bit for bit.
 - Press "แดดและเงา" for **sun and shade**: the shadow of every building and of the mountains at any time of any day, and how much light every roof
   and every street gets in a day or in a year, with ten years of sunlight measured by NASA's satellites. Tap a roof for its hours of sun, its
   kilowatt hours month by month and what a solar panel would make there.
+- There, twelve arcs show the **ways of the Sun**, one for the 15th of each month, and a bold one the chosen day with the Sun on it.
 - Press "ระบบสุริยะ" and look up: **the sky over Chiang Mai**, above the real city and the real Doi Suthep, with the names of the stars,
   the constellations and the planets in Thai, now, tonight or on any day from 1900 to 2100. Drag the slider and the day passes, from
   dawn to the stars. Tap a planet twice to fly there and see the **solar system** from outside; from the Earth one comes down again.

@@ -166,7 +166,7 @@ let tidyAt = -1e9;
 function tidy(now, far) {   // the gate names never cover each other, nor a label that a plugin wants to keep
   if (now - tidyAt < 200 && now >= tidyAt) return;
   tidyAt = now; oldCity.visible = far > 7000 && far < 60000;
-  const kept = [], half = [labels.domElement.clientWidth / 2, labels.domElement.clientHeight / 2], first = [...host.keeps];
+  const kept = [], half = [labels.domElement.clientWidth / 2, labels.domElement.clientHeight / 2], first = [...host.keeps].filter((o) => !o.box);
   for (const o of [...first, ...gates]) {
     const mine = !first.includes(o); if (mine) o.visible = far <= 7000 && (host.still || Math.hypot(controls.target.x, controls.target.z) < 2600);
     if (!o.visible) continue;
@@ -176,9 +176,9 @@ function tidy(now, far) {   // the gate names never cover each other, nor a labe
     if (mine) o.element.classList.toggle("hid", hit);
     if (!hit) kept.push({ x, y, w, h });
   }
-  // and no name looks out from under a box that stands over the map
-  const boxes = [...stage.querySelectorAll("#views, #bars .choice, #fps, #perf, #hint, #load b, #jumped, #credit, .layer > :is(section, div[role])")].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect());
-  for (const e of labels.domElement.children) { if (e.style.display === "none") continue; const r = e.getBoundingClientRect(); e.classList.toggle("under", boxes.some((b) => r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top)); }
+  // and no name looks out from under a box that stands over the map, or from under a kept name that a plugin has moved away from its place (label.box)
+  const boxes = [...stage.querySelectorAll("#views, #bars .choice, #fps, #perf, #hint, #load b, #jumped, #credit, .layer > :is(section, div[role])")].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect()), moved = [...host.keeps].filter((o) => o.box && o.visible), own = new Set(moved.map((o) => o.element)), names = moved.map((o) => o.box).filter((e) => e.checkVisibility({ visibilityProperty: true })).map((e) => e.getBoundingClientRect());
+  for (const e of labels.domElement.children) { if (e.style.display === "none") continue; const r = e.getBoundingClientRect(); e.classList.toggle("under", (own.has(e) ? boxes : [...boxes, ...names]).some((b) => r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top)); }
 }
 
 // ---------- where the camera is
@@ -337,4 +337,4 @@ window.demo = {   // for checks from the console
 await host.load().catch((e) => errors.push("plugins: " + e.message));
 paving.done(); $("#loading").remove();   // the map is there; what moves on it comes as it comes
 requestAnimationFrame(tick);
-await host.startAll();
+await host.startAll(); window.demo.started = true;
