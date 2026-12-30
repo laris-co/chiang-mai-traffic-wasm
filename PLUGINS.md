@@ -76,7 +76,7 @@ Metres everywhere: x to the east, y up, z to the south, (0, 0) the middle of the
 | `layer` | its element over the map, for cards and dialogs |
 | `view({ id, name, icon, … })` | a button over the map. `enter(from, …)` and `leave(to)`; `move(seconds, now)` every frame, give `true` when it moved the camera (in such a view the left button turns round what it follows instead of moving the map); `drag(dx, dy)`: the hand no longer moves the camera but calls this; `touch()`: a hand is on the map; `hidden: true` and `under: "id"` for a view without a button of its own; `alone: true`: it brings a scene of its own with `over`, and the map is not drawn. `view("city")` borrows a view of the map |
 | `bar(html, icons)` | a second row of buttons (`<div class="choice">`), set `hidden` on what it gives |
-| `label(class, x, y, z, keep)` | a name in the picture; `keep`: no gate name may cover it |
+| `label(class, x, y, z, keep)` | a name in the picture; `keep`: no gate name may cover it. When its text is moved away from its place by CSS, put that element into `label.box`: then every other name stays out from under it |
 | `painted(geometry, colour, order)` | something flat on the ground. Order: ground 0, map 1, parks 2, water 3, small roads 4, main roads 5, arrows 6, a route 7 |
 | `hint(text)`, `credit(html)`, `meter(html)`, `fact(kind, html)` | the dark line at the lower edge; the credit line; lines behind the fps button; a few words on the page "ข้อมูล" that say what is `จริง` (real), `ประมาณ` (estimated), `ค้นมา` (looked up) or `สมมติ` (made up); all of one kind stand in one row |
 | `step(fn)` | every frame, first: `fn(seconds, now)`, at most 0.05 s. Move things here |

@@ -2,12 +2,20 @@
 import { existsSync, readFileSync } from "node:fs";
 import { jsShade, wasmShade } from "../plugins/sun/engine.js";
 import { work } from "../plugins/sun/work.js";
+import { arc, fifteenth, spread } from "../plugins/sun/paths.js";
 import { dayOf, daylight, hourOf, LAT, LON, monthOf, power, sunAt, yearOf } from "../plugins/sun/sun.js";
 let bad = 0; const check = (ok, text) => { if (!ok) bad++; console.log((ok ? "PASS  " : "FAIL  ") + text); }, at = (f) => new URL(f, import.meta.url), R = Math.PI / 180;
 // the place of the Sun: against JPL Horizons, at the moments of tests/solar.json
 const jpl = JSON.parse(readFileSync(at("solar.json"), "utf8")); let far = 0, now = 0; jpl.jd.forEach((jd, i) => { const s = sunAt((jd - 2440587.5) * 864e5), [az, alt] = jpl.sun[i], d = Math.acos(Math.min(1, Math.sin(alt * R) * Math.sin(s.alt * R) + Math.cos(alt * R) * Math.cos(s.alt * R) * Math.cos((az - s.az) * R))) / R; far = Math.max(far, d); if (Math.abs(jd - 2461402) < 366 * 15) now = Math.max(now, d); });
 check(now < 0.03 && far < 0.12, `where the Sun stands: within ${now.toFixed(3)}° of JPL for the 15 years around us, ${far.toFixed(3)}° between 1900 and 2100`);
 const rise = daylight(Date.UTC(2026, 11, 27, 5)); check(Math.abs(rise[0] - 414) < 1.5 && Math.abs(rise[1] - 1075) < 1.5, `on 27 December 2026 it rises ${Math.floor(rise[0] / 60)}:${String(Math.round(rise[0] % 60)).padStart(2, "0")} and sets ${Math.floor(rise[1] / 60)}:${String(Math.round(rise[1] % 60)).padStart(2, "0")}, as the calculator of the solar system has it (6:54 and 17:55)`);
+// the ways of the Sun: twelve arcs that one can tell apart
+const ways = Array.from({ length: 12 }, (_, m) => arc(fifteenth(2026, m))), top = (w) => { const p = w.reduce((a, b) => (b[1] > a[1] ? b : a)); return Math.atan2(-p[2], p[1]) / R; }, gaps = (l) => { const s = l.map(top).sort((a, b) => a - b); return Math.min(...s.slice(1).map((v, i) => v - s[i])); };
+check(ways.every((w) => w[0][1] < 1e-9 && w.at(-1)[1] < 1e-9 && w[0][0] > 0.85 && w.at(-1)[0] < -0.85 && w.every((p) => Math.abs(Math.hypot(...p) - 1) < 1e-9)), "every arc begins at the horizon in the east and ends there in the west");
+check(Math.abs(top(ways[11]) + 42.05) < 0.3 && Math.abs(top(ways[5]) - 4.5) < 0.3 && gaps(ways) > 1.5 && gaps(Array.from({ length: 12 }, (_, m) => arc(Date.UTC(2026, m, 21, 5)))) < 0.4, `at noon in December the Sun stands 42° south of overhead, in June 4.5° north of it; arcs of the 15th are ${gaps(ways).toFixed(1)}° apart or more, those of the 21st fall together`);
+{ for (const [w, h] of [[990, 900], [390, 500], [360, 440]]) { let bad = 0, n = 0; for (let k = 0; k < 24; k++) { const turn = k * 15 * R, u = Math.min(w, h) * 0.3, m = [w / 2, h / 2], ends = Array.from({ length: 12 }, (_, i) => { const a = turn + (Math.sin(i * 0.52) * 25) * R; return [m[0] + Math.cos(a) * u, m[1] + Math.sin(a) * u * 0.6]; }), sun = [ends[3][0], ends[3][1] - 20], room = [6, 74, w - 6, h - 100], p = spread(ends, [36, 18], room, m, sun);
+      for (let i = 0; i < 12; i++) { n++; if (p[i][0] < 24 - 1e-6 || p[i][0] > w - 24 + 1e-6 || p[i][1] < room[1] || p[i][1] > room[3]) bad++; for (let j = 0; j < i; j++) if ((Math.abs(p[i][0] - p[j][0]) < 36 && Math.abs(p[i][1] - p[j][1]) < 18)) bad++; } }
+    check(!bad, `the names of the months round the whole compass, ${w} wide: ${n} names, all in the picture, none on another`); } }
 // the two engines: the same numbers, in all directions, on a made-up town
 const wasm = [at("../docs/plugins/sun/engine.wasm")].find((f) => existsSync(f)); if (!wasm) { console.log("FAIL  build first"); process.exit(1); }
 const C = 211, L = 157, a = jsShade(C, L), b = await wasmShade(readFileSync(wasm), C, L); let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
