@@ -7,5 +7,7 @@
   { "id": "satellite", "on": true },
   { "id": "sun", "on": true },
   { "id": "solar", "on": true },
-  { "id": "lanterns", "on": false }
+  { "id": "lanterns", "on": false },
+  { "id": "rasi", "on": true },
+  { "id": "transit", "on": true }
 ]

@@ -89,6 +89,19 @@ European Union, ESA, DLR or Airbus endorses what you make. None of them made, ch
 Energy Resources (POWER) project funded through the NASA Earth Science Division. The data was obtained from the POWER Project's Hourly 2.10.6 version on
 2026/12/27. It holds the means of its hours from 2016 to 2025; `tools/make-sun.py` is the full description. NASA does not endorse this project.
 
+## The signs of the zodiac
+
+`plugins/rasi/hora.wasm` is a compiled program, © 2026 Laris Labs. All rights reserved. **It is not under the MIT licence and its source is not
+public.** It may be run as a part of this project and passed on unchanged together with it; it may not be taken apart to rebuild the source. The page
+starts it only when its checksum is right and it asks for nothing but two functions of the calculator of the solar system, so it can calculate and
+nothing else. The other files of `plugins/rasi/` are under the MIT licence, like the rest of this project.
+
+It works out the signs in Lahiri, by the official Indian definition (23°15′00.658″ on 21 March 1956), and the mean node of the Moon after J. Meeus,
+Astronomical Algorithms. `tests/rasi.mjs` compares it with answers of Swiss Ephemeris 2.10.03 (Astrodienst); nothing of Swiss Ephemeris itself is in
+this project.
+
+The places of the provinces in `plugins/transit/places.js` come from Wikidata (CC0).
+
 ## The solar system
 
 `plugins/solar/sky.box` is a compiled program, © 2026 Laris Labs. All rights reserved. **It is not under the MIT licence and its source is not

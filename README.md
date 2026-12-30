@@ -36,6 +36,8 @@ result, bit for bit.
 - Press "ระบบสุริยะ" and look up: **the sky over Chiang Mai**, above the real city and the real Doi Suthep, with the names of the stars,
   the constellations and the planets in Thai, now, tonight or on any day from 1900 to 2100. Drag the slider and the day passes, from
   dawn to the stars. Tap a planet twice to fly there and see the **solar system** from outside; from the Earth one comes down again.
+- Press "ผังราศี" for the **twelve signs of the zodiac** (Lahiri) as a ring over the city, tilted as it is at that moment, with the planets in it, and
+  "ดาวจร" to set them beside those of a birth day. It calculates and foretells nothing; the day one types stays in the browser.
 - Switch each of these off on the page "ปลั๊กอิน". "โคมลอย" waits there to be switched on: up to 5,000 made-up **lanterns** rise from Tha Phae Gate. It is one
   short file, a good place to begin when you want to write a plugin of your own.
 - The number of vehicles goes **by the clock of Chiang Mai**: a thousand at three in the morning, twenty-four thousand on a Friday evening, thirty
@@ -102,6 +104,8 @@ plugins/        everything that moves. One folder each, with its own page, views
   lanterns/     a small example             index.js, about a hundred lines, off at first
   sun/          sun and shade               sun.js  work.js (a worker)  engine.ts → engine.wasm, engine.js  nasa.json
   solar/        Sun, Moon, planets, stars   here.js  scene.js  engine.js, which opens sky.box, a calculator that is not open source
+  rasi/         the signs                   ring.js  board.js  temple.js  engine.js, which starts hora.wasm, not open source either
+  transit/      ดาวจร, private              next.js  places.js
 tools/          the map files from open data, and the web server
 docs/           the finished page, plain files
 ```
@@ -212,7 +216,7 @@ The other data have a script of their own in `tools/`, which says where they com
 
 ## Licences
 
-- **Code:** MIT, see [LICENSE](LICENSE). One file is not open source: `plugins/solar/sky.box`, the calculator of the solar system.
+- **Code:** MIT, see [LICENSE](LICENSE). Two files are not open source: `plugins/solar/sky.box`, the calculator of the solar system, and `plugins/rasi/hora.wasm`, that of the signs.
 - **The temples:** `plugins/temples/*.glb`, Creative Commons Attribution 4.0, made from scans by VR Siam and SphereView360 Thailand. Not MIT: keep their names, the links and the licence.
 - **The ground:** Copernicus elevation model and Sentinel-2, free with credit.
 - **Sunlight:** NASA POWER, free with credit.

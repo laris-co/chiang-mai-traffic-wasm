@@ -44,6 +44,8 @@ export default function solar(host) {
     if (!host.alive()) return; sky = s; $(".solar-made").textContent = `ตัวคำนวณ ${s.about.name} ${s.about.version} · โปรแกรม WebAssembly ปิดซอร์ส ${Math.round(s.size / 1024)} kB · ทำได้แค่คำนวณ เรียกใช้อะไรนอกตัวเองไม่ได้ · ข้อมูลวงโคจร VSOP87 และ ELP 2000-82B จาก IMCCE หอดูดาวปารีส · ดาวฤกษ์และชื่อกลุ่มดาวจาก Wikidata · เส้นกลุ่มดาวจาก d3-celestial`; paint(true);
   }).catch((e) => { wait = null; wrong = String(e.message || e); console.error("solar", e); paint(true); }));
 
+  host.give("sky-program", () => bring().then(() => sky?.program));   // for others (rasi): they start a copy of their own, so nobody moves the moment of somebody else
+
   // when each rises and sets on this day, in Chiang Mai: the height every ten minutes, and where it passes the horizon
   function risings() {
     const from = midnight(t); if (day === from) return; day = from; rise = LOOK.slice(0, 9).map(() => ({ up: null, down: null })); const was = [];
