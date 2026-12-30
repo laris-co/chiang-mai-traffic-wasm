@@ -18,7 +18,7 @@ export async function openSky(about, bytes) {   // sky.json, and sky.box as a Ui
   const { exports: x } = await WebAssembly.instantiate(program, {});
   if (x.sky_abi() !== 1) throw new Error("sky.box has another list of functions");
   return {
-    about, size: bytes.length,
+    about, program, size: bytes.length,
     at: (ms, [lat, lon, high]) => x.sky_set(jd(ms), lat, lon, high) === 0,   // false: not between 1900 and 2100
     get: (body, field) => x.sky_get(body, field),
     way: (body, ms) => (x.sky_way(body, jd(ms)) === 0 ? [x.sky_way_at(0), x.sky_way_at(1), x.sky_way_at(2)] : null),

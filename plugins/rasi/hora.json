@@ -1,0 +1,23 @@
+{
+  "name": "hora",
+  "version": "26.12.27-alpha.1630",
+  "abi": 1,
+  "target": "wasm",
+  "artifact": {
+    "path": "hora.wasm",
+    "sha256": "86ecd47089acf297e5474e8f8891f351764687c0e4a7a1f4129866e78165d170",
+    "bytes": 8803
+  },
+  "imports": [
+    "sky.sky_set",
+    "sky.sky_get"
+  ],
+  "exports": [
+    "hora_abi",
+    "hora_get",
+    "hora_lagna",
+    "hora_set",
+    "hora_sky"
+  ],
+  "licence": "closed source, see NOTICE.md"
+}

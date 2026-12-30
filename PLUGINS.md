@@ -84,7 +84,7 @@ Metres everywhere: x to the east, y up, z to the south, (0, 0) the middle of the
 | `over(scene, camera)` | from `draw`: a second scene on top of this picture |
 | `pick(fn)` | `fn(x, y, click)`: `true` when something of its own lies under the pointer. `click` says that it was tapped |
 | `every(ms, fn)`, `later(ms, fn)`, `listen(target, type, fn)` | timers and listeners that end with the plugin |
-| `give(name, value)`, `ask(name)` | offer something to other plugins; ask for it (`undefined` when nobody offers it). `sky` gives `aircraft` and `radar`, `satellite` gives `ground` (`heightAt(x, z)`), `airport` gives `airport` |
+| `give(name, value)`, `ask(name)` | offer something to other plugins; ask for it (`undefined` when nobody offers it). `sky` gives `aircraft` and `radar`, `satellite` gives `ground` (`heightAt(x, z)`), `airport` gives `airport`, `solar` gives `sky-program`: a function that promises its compiled calculator (`WebAssembly.Module`), fetched when somebody first asks. Start a copy of your own from it, and ask again when you need it: a plugin that is switched off gives nothing |
 
 **What it does**
 

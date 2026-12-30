@@ -1,0 +1,4 @@
+/* ดาวจร: what it has beside the styles of `rasi`, whose board, list and names it uses. */
+.rasi-time[hidden] { display: none; } .rasi-time label select { flex: 1; min-width: 0; min-height: 42px; border: 0; background: none; font: inherit; color: var(--ink); } .rasi-time [data-clear] { flex: 0 0 auto; }
+.rasi-board .star.out { fill: #1c5fb8; } .rasi-key { text-align: center; } .rasi-key b { color: #1c5fb8; } .rasi-list small { display: block; font-size: 13px; color: var(--grey); font-weight: 400; } .rasi-list.wide { font-size: 14px; } .rasi-list.wide th, .rasi-list.wide td { vertical-align: top; padding-right: 6px; }
+.rasi-birth span { background: rgba(255,255,255,.94); color: #14201f; box-shadow: 0 0 0 1px rgba(20,32,31,.4); }
